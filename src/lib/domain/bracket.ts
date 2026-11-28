@@ -10,8 +10,13 @@ function tenVong(distance: number): string {
   return `Vòng ${2 ** (distance + 1)}`;
 }
 
-function shuffleArray<T>(arr: T[]): T[] {
-  return [...arr].sort(() => Math.random() - 0.5);
+export function shuffleArray<T>(arr: T[]): T[] {
+  const shuffled = [...arr];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
 }
 
 type Entrant =
@@ -20,13 +25,16 @@ type Entrant =
 
 // Đếm số bước từ 1 trận tới chung kết, bằng cách lần theo nextMatchId —
 // không suy đoán qua tên vòng hay số trận trong vòng. Chung kết
-// (không có nextMatchId) = 0.
+// (không có nextMatchId) = 0. Trả -1 nếu chuỗi bị đứt hoặc lặp.
 export function distanceFromFinal(match: Match, matchesInEvent: Match[]): number {
+  const visited = new Set<string>();
   let distance = 0;
   let current: Match | undefined = match;
   while (current?.nextMatchId) {
+    if (visited.has(current.id)) return -1;
+    visited.add(current.id);
     current = matchesInEvent.find((m) => m.id === current!.nextMatchId);
-    if (!current) break;
+    if (!current) return -1;
     distance++;
   }
   return distance;
@@ -138,10 +146,13 @@ export function groupByRound(matches: Match[]): Match[][] {
   // database (không đảm bảo giữ nguyên thứ tự đã tạo ra ban đầu, khác hẳn
   // lúc còn nằm nguyên trong React state). Tự tính lại khoảng cách thật
   // tới chung kết cho từng nhóm, sắp xa nhất đứng trước.
+  const distances = matches.map((m) => distanceFromFinal(m, matches));
+  if (distances.includes(-1)) return [];
+  const distanceById = new Map(matches.map((m, i) => [m.id, distances[i]]));
   const groups = Array.from(map.entries());
   groups.sort(([, matchesA], [, matchesB]) => {
-    const distA = distanceFromFinal(matchesA[0], matches);
-    const distB = distanceFromFinal(matchesB[0], matches);
+    const distA = distanceById.get(matchesA[0].id)!;
+    const distB = distanceById.get(matchesB[0].id)!;
     return distB - distA;
   });
   return groups.map(([, ms]) => ms);
@@ -193,11 +204,13 @@ export function numberDoiKhangMatches(
     .flatMap((e) => {
       const matches = bracketsByEvent[e.id];
       if (!matches || matches.length === 0) return [];
-      const maxDist = Math.max(...matches.map((m) => distanceFromFinal(m, matches)));
-      return matches.map((m) => ({
+      const distances = matches.map((m) => distanceFromFinal(m, matches));
+      if (distances.includes(-1)) return [];
+      const maxDist = Math.max(...distances);
+      return matches.map((m, i) => ({
         event: e,
         match: m,
-        layer: maxDist - distanceFromFinal(m, matches),
+        layer: maxDist - distances[i],
       }));
     });
 

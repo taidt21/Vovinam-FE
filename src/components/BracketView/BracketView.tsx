@@ -131,6 +131,7 @@ export default function BracketView({
   const rounds = useMemo(() => groupByRound(matches), [matches]);
 
   const layout = useMemo(() => {
+    if (rounds.length === 0) return null;
     const feedersOf = (matchId: string) =>
       matches.filter((m) => m.nextMatchId === matchId);
     const finalMatch = matches.find((m) => !m.nextMatchId);
@@ -229,10 +230,12 @@ export default function BracketView({
     return teams.find((t) => t.id === a.teamId)?.ten ?? null;
   };
 
-  if (rounds.length === 0)
+  if (!layout)
     return (
       <p className={styles.empty}>
-        Chưa bốc thăm — bấm "Bốc thăm" để tạo nhánh đấu.
+        {matches.length > 0
+          ? "Liên kết giữa các trận không hợp lệ. Hãy kiểm tra dữ liệu bốc thăm của nội dung này."
+          : 'Chưa bốc thăm — bấm "Bốc thăm" để tạo nhánh đấu.'}
       </p>
     );
 

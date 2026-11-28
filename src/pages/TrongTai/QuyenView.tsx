@@ -1,22 +1,21 @@
 /** @format */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Lock, Clock } from "lucide-react";
+import { apiGet } from "../../lib/api/api";
+import { watchHubData } from "../../lib/realtime/watchHubData";
 import { fetchEvents } from "../../lib/api/eventsApi";
 import {
-  fetchQuyenJudgeScores,
-  fetchQuyenScoreLocks,
   upsertQuyenJudgeScore,
   type QuyenJudgeScoreWire,
 } from "../../lib/api/quyenJudgeScoreApi";
 import {
   fetchPerformanceOrders,
-  type PerformanceOrderWire,
 } from "../../lib/api/performanceOrderApi";
 import type { LiveQuyenState } from "../../types/liveQuyen";
 import { formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
 import AthleteAvatar from "../../components/AthleteAvatar/AthleteAvatar";
-import type { CompetitionEvent } from "../../types";
+import { useHubData } from "../../lib/realtime/useHubData";
 import type { Identity } from "./TrongTai";
 import styles from "./TrongTai.module.scss";
 
@@ -34,24 +33,8 @@ export default function QuyenView({
 }) {
   const { trongTaiId, tenTrongTai } = identity;
 
-  // Chỉ cần cho đúng 1 nhãn nhóm tuổi hiển thị — tải 1 lần, không cần lặp
-  // lại liên tục vì sự kiện gần như không đổi giữa chừng giải.
-  const [events, setEvents] = useState<CompetitionEvent[]>([]);
-  useEffect(() => {
-    fetchEvents()
-      .then(setEvents)
-      .catch(() => {});
-  }, []);
-
-  // Danh sách thứ tự thi của MỌI nội dung — tải 1 lần (gần như không đổi
-  // giữa chừng 1 buổi thi), dùng để đếm ra số VĐV/team của đúng nội dung
-  // đang thi hiện tại (xem soLuongThamGia bên dưới).
-  const [orders, setOrders] = useState<PerformanceOrderWire[]>([]);
-  useEffect(() => {
-    fetchPerformanceOrders()
-      .then(setOrders)
-      .catch(() => {});
-  }, []);
+  const { value: events } = useHubData("EventsChanged", fetchEvents, []);
+  const { value: orders } = useHubData("PerformanceOrdersChanged", fetchPerformanceOrders, []);
 
   const nhomTuoiLabel = live
     ? formatEventNhomTuoi(
@@ -78,7 +61,7 @@ export default function QuyenView({
     <QuyenScoringPanel
       key={
         live
-          ? `${live.eventId}::${live.athleteId ?? ""}::${live.teamId ?? ""}`
+          ? `${live.eventId}::${live.athleteId ?? ""}::${live.teamId ?? ""}::${live.replayOf ?? ""}`
           : "trong"
       }
       live={live}
@@ -123,81 +106,44 @@ function QuyenScoringPanel({
     return () => clearInterval(id);
   }, [live?.trangThai]);
 
-  // Lượt hiện tại đã bị Bàn thư ký khoá chưa — poll nhẹ, khoá là hành
-  // động hiếm, không cần realtime tức thời như bên gửi điểm.
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState<boolean | null>(null);
+  const dirty = useRef(false);
+  const subscription = useRef<ReturnType<typeof watchHubData> | null>(null);
+  const eventId = live?.eventId, athleteId = live?.athleteId, teamId = live?.teamId;
   useEffect(() => {
-    if (!live) {
-      setLocked(false);
-      return;
-    }
-    let huy = false;
-    const tai = () => {
-      fetchQuyenScoreLocks()
-        .then((all) => {
-          if (huy) return;
-          setLocked(
-            all.some(
-              (l) =>
-                l.eventId === live.eventId &&
-                l.athleteId === live.athleteId &&
-                l.teamId === live.teamId,
-            ),
-          );
-        })
-        .catch(() => {});
-    };
-    tai();
-    const id = setInterval(tai, 5000);
-    return () => {
-      huy = true;
-      clearInterval(id);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live?.eventId, live?.athleteId, live?.teamId]);
-
-  // Chỉ để biết điểm CỦA CHÍNH giám định này đã gửi cho đúng lượt này chưa
-  // (điền sẵn lại + cho biết gửi lại sẽ ghi đè) — tải khi lượt đổi HOẶC
-  // khi trạng thái đổi (VD Bàn thư ký "cho thi lại" — vẫn cùng người
-  // nhưng điểm cũ đã bị xoá sạch ở backend, cần đọc lại chứ không giữ
-  // điểm cũ còn nằm sẵn trên máy) — không cần theo dõi điểm của 4 giám
-  // định còn lại nữa (không còn hiện "N/5" ở đây), nên không cần lặp lại
-  // liên tục theo thời gian.
-  useEffect(() => {
-    if (!live) return;
-    let huy = false;
-    fetchQuyenJudgeScores()
-      .then((all) => {
-        if (huy) return;
-        const mine = all.find(
-          (s) =>
-            s.eventId === live.eventId &&
-            s.athleteId === live.athleteId &&
-            s.teamId === live.teamId &&
-            s.giamKhaoId === trongTaiId,
-        );
-        setExisting(mine);
-        setDiemNhap(mine ? String(mine.diem) : "");
-      })
-      .catch(() => {});
-    return () => {
-      huy = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    live?.eventId,
-    live?.athleteId,
-    live?.teamId,
-    live?.trangThai,
-    trongTaiId,
-  ]);
+    if (!eventId) return;
+    const query = new URLSearchParams({ eventId, giamKhaoId: trongTaiId });
+    if (athleteId) query.set("athleteId", athleteId);
+    if (teamId) query.set("teamId", teamId);
+    const stop = watchHubData(["QuyenScoresChanged"],
+      () => apiGet<{ locked: boolean; score: QuyenJudgeScoreWire | null }>(`/quyen-judge-scores/judge?${query}`),
+      data => {
+        setLocked(data.locked);
+        setExisting(data.score ?? undefined);
+        if (!dirty.current) setDiemNhap(data.score ? String(data.score.diem) : "");
+      }, {
+        accepts: payload => {
+          const turn = payload as { eventId: string; athleteId: string | null; teamId: string | null; giamKhaoId?: string } | null;
+          return turn?.eventId === eventId && turn.athleteId === athleteId && turn.teamId === teamId
+            && (!turn.giamKhaoId || turn.giamKhaoId === trongTaiId);
+        },
+        invalidate: () => setLocked(null),
+      });
+    subscription.current = stop;
+    return () => { subscription.current = null; stop(); };
+  }, [eventId, athleteId, teamId, trongTaiId]);
 
   const diemHienTai = diemNhap === "" ? 0 : Number(diemNhap);
 
   // Bàn phím số — tối đa 2 chữ số, mỗi trọng tài chỉ được nhập điểm <= 99.
-  const nhanSo = (so: number) =>
+  const nhanSo = (so: number) => {
+    dirty.current = true;
     setDiemNhap((prev) => (prev.length >= 2 ? prev : prev + String(so)));
-  const xoaSo = () => setDiemNhap((prev) => prev.slice(0, -1));
+  };
+  const xoaSo = () => {
+    dirty.current = true;
+    setDiemNhap((prev) => prev.slice(0, -1));
+  };
 
   // Chưa có lượt nào sống (Bàn thư ký chưa đưa ai vào) cũng coi như "chưa
   // bắt đầu" — dùng chung đúng 1 khối hiển thị, không tách riêng trạng
@@ -224,20 +170,16 @@ function QuyenScoringPanel({
   // khỏi chuaBatDau vì đây là 2 LÝ DO KHÁC NHAU khiến không nhập được
   // (chưa tới lượt, VS đã chốt xong không cho sửa nữa) — thông báo hiện
   // ra cho mỗi trường hợp cũng khác nhau (xem JSX bên dưới).
-  const khongChoNhap = chuaBatDau || locked || !duThoiGianDeGui;
+  const khongChoNhap = chuaBatDau || locked !== false || !duThoiGianDeGui;
 
-  // Phản hồi tức thì như bên bấm đèn — không khoá nút đợi hết cả chuyến
-  // mạng đi-về. Vẫn gửi thật và vẫn chờ kết quả THẬT ở nền — nếu thất bại
-  // thì báo rõ ràng, không lặng lẽ coi như đã lưu.
   const submit = () => {
-    if (!live || submitting || locked || !duThoiGianDeGui) return;
+    if (!live || submitting || khongChoNhap || diemNhap === "") return;
     setSubmitting(true);
-    setTimeout(() => setSubmitting(false), 300);
-    setSavedFlash(true);
-    setTimeout(() => setSavedFlash(false), 2000);
-
+    setSavedFlash(false);
     const diemLucGui = diemHienTai;
     upsertQuyenJudgeScore({
+      courtId: live.courtId,
+      replayOf: live.replayOf,
       eventId: live.eventId,
       athleteId: live.athleteId,
       teamId: live.teamId,
@@ -246,27 +188,34 @@ function QuyenScoringPanel({
       diem: diemLucGui,
       chiTietJson: null,
     })
-      .then((saved) => setExisting(saved))
+      .then((saved) => {
+        dirty.current = false;
+        setExisting(saved);
+        void subscription.current?.refresh();
+        setSavedFlash(true);
+        setTimeout(() => setSavedFlash(false), 2000);
+      })
       .catch((err) => {
         setSavedFlash(false);
         // Trường hợp hiếm: BTK vừa khoá đúng lúc đang gửi (đụng độ thời
         // điểm) — backend trả về thông báo rõ ràng sẵn (xem Conflict()
         // trong QuyenJudgeScoresController.cs), hiện thẳng thông báo đó
         // thay vì lời chung chung "kiểm tra mạng", đồng thời tự cập nhật
-        // lại khoá ngay để bàn phím khoá lại luôn, không cần đợi tới lượt
-        // poll kế tiếp (5 giây sau).
+        // lại dữ liệu khi nhận xung đột từ máy chủ.
         if (
           err instanceof Error &&
           err.message.includes("đã bị Bàn thư ký khoá")
         ) {
           setLocked(true);
+          void subscription.current?.refresh();
           window.alert(err.message);
           return;
         }
         window.alert(
-          `Gửi điểm THẤT BẠI — điểm ${diemLucGui} CHƯA được lưu. Kiểm tra mạng rồi bấm Gửi điểm lại.`,
+          `Chưa xác nhận được điểm ${diemLucGui}. Kiểm tra kết nối và lượt thi trước khi gửi lại.`,
         );
-      });
+      })
+      .finally(() => setSubmitting(false));
   };
 
   return (
@@ -302,7 +251,9 @@ function QuyenScoringPanel({
         </div>
       </div>
 
-      {locked ? (
+      {live && locked === null ? (
+        <div className={styles.waitingNotice}>Đang đồng bộ trạng thái chấm điểm…</div>
+      ) : locked ? (
         <div className={styles.lockedNotice}>
           <Lock size={22} />
           <strong>Điểm đã bị khoá</strong>
@@ -332,7 +283,7 @@ function QuyenScoringPanel({
             key={so}
             type="button"
             className={styles.keypadBtn}
-            disabled={khongChoNhap || diemNhap.length >= 2}
+            disabled={khongChoNhap || submitting || diemNhap.length >= 2}
             onClick={() => nhanSo(so)}>
             {so}
           </button>
@@ -340,14 +291,14 @@ function QuyenScoringPanel({
         <button
           type="button"
           className={`${styles.keypadBtn} ${styles.keypadBtnZero}`}
-          disabled={khongChoNhap || diemNhap.length >= 2}
+          disabled={khongChoNhap || submitting || diemNhap.length >= 2}
           onClick={() => nhanSo(0)}>
           0
         </button>
         <button
           type="button"
           className={styles.keypadBtnXoa}
-          disabled={khongChoNhap || diemNhap === ""}
+          disabled={khongChoNhap || submitting || diemNhap === ""}
           onClick={xoaSo}
           aria-label="Xoá số vừa nhập">
           Xóa

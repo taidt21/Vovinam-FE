@@ -1,10 +1,10 @@
 /** @format */
 
-import { useEffect, useMemo, useState } from "react";
+import { useHubData } from "../../lib/realtime/useHubData";
+import { useMemo, useState } from "react";
 import { FileDown, FileText } from "lucide-react";
 import type {
   AthleteRecord,
-  CompetitionEvent,
   Match,
   Tournament,
 } from "../../types";
@@ -13,11 +13,9 @@ import { apiGet } from "../../lib/api/api";
 import { fetchMatches } from "../../lib/api/matchesApi";
 import {
   fetchQuyenJudgeScores,
-  type QuyenJudgeScoreWire,
 } from "../../lib/api/quyenJudgeScoreApi";
 import {
   fetchQuyenLuotHoanThanh,
-  type QuyenLuotHoanThanhWire,
 } from "../../lib/api/quyenLuotApi";
 import { numberDoiKhangMatches } from "../../lib/domain/bracket";
 import { compareNhomTuoi, formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
@@ -45,65 +43,39 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
+const readAthletes = () => apiGet<AthleteRecord[]>("/dashboard/athletes");
+const readTeams = () => apiGet<{ id: string; ten: string }[]>("/dashboard/teams");
+const readOrders = () => apiGet<PerformanceOrderWire[]>("/performance-orders");
+const readTournament = () => apiGet<Tournament>("/tournament");
+const scoresChanged = (payload: unknown) => (payload as { kind?: string } | null)?.kind !== "lock";
+
 export default function KetQua() {
-  const [events, setEvents] = useState<CompetitionEvent[]>([]);
-  const [athletes, setAthletes] = useState<AthleteRecord[]>([]);
-  const [teams, setTeams] = useState<{ id: string; ten: string }[]>([]);
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [orders, setOrders] = useState<PerformanceOrderWire[]>([]);
-  const [quyenScores, setQuyenScores] = useState<QuyenJudgeScoreWire[]>([]);
-  const [quyenLuotHoanThanh, setQuyenLuotHoanThanh] = useState<
-    QuyenLuotHoanThanhWire[]
-  >([]);
-  const [loading, setLoading] = useState(true);
-  const [tournament, setTournament] = useState<Tournament | null>(null);
+  const eventsData = useHubData("EventsChanged", fetchEvents, []);
+  const athletesData = useHubData("AthletesChanged", readAthletes, []);
+  const teamsData = useHubData("TeamsChanged", readTeams, []);
+  const matchesData = useHubData("MatchesChanged", fetchMatches, []);
+  const ordersData = useHubData("PerformanceOrdersChanged", readOrders, []);
+  const scoresData = useHubData("QuyenScoresChanged", fetchQuyenJudgeScores, [], scoresChanged);
+  const turnsData = useHubData("QuyenTurnsChanged", fetchQuyenLuotHoanThanh, []);
+  const tournamentData = useHubData<Tournament | null>("TournamentChanged", readTournament, null);
+  const events = eventsData.value;
+  const athletes = athletesData.value;
+  const teams = teamsData.value;
+  const matches = matchesData.value;
+  const orders = ordersData.value;
+  const tournament = tournamentData.value;
+  const quyenScores = scoresData.value;
+  const quyenLuotHoanThanh = turnsData.value;
+  const sources = [eventsData, athletesData, teamsData, matchesData, ordersData, scoresData, turnsData, tournamentData];
+  const loading = sources.some(source => source.status !== "ready");
+  const failed = sources.some(source => source.status === "error");
+  const canExport = sources.every(source => source.isCurrent);
   const [tab, setTab] = useState<"tong_sap" | "doi_khang" | "quyen">(
     "tong_sap",
   );
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [eventSearch, setEventSearch] = useState("");
   const [exporting, setExporting] = useState<"word" | "pdf" | null>(null);
-
-  const loadAll = () =>
-    Promise.all([
-      fetchEvents(),
-      apiGet<AthleteRecord[]>("/dashboard/athletes"),
-      apiGet<{ id: string; ten: string }[]>("/dashboard/teams"),
-      fetchMatches(),
-      apiGet<PerformanceOrderWire[]>("/performance-orders"),
-      fetchQuyenJudgeScores(),
-      fetchQuyenLuotHoanThanh(),
-      apiGet<Tournament>("/tournament"),
-    ]).then(
-      ([
-        eventsData,
-        athletesData,
-        teamsData,
-        matchesData,
-        ordersData,
-        scoresData,
-        quyenLuotHoanThanhData,
-        tournamentData,
-      ]) => {
-        setEvents(eventsData);
-        setAthletes(athletesData);
-        setTeams(teamsData);
-        setMatches(matchesData);
-        setOrders(ordersData);
-        setQuyenScores(scoresData);
-        setQuyenLuotHoanThanh(quyenLuotHoanThanhData);
-        setTournament(tournamentData);
-      },
-    );
-
-  useEffect(() => {
-    loadAll()
-      .catch(() => {})
-      .finally(() => setLoading(false));
-    const id = setInterval(() => loadAll().catch(() => {}), 5000);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const athleteName = (id: string | null): string =>
     id ? (athletes.find((a) => a.id === id)?.hoTen ?? "—") : "—";
@@ -261,7 +233,7 @@ export default function KetQua() {
           <span className={styles.loadingDot} />
           <div>
             <strong>Đang cập nhật kết quả</strong>
-            <p>Hệ thống đang tải dữ liệu thi đấu mới nhất.</p>
+            <p>{failed ? "Chưa tải được dữ liệu. Đang thử kết nối lại…" : "Hệ thống đang tải dữ liệu thi đấu mới nhất."}</p>
           </div>
         </div>
       </div>
@@ -306,7 +278,7 @@ export default function KetQua() {
                 type="button"
                 className={styles.exportWordBtn}
                 onClick={handleExportWord}
-                disabled={exporting !== null}>
+                disabled={exporting !== null || !canExport}>
                 <span className={styles.exportBtnIcon}>
                   <FileText size={19} />
                 </span>
@@ -321,7 +293,7 @@ export default function KetQua() {
                 type="button"
                 className={styles.exportPdfBtn}
                 onClick={handleExportPdf}
-                disabled={exporting !== null}>
+                disabled={exporting !== null || !canExport}>
                 <span className={styles.exportBtnIcon}>
                   <FileDown size={19} />
                 </span>

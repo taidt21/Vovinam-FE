@@ -12,6 +12,7 @@ import type {
 import {
   generateBracket,
   numberDoiKhangMatches,
+  shuffleArray,
 } from "../../lib/domain/bracket";
 import { apiGet, apiPut } from "../../lib/api/api";
 import { laAdmin } from "../../lib/api/adminAuth";
@@ -168,6 +169,7 @@ function BocThamButton({
   hasResult,
   itemLabel,
   resetting = false,
+  busy,
 }: {
   onClick: () => void;
   onReset: () => void;
@@ -175,6 +177,7 @@ function BocThamButton({
   hasResult: boolean;
   itemLabel: string;
   resetting?: boolean;
+  busy: boolean;
 }) {
   // Chỉ Admin mới được bốc thăm — backend cũng đã tự chặn nếu ai đó cố
   // gọi thẳng API, đây chỉ để giao diện không hiện nút vô dụng.
@@ -195,14 +198,14 @@ function BocThamButton({
       <button
         className={styles.btnPrimary}
         onClick={handleClick}
-        disabled={disabled || resetting}>
+        disabled={disabled || busy}>
         <Shuffle size={16} /> {hasResult ? "Bốc thăm lại" : "Bốc thăm"}
       </button>
       {hasResult && (
         <button
           className={styles.btnReset}
           onClick={onReset}
-          disabled={resetting}>
+          disabled={busy}>
           <RotateCcw size={16} />
           {resetting ? "Đang reset..." : "Reset bốc thăm"}
         </button>
@@ -234,6 +237,7 @@ export default function NoiDungBocTham() {
   const [squadOrderByEvent, setSquadOrderByEvent] = useState<
     Record<string, Squad[]>
   >({});
+  const [savingDraw, setSavingDraw] = useState(false);
   const [resettingEventId, setResettingEventId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -320,7 +324,7 @@ export default function NoiDungBocTham() {
         .sort((a, b) => compareNhomTuoi(a.nhomTuoi, b.nhomTuoi)),
     [events, tab],
   );
-  const selected = events.find((ev) => ev.id === selectedId) ?? eventsInTab[0];
+  const selected = eventsInTab.find((ev) => ev.id === selectedId) ?? eventsInTab[0];
   const nhomTuoiLabel = selected
     ? formatEventNhomTuoi(selected.nhomTuoi)
     : "";
@@ -351,36 +355,42 @@ export default function NoiDungBocTham() {
   const handleBocTham = async () => {
     if (!selected) return;
     const matches = generateBracket(athletesOfSelected, selected.id);
-    setBracketsByEvent((prev) => ({ ...prev, [selected.id]: matches }));
+    setSavingDraw(true);
     try {
       await apiPut(`/matches/by-event/${selected.id}`, matches);
+      setBracketsByEvent((prev) => ({ ...prev, [selected.id]: matches }));
     } catch {
       window.alert(
-        "Lưu kết quả bốc thăm thất bại — kiểm tra backend đã chạy chưa",
+        "Chưa xác nhận được kết quả bốc thăm. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
       );
+    } finally {
+      setSavingDraw(false);
     }
   };
 
   const handleBocThamQuyen = async () => {
     if (!selected) return;
-    const shuffled = [...athletesOfSelected].sort(() => Math.random() - 0.5);
-    setOrderByEvent((prev) => ({ ...prev, [selected.id]: shuffled }));
+    const shuffled = shuffleArray(athletesOfSelected);
+    setSavingDraw(true);
     try {
       await apiPut(
         `/performance-orders/by-event/${selected.id}`,
         shuffled.map((a, i) => ({ athleteId: a.id, teamId: null, thuTu: i })),
       );
+      setOrderByEvent((prev) => ({ ...prev, [selected.id]: shuffled }));
     } catch {
       window.alert(
-        "Lưu thứ tự thi diễn thất bại — kiểm tra backend đã chạy chưa",
+        "Chưa xác nhận được thứ tự thi diễn. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
       );
+    } finally {
+      setSavingDraw(false);
     }
   };
 
   const handleBocThamSquads = async () => {
     if (!selected) return;
-    const shuffled = [...squadsOfSelected].sort(() => Math.random() - 0.5);
-    setSquadOrderByEvent((prev) => ({ ...prev, [selected.id]: shuffled }));
+    const shuffled = shuffleArray(squadsOfSelected);
+    setSavingDraw(true);
     try {
       await apiPut(
         `/performance-orders/by-event/${selected.id}`,
@@ -390,10 +400,13 @@ export default function NoiDungBocTham() {
           thuTu: i,
         })),
       );
+      setSquadOrderByEvent((prev) => ({ ...prev, [selected.id]: shuffled }));
     } catch {
       window.alert(
-        "Lưu thứ tự thi diễn thất bại — kiểm tra backend đã chạy chưa",
+        "Chưa xác nhận được thứ tự thi diễn. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
       );
+    } finally {
+      setSavingDraw(false);
     }
   };
 
@@ -532,7 +545,7 @@ export default function NoiDungBocTham() {
                   <button
                     key={ev.id}
                     className={
-                      ev.id === selectedId
+                      ev.id === selected?.id
                         ? styles.eventItemActive
                         : drawn
                           ? styles.eventItemDrawn
@@ -619,6 +632,7 @@ export default function NoiDungBocTham() {
                     count={athletesOfSelected.length}
                     hasResult={!!bracket}
                     itemLabel="VĐV đăng ký"
+                    busy={savingDraw || resettingEventId !== null}
                     resetting={resettingEventId === selected.id}
                   />
                   <BracketView
@@ -636,6 +650,7 @@ export default function NoiDungBocTham() {
                     count={squadsOfSelected.length}
                     hasResult={!!squadOrder}
                     itemLabel="đội"
+                    busy={savingDraw || resettingEventId !== null}
                     resetting={resettingEventId === selected.id}
                   />
                   {squadOrder && (
@@ -662,6 +677,7 @@ export default function NoiDungBocTham() {
                     count={athletesOfSelected.length}
                     hasResult={!!order}
                     itemLabel="VĐV đăng ký"
+                    busy={savingDraw || resettingEventId !== null}
                     resetting={resettingEventId === selected.id}
                   />
                   {order && (

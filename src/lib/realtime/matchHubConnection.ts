@@ -8,6 +8,32 @@ const joinedCourts = new Set<string>();
 const joinedCourtsOnConnection = new Set<string>();
 const joiningCourts = new Map<string, Promise<void>>();
 const connectionStateListeners = new Set<(connected: boolean) => void>();
+const joinListeners = new Set<(courtId: string) => void>();
+
+// Một guard cho từng loại trạng thái. Snapshot có thể là null hợp lệ sau khi
+// nối lại, nhưng không được ghi đè lệnh cục bộ đang lưu hoặc vừa phát sau Join.
+export function createCourtSnapshotGuard() {
+  const pending = new Map<string, number>();
+  const blocked = new Set<string>();
+  joinListeners.add(courtId => {
+    if (pending.has(courtId)) blocked.add(courtId);
+    else blocked.delete(courtId);
+  });
+  return {
+    accepts: (courtId: string) => !blocked.has(courtId),
+    changed: (courtId: string) => { blocked.add(courtId); },
+    begin(courtId: string) {
+      blocked.add(courtId);
+      pending.set(courtId, (pending.get(courtId) ?? 0) + 1);
+      return () => {
+        const remaining = (pending.get(courtId) ?? 1) - 1;
+        if (remaining) pending.set(courtId, remaining);
+        else pending.delete(courtId);
+      };
+    },
+  };
+}
+
 let connectionHandlersRegistered = false;
 let calibrateIntervalStarted = false;
 let statusSyncIntervalStarted = false;
@@ -48,10 +74,11 @@ async function joinCourt(
     if (!force) return;
   }
 
+  joinListeners.forEach(listener => listener(courtId));
   const joinPromise = conn
     .invoke('JoinCourt', courtId)
     .then(() => {
-      joinedCourtsOnConnection.add(courtId);
+      if (joiningCourts.get(courtId) === joinPromise) joinedCourtsOnConnection.add(courtId);
     })
     .finally(() => {
       if (joiningCourts.get(courtId) === joinPromise) {

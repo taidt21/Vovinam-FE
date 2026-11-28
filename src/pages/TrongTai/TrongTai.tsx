@@ -20,9 +20,8 @@ import {
 import {
   subscribeConnectionState,
   ensureJoinedCourt,
-  ensureStarted,
-  getConnection,
 } from "../../lib/realtime/matchHubConnection";
+import { useHubData } from "../../lib/realtime/useHubData";
 import {
   fetchTrongTai,
   chonTrongTai,
@@ -71,34 +70,10 @@ export default function TrongTai() {
   const [identity, setIdentity] = useState<Identity | null>(() =>
     loadIdentity(),
   );
-  const [list, setList] = useState<TrongTaiWire[] | null>(null);
-  const [fetchError, setFetchError] = useState(false);
+  const { value: list, setValue: setList, status, refresh } = useHubData<TrongTaiWire[] | null>(
+    "TrongTaiChanged", fetchTrongTai, null,
+  );
   const [bienMatKhoiDanhSach, setBienMatKhoiDanhSach] = useState(false);
-
-  // Tải danh sách trọng tài đã được Bàn thư ký gán. Tải ngay lúc mở trang,
-  // rồi tải lại NGAY khi có ai (Bàn thư ký) thêm/sửa/xoá — nghe qua đúng
-  // SignalR hub đang dùng chung cho cả app, khớp với cách "MatchesChanged"
-  // đã làm cho danh sách trận, thay vì bắt trọng tài tự bấm tải lại trang.
-  // Vẫn giữ thêm vòng lặp 20 giây làm lưới an toàn, phòng lúc lỡ mất đúng
-  // tín hiệu đó (rớt mạng ngay lúc BTC vừa thêm xong chẳng hạn).
-  useEffect(() => {
-    const load = () =>
-      fetchTrongTai()
-        .then((data) => {
-          setList(data);
-          setFetchError(false);
-        })
-        .catch(() => setFetchError(true));
-    load();
-    const conn = getConnection();
-    conn.on("TrongTaiChanged", load);
-    ensureStarted().catch(() => {});
-    const id = setInterval(load, 20_000);
-    return () => {
-      conn.off("TrongTaiChanged", load);
-      clearInterval(id);
-    };
-  }, []);
 
   // Thiết lập (tên + sân) đã lưu sẵn trên MÁY NÀY từ lần chọn trước — lưu
   // trong localStorage, hoàn toàn không liên quan gì tới CSDL ở server.
@@ -143,7 +118,7 @@ export default function TrongTai() {
       <SetupScreen
         courts={courts}
         list={list}
-        error={fetchError}
+        error={status === "error"}
         canhBaoHetHan={bienMatKhoiDanhSach}
         onDone={(id) => {
           saveIdentity(id);
@@ -161,6 +136,7 @@ export default function TrongTai() {
                 )
               : prev,
           );
+          void refresh();
         }}
       />
     );

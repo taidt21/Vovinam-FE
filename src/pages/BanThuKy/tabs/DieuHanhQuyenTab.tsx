@@ -7,7 +7,7 @@ import type {
   LyDoKetThucQuyen,
 } from "../../../types/liveQuyen";
 import {
-  clearQuyenState,
+  applyConfirmedQuyenState,
   getQuyenSnapshot,
   publishQuyenState,
   subscribeQuyenState,
@@ -18,20 +18,20 @@ import {
   setCourtRestingConfirmed,
   subscribeCourtResting,
 } from "../../../lib/realtime/courtRestingStore";
+import { useHubData } from "../../../lib/realtime/useHubData";
 import { serverNow } from "../../../lib/realtime/serverClock";
 import { playBellSound } from "../../../lib/audio/matchBell";
 import {
   markQuyenLuotHoanThanh,
-  unmarkQuyenLuotHoanThanh,
+  releaseQuyenTurn,
+  replayQuyenTurn,
 } from "../../../lib/api/quyenLuotApi";
 import { tinhDiemQuyenTongHop } from "../../../lib/domain/quyenScoring";
 import {
-  deleteQuyenJudgeScores,
   fetchQuyenScoreLocks,
   lockQuyenScore,
   unlockQuyenScore,
   type QuyenJudgeScoreWire,
-  type QuyenScoreLockWire,
 } from "../../../lib/api/quyenJudgeScoreApi";
 import type { TrongTaiWire } from "../../../lib/api/trongTaiApi";
 import type { QuyenItem } from "../types";
@@ -42,12 +42,17 @@ import {
 } from "../helpers";
 import styles from "../BanThuKy.module.scss";
 
+function locksChanged(payload: unknown) {
+  return (payload as { kind?: string } | null)?.kind !== "score";
+}
+
 export default function DieuHanhQuyenTab({
   courtId,
   quyenJudgeScores,
   quyenNumbered,
   trongTaiList,
   onLuotXong,
+  onThiLai,
   isLastOfEvent,
   onXemTongKet,
 }: {
@@ -61,6 +66,7 @@ export default function DieuHanhQuyenTab({
     teamId: string | null;
     lyDo: string;
   }) => void;
+  onThiLai: (turn: LiveQuyenState) => void;
   isLastOfEvent: boolean;
   onXemTongKet: (marked: {
     eventId: string;
@@ -72,6 +78,7 @@ export default function DieuHanhQuyenTab({
   const [live, setLive] = useState<LiveQuyenState | null>(() =>
     getQuyenSnapshot(courtId),
   );
+  const [savingTurn, setSavingTurn] = useState(false);
   const [dangBoLuotChoBatDau, setDangBoLuotChoBatDau] = useState(false);
   const [, setTick] = useState(0);
   const [lyDo, setLyDo] = useState<LyDoKetThucQuyen>("hoan_thanh");
@@ -79,26 +86,9 @@ export default function DieuHanhQuyenTab({
     getCourtResting(courtId, "quyen"),
   );
 
-  // Danh sách lượt đang bị khoá — poll nhẹ, không cần realtime tức thời
-  // như điểm số (khoá/mở khoá là hành động hiếm, không cần cập nhật
-  // trong vài trăm mili-giây như lúc giám định đang gửi điểm).
-  const [locks, setLocks] = useState<QuyenScoreLockWire[]>([]);
-  useEffect(() => {
-    let huy = false;
-    const tai = () => {
-      fetchQuyenScoreLocks()
-        .then((all) => {
-          if (!huy) setLocks(all);
-        })
-        .catch(() => {});
-    };
-    tai();
-    const id = setInterval(tai, 5000);
-    return () => {
-      huy = true;
-      clearInterval(id);
-    };
-  }, []);
+  const { value: locks, refresh: refreshLocks } = useHubData(
+    "QuyenScoresChanged", fetchQuyenScoreLocks, [], locksChanged,
+  );
 
   useEffect(() => {
     setLive(getQuyenSnapshot(courtId));
@@ -197,73 +187,44 @@ export default function DieuHanhQuyenTab({
     });
   };
 
-  // Đánh dấu ĐÃ XONG lưu lâu dài trước khi xoá state sống — để biết đúng
-  // lượt nào đã kết thúc dù không đủ 5 điểm (bị loại giữa chừng), tránh bị
-  // tự động đưa lại vào sân.
-  // Báo cho Bàn thư ký biết NGAY, cùng lúc với việc xoá state sống — không
-  // đợi mạng xác nhận đã lưu. Effect tự động qua lượt tiếp theo (ở
-  // BanThuKy) chạy gần như ngay khi state sống bị xoá — nếu phải đợi
-  // đúng lần gọi mạng này xong mới cập nhật, effect đó sẽ chạy TRƯỚC,
-  // nhìn thấy lượt vừa xong "chưa được đánh dấu xong" (nhất là khi chưa
-  // hề có điểm nào, kiểu Quên bài) rồi tự đưa lại chính lượt đó vào sân.
-  const xongHan = () => {
-    const marked = {
-      eventId: live.eventId,
-      athleteId: live.athleteId,
-      teamId: live.teamId,
-      lyDo: live.lyDoKetThuc ?? "hoan_thanh",
-    };
-    onLuotXong(marked);
-    markQuyenLuotHoanThanh(marked).catch(() => {});
-    clearQuyenState(courtId);
-  };
+  const turn = { courtId, eventId: live.eventId, athleteId: live.athleteId,
+    teamId: live.teamId, capNhatLuc: live.capNhatLuc };
 
-  // Nhánh tổng kết giữ nguyên nhánh "Xong" cũ ở trên; chỉ với nút mới
-  // thì chờ DB xác nhận lượt cuối trước, publish summary rồi mới clear
-  // state sống. Không dùng CourtResting và không chặn auto-next.
-  const xongHanVaXemTongKet = async () => {
-    const marked = {
-      eventId: live.eventId,
-      athleteId: live.athleteId,
-      teamId: live.teamId,
-      lyDo: live.lyDoKetThuc ?? "hoan_thanh",
-    };
+  const xongHan = async (showSummary: boolean) => {
+    if (savingTurn) return;
+    setSavingTurn(true);
+    const marked = { ...turn, lyDo: live.lyDoKetThuc ?? "hoan_thanh" };
     try {
       await markQuyenLuotHoanThanh(marked);
       onLuotXong(marked);
-      await onXemTongKet(marked);
-      clearQuyenState(courtId);
-    } catch {
-      window.alert(
-        "Không thể lưu/hiển thị tổng kết nội dung — kiểm tra kết nối rồi thử lại.",
-      );
+      if (showSummary) await onXemTongKet(marked);
+      await releaseQuyenTurn(turn);
+      applyConfirmedQuyenState(live, null);
+    } catch (err) {
+      window.alert(err instanceof Error ? `Chưa xác nhận xong lượt: ${err.message}` : "Hãy kiểm tra kết nối rồi thử lại.");
+    } finally {
+      setSavingTurn(false);
     }
   };
 
   const choThiLai = async () => {
-    if (
-      !window.confirm(
-        "Cho thi lại từ đầu? Đồng hồ sẽ về 0 — điểm giám định đã gửi cho " +
-          "lượt này sẽ bị XOÁ SẠCH, chấm lại từ đầu.",
-      )
-    )
-      return;
+    if (savingTurn || !window.confirm(
+      "Cho thi lại từ đầu? Điểm, khoá điểm và dấu hoàn thành của lượt này sẽ được xoá. Đồng hồ sẽ về 0.",
+    )) return;
+    setSavingTurn(true);
     try {
-      await Promise.all([
-        deleteQuyenJudgeScores(live.eventId, live.athleteId, live.teamId),
-        unmarkQuyenLuotHoanThanh(live.eventId, live.athleteId, live.teamId),
-      ]);
-    } catch {
-      window.alert(
-        "Xoá điểm cũ thất bại — kiểm tra mạng rồi thử lại, chưa cho thi lại.",
-      );
-      return;
+      const restarted = await replayQuyenTurn(turn);
+      // Nếu chỉ nhận lại phản hồi của yêu cầu cũ, lượt mới có thể đã bắt đầu.
+      if (restarted.trangThai === "cho_bat_dau") {
+        onThiLai(live);
+        void refreshLocks();
+      }
+      applyConfirmedQuyenState(live, restarted);
+    } catch (err) {
+      window.alert(err instanceof Error ? `Chưa xác nhận thi lại: ${err.message}` : "Hãy kiểm tra kết nối rồi thử lại.");
+    } finally {
+      setSavingTurn(false);
     }
-    patch({
-      trangThai: "cho_bat_dau",
-      thoiGianDaTroiGiay: 0,
-      lyDoKetThuc: null,
-    });
   };
 
   const scores = quyenJudgeScores.filter(
@@ -281,33 +242,13 @@ export default function DieuHanhQuyenTab({
   );
   const khoaDiem = () =>
     lockQuyenScore(live.eventId, live.athleteId, live.teamId)
-      .then(() =>
-        setLocks((prev) => [
-          ...prev,
-          {
-            eventId: live.eventId,
-            athleteId: live.athleteId,
-            teamId: live.teamId,
-          },
-        ]),
-      )
+      .then(refreshLocks)
       .catch(() =>
         window.alert("Khoá điểm thất bại — kiểm tra mạng rồi thử lại."),
       );
   const moKhoaDiem = () =>
     unlockQuyenScore(live.eventId, live.athleteId, live.teamId)
-      .then(() =>
-        setLocks((prev) =>
-          prev.filter(
-            (l) =>
-              !(
-                l.eventId === live.eventId &&
-                l.athleteId === live.athleteId &&
-                l.teamId === live.teamId
-              ),
-          ),
-        ),
-      )
+      .then(refreshLocks)
       .catch(() =>
         window.alert("Mở khoá thất bại — kiểm tra mạng rồi thử lại."),
       );
@@ -509,7 +450,7 @@ export default function DieuHanhQuyenTab({
             className={
               daKhoa ? styles.quyenUnlockBtn : styles.quyenLockBtn
             }
-            disabled={!daKhoa && tongHop === null}
+            disabled={savingTurn || (!daKhoa && tongHop === null)}
             title={
               !daKhoa && tongHop === null
                 ? "Cần đủ 5 giám định gửi điểm mới khoá được"
@@ -595,17 +536,17 @@ export default function DieuHanhQuyenTab({
               )}
               <div
                 className={`${styles.controlBtns} ${styles.quyenEndActions}`}>
-                <button className={styles.btnPrimary} onClick={xongHan}>
+                <button className={styles.btnPrimary} disabled={savingTurn} onClick={() => xongHan(false)}>
                   <Check size={16} /> Xong, qua lượt tiếp theo
                 </button>
                 {isLastOfEvent && (
                   <button
                     className={styles.btnSummary}
-                    onClick={xongHanVaXemTongKet}>
+                    disabled={savingTurn} onClick={() => xongHan(true)}>
                     <Trophy size={16} /> Xác nhận, xem tổng kết nội dung
                   </button>
                 )}
-                <button className={styles.linkBtn} onClick={choThiLai}>
+                <button className={styles.linkBtn} disabled={savingTurn} onClick={choThiLai}>
                   Cho thi lại từ đầu
                 </button>
               </div>

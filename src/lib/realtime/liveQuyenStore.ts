@@ -1,7 +1,8 @@
 import type { LiveQuyenState } from '../../types/liveQuyen';
-import { ensureStarted, ensureJoinedCourt, getConnection } from './matchHubConnection';
+import { createCourtSnapshotGuard, ensureStarted, ensureJoinedCourt, getConnection } from './matchHubConnection';
 import { serverNow } from './serverClock';
 
+const snapshotGuard = createCourtSnapshotGuard();
 const cache = new Map<string, LiveQuyenState | null>();
 const listenersByCourtId = new Map<string, Set<(state: LiveQuyenState | null) => void>>();
 
@@ -17,14 +18,7 @@ function ensureHandlersRegistered() {
   const conn = getConnection();
 
   conn.on('CourtSnapshot', (courtId: string, snapshot: { quyenState: LiveQuyenState | null }) => {
-    // CourtSnapshot là phản hồi cho ĐÚNG 1 lần gọi JoinCourt cụ thể —
-    // KHÔNG phải tín hiệu "trạng thái vừa đổi". Nếu backend xử lý lần
-    // gọi đó chậm (VD lúc mới mount trang, hoặc backend vừa khởi động
-    // lại đang xử lý dồn), phản hồi có thể tới TRỄ hơn hẳn 1 cập nhật
-    // MỚI HƠN mà client đã tự nhận được entretemps — áp thẳng snapshot
-    // cũ (null) lúc đó sẽ XOÁ MẤT trạng thái mới vừa thiết lập. Chỉ áp
-    // dụng snapshot null khi client CHƯA từng có gì.
-    if (cache.get(courtId) == null || snapshot.quyenState != null) {
+    if (snapshotGuard.accepts(courtId)) {
       notify(courtId, snapshot.quyenState ?? null);
     }
   });
@@ -42,20 +36,39 @@ export function getQuyenSnapshot(courtId: string): LiveQuyenState | null {
   return cache.get(courtId) ?? null;
 }
 
+// Phản hồi HTTP và sự kiện SignalR có thể tới khác thứ tự. Chỉ áp
+// phản hồi vào lượt còn khớp với trạng thái khi thư ký bấm xác nhận.
+export function applyConfirmedQuyenState(previous: LiveQuyenState, next: LiveQuyenState | null): void {
+  const current = cache.get(previous.courtId);
+  if (current?.eventId === previous.eventId && current.athleteId === previous.athleteId
+      && current.teamId === previous.teamId && current.capNhatLuc === previous.capNhatLuc) {
+    snapshotGuard.changed(previous.courtId);
+    notify(previous.courtId, next);
+  }
+}
+
 export function publishQuyenState(state: LiveQuyenState): void {
   ensureHandlersRegistered();
+  const finishWrite = snapshotGuard.begin(state.courtId);
   notify(state.courtId, state);
   ensureStarted()
     .then((conn) => conn.invoke('PublishQuyenState', state.courtId, state))
-    .catch(() => {});
+    .then(finishWrite, () => {
+      finishWrite();
+      void ensureJoinedCourt(state.courtId, true).catch(() => {});
+    });
 }
 
 export function clearQuyenState(courtId: string): void {
   ensureHandlersRegistered();
+  const finishWrite = snapshotGuard.begin(courtId);
   notify(courtId, null);
   ensureStarted()
     .then((conn) => conn.invoke('ClearQuyenState', courtId))
-    .catch(() => {});
+    .then(finishWrite, () => {
+      finishWrite();
+      void ensureJoinedCourt(courtId, true).catch(() => {});
+    });
 }
 
 export function subscribeQuyenState(

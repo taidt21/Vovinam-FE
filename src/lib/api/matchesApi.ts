@@ -1,4 +1,4 @@
-import type { Match } from '../../types';
+import type { LyDoKetThuc, Match } from '../../types';
 import type { LiveMatchState } from '../../types/live';
 import type { MatchLogEntry } from '../realtime/pressLightClient';
 import { apiGet, apiPut } from './api';
@@ -13,6 +13,12 @@ export function fetchMatches(): Promise<Match[]> {
 // nextMatchId...).
 export function updateMatch(id: string, match: Match): Promise<void> {
   return apiPut(`/matches/${id}`, match);
+}
+
+export function confirmMatchResult(
+  id: string, nguoiThangId: string, lyDoKetThuc: LyDoKetThuc, courtId: string | null,
+): Promise<Match> {
+  return apiPut<Match>(`/matches/${id}/finish`, { nguoiThangId, lyDoKetThuc, courtId });
 }
 
 export interface MatchReviewData {

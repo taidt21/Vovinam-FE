@@ -17,6 +17,8 @@ export function fetchQuyenJudgeScores(): Promise<QuyenJudgeScoreWire[]> {
 }
 
 export function upsertQuyenJudgeScore(payload: {
+  courtId?: string;
+  replayOf?: number;
   eventId: string;
   athleteId: string | null;
   teamId: string | null;

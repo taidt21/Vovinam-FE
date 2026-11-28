@@ -16,6 +16,7 @@ export interface ThanhVienQuyen {
 }
 
 export interface LiveQuyenState {
+  replayOf?: number; // Phiên bản của lượt trước khi cho thi lại.
   courtId: string;
   eventId: string;
   athleteId: string | null;

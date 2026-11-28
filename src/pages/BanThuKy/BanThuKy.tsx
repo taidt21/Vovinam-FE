@@ -21,20 +21,22 @@ import {
   computeDoiKhangMedals,
   computeQuyenRanking,
 } from "../../lib/domain/medals";
+import { watchHubData } from "../../lib/realtime/watchHubData";
+import { useHubData } from "../../lib/realtime/useHubData";
 import { serverNow } from "../../lib/realtime/serverClock";
 import { apiGet } from "../../lib/api/api";
 import { fetchEvents } from "../../lib/api/eventsApi";
 import {
   fetchMatches,
+  confirmMatchResult,
   updateMatch,
   fetchMatchReview,
 } from "../../lib/api/matchesApi";
 import { fetchCourtSettings } from "../../lib/api/courtSettingsApi";
 import {
   fetchQuyenJudgeScores,
-  type QuyenJudgeScoreWire,
 } from "../../lib/api/quyenJudgeScoreApi";
-import { fetchTrongTai, type TrongTaiWire } from "../../lib/api/trongTaiApi";
+import { fetchTrongTai } from "../../lib/api/trongTaiApi";
 import {
   layTrangThaiManHinhCongKhai,
   moManHinhCongKhai,
@@ -42,7 +44,6 @@ import {
 } from "../../lib/api/manHinhCongKhaiLauncherApi";
 import {
   fetchQuyenLuotHoanThanh,
-  type QuyenLuotHoanThanhWire,
 } from "../../lib/api/quyenLuotApi";
 import {
   clearMatchState,
@@ -65,7 +66,6 @@ import {
   subscribeCourtResting,
 } from "../../lib/realtime/courtRestingStore";
 import {
-  getConnection,
   subscribeConnectionState,
   ensureJoinedCourt,
 } from "../../lib/realtime/matchHubConnection";
@@ -103,20 +103,32 @@ interface PerformanceOrderWire {
   thuTu: number;
 }
 
+async function readBrackets() {
+  const byEvent: Record<string, Match[]> = {};
+  for (const match of await fetchMatches()) {
+    (byEvent[match.eventId] ??= []).push(match);
+  }
+  return byEvent;
+}
+
+const readTournament = () => apiGet<Tournament>("/tournament");
+const scoresChanged = (payload: unknown) => (payload as { kind?: string } | null)?.kind !== "lock";
+
 export default function BanThuKy() {
   const [events, setEvents] = useState<CompetitionEvent[]>([]);
   const [athletes, setAthletes] = useState<AthleteRecord[]>([]);
   const [teams, setTeams] = useState<{ id: string; ten: string }[]>([]);
+  const [catalogCurrent, setCatalogCurrent] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [bracketsByEvent, setBracketsByEvent] = useState<
-    Record<string, Match[]>
-  >({});
+  const brackets = useHubData("MatchesChanged", readBrackets, {});
+  const { value: bracketsByEvent, setValue: setBracketsByEvent, refresh: refreshMatches } = brackets;
   const [lastFinishedMatchNumber, setLastFinishedMatchNumber] = useState<
     number | null
   >(null);
-  const matchesRefreshEpochRef = useRef(0);
+  const finishingMatches = useRef(new Set<string>());
+  const [isFinishing, setIsFinishing] = useState(false);
   const boTranPendingRef = useRef(false);
   const [dangBoTranDoiKhang, setDangBoTranDoiKhang] = useState(false);
   const [orderByEvent, setOrderByEvent] = useState<Record<string, Athlete[]>>(
@@ -132,20 +144,13 @@ export default function BanThuKy() {
   const [squadOrderByEvent, setSquadOrderByEvent] = useState<
     Record<string, BanThuKySquad[]>
   >({});
-  const [quyenJudgeScores, setQuyenJudgeScores] = useState<
-    QuyenJudgeScoreWire[]
-  >([]);
-  // Lượt quyền nào đã kết thúc thật (kể cả bị loại, chưa đủ 5 điểm) — độc
-  // lập với việc đếm điểm, vì đếm điểm không nhận ra được lượt bị loại
-  // giữa chừng theo đúng luật thi đấu.
-  const [quyenLuotHoanThanh, setQuyenLuotHoanThanh] = useState<
-    QuyenLuotHoanThanhWire[]
-  >([]);
-  const [trongTaiList, setTrongTaiList] = useState<TrongTaiWire[]>([]);
-  const refreshTrongTai = () =>
-    fetchTrongTai()
-      .then(setTrongTaiList)
-      .catch(() => {});
+  const scores = useHubData("QuyenScoresChanged", fetchQuyenJudgeScores, [], scoresChanged);
+  const completed = useHubData("QuyenTurnsChanged", fetchQuyenLuotHoanThanh, []);
+  const referees = useHubData("TrongTaiChanged", fetchTrongTai, []);
+  const { value: quyenJudgeScores, setValue: setQuyenJudgeScores } = scores;
+  const { value: quyenLuotHoanThanh, setValue: setQuyenLuotHoanThanh } = completed;
+  const { value: trongTaiList, refresh: refreshTrongTai } = referees;
+  const requiredData = [brackets.status, scores.status, completed.status, referees.status];
 
   const { courts, loadingCourts } = useCourts();
   const [tab, setTab] = useState<TabId>("lich_dk");
@@ -162,7 +167,7 @@ export default function BanThuKy() {
   } | null>(null);
   const ganSan = getGanSan();
   const [currentCourtId, setCurrentCourtId] = useState(ganSan ?? "");
-  const [tournament, setTournament] = useState<Tournament | null>(null);
+  const { value: tournament } = useHubData<Tournament | null>("TournamentChanged", readTournament, null);
   const [dangNghiDoiKhang, setDangNghiDoiKhang] = useState(false);
   const [dangNghiQuyen, setDangNghiQuyen] = useState(false);
   const [eventSummary, setEventSummary] = useState<EventSummaryState | null>(
@@ -208,31 +213,6 @@ export default function BanThuKy() {
   }, [currentCourtId]);
 
   useEffect(() => {
-    const refreshTournament = () =>
-      apiGet<Tournament>("/tournament")
-        .then(setTournament)
-        .catch(() => {});
-    refreshTournament();
-    const conn = getConnection();
-    conn.on("TournamentChanged", refreshTournament);
-    return () => {
-      conn.off("TournamentChanged", refreshTournament);
-    };
-  }, []);
-
-  // Trước đây chỉ tải đúng 1 lần lúc vào trang (trong Promise.all bên
-  // dưới) — trọng tài tự chọn/đổi tên/bị reset từ đúng MÁY CỦA HỌ
-  // (không phải từ trang này) không có gì báo cho Bàn thư ký biết để
-  // tải lại, phải F5 mới thấy đúng cập nhật.
-  useEffect(() => {
-    const conn = getConnection();
-    conn.on("TrongTaiChanged", refreshTrongTai);
-    return () => {
-      conn.off("TrongTaiChanged", refreshTrongTai);
-    };
-  }, []);
-
-  useEffect(() => {
     // Tài khoản đã được gán sân cụ thể — luôn khoá đúng sân đó, không rơi
     // về sân đầu tiên như tài khoản chưa gán.
     if (ganSan) {
@@ -243,37 +223,16 @@ export default function BanThuKy() {
   }, [courts, currentCourtId, ganSan]);
 
   useEffect(() => {
-    Promise.all([
+    let initialized = false;
+    return watchHubData(["EventsChanged"], () => Promise.all([
       fetchEvents(),
       apiGet<AthleteRecord[]>("/dashboard/athletes"),
       apiGet<{ id: string; ten: string }[]>("/dashboard/teams"),
-      fetchMatches(),
       apiGet<PerformanceOrderWire[]>("/performance-orders"),
-      fetchQuyenJudgeScores(),
-      fetchTrongTai(),
-      fetchQuyenLuotHoanThanh(),
-    ])
-      .then(
-        ([
-          eventsData,
-          athletesData,
-          teamsData,
-          matchesData,
-          ordersData,
-          quyenJudgeScoresData,
-          trongTaiData,
-          quyenLuotHoanThanhData,
-        ]) => {
+    ]), ([eventsData, athletesData, teamsData, ordersData]) => {
           setEvents(eventsData);
           setAthletes(athletesData);
           setTeams(teamsData);
-
-          const byEventMatches: Record<string, Match[]> = {};
-          for (const m of matchesData) {
-            if (!byEventMatches[m.eventId]) byEventMatches[m.eventId] = [];
-            byEventMatches[m.eventId].push(m);
-          }
-          setBracketsByEvent(byEventMatches);
 
           const eventTenById = new Map(eventsData.map((e) => [e.id, e.ten]));
 
@@ -323,58 +282,19 @@ export default function BanThuKy() {
               }));
           }
           setSquadOrderByEvent(byEventSquadOrder);
-          setQuyenJudgeScores(quyenJudgeScoresData);
-          setTrongTaiList(trongTaiData);
-          setQuyenLuotHoanThanh(quyenLuotHoanThanhData);
-        },
-      )
-      .catch(() =>
-        setLoadError("Không tải được dữ liệu — kiểm tra backend đã chạy chưa"),
-      )
-      .finally(() => setLoading(false));
-  }, []);
-  const refreshMatches = () => {
-    const epochAtStart = matchesRefreshEpochRef.current;
-    return fetchMatches()
-      .then((matchesData) => {
-        // Một mutation có thể hoàn tất trong lúc request này còn đang bay.
-        // Không cho response cũ ghi đè state mới vừa được xác nhận từ DB.
-        if (epochAtStart !== matchesRefreshEpochRef.current) return;
-        const byEventMatches: Record<string, Match[]> = {};
-        for (const m of matchesData) {
-          if (!byEventMatches[m.eventId]) byEventMatches[m.eventId] = [];
-          byEventMatches[m.eventId].push(m);
+          initialized = true;
+          setLoading(false);
+          setLoadError(null);
+          setCatalogCurrent(true);
+    }, {
+      invalidate: () => setCatalogCurrent(false),
+      onError: () => {
+        if (!initialized) {
+          setLoadError("Không tải được dữ liệu — kiểm tra kết nối đến máy chủ.");
+          setLoading(false);
         }
-        setBracketsByEvent(byEventMatches);
-      })
-      .catch(() => {});
-  };
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      fetchQuyenJudgeScores()
-        .then(setQuyenJudgeScores)
-        .catch(() => {});
-      fetchQuyenLuotHoanThanh()
-        .then(setQuyenLuotHoanThanh)
-        .catch(() => {});
-      // Lưới an toàn — bình thường "MatchesChanged" bên dưới đã lo phần
-      // này gần như ngay lập tức rồi, đây chỉ để phòng lúc lỡ mất tín
-      // hiệu đó (rớt kết nối đúng lúc, hoặc backend cũ chưa có bản vá).
-      refreshMatches();
-    }, 3000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Bàn thư ký ở sân khác kết thúc trận -> nghe được NGAY, không đợi tới
-  // lượt thăm dò 3 giây kế tiếp mới biết. "MatchesChanged" không kèm dữ
-  // liệu, chỉ là tín hiệu "có gì đó vừa đổi, gọi lại GetAll đi".
-  useEffect(() => {
-    const conn = getConnection();
-    conn.on("MatchesChanged", refreshMatches);
-    return () => {
-      conn.off("MatchesChanged", refreshMatches);
-    };
+      },
+    });
   }, []);
   const athleteName = (id: string | null) =>
     id ? (athletes.find((a) => a.id === id)?.hoTen ?? "—") : null;
@@ -481,47 +401,35 @@ export default function BanThuKy() {
     lyDo: LyDoKetThuc,
     thangSide: "do" | "xanh",
   ) => {
-    setLastFinishedMatchNumber(
-      numbered.find((x) => x.match.id === match.id)?.so ?? null,
-    );
-    const winnerId =
-      thangSide === "do" ? match.athleteRedId : match.athleteBlueId;
-    const updatedMatch: Match = {
-      ...match,
-      trangThai: "da_hoan_thanh",
-      lyDoKetThuc: lyDo,
-      courtId: null,
-      nguoiThangId: winnerId,
-    };
-    const next =
-      match.nextMatchId && match.nextMatchSlot && winnerId
-        ? (bracketsByEvent[eventId] ?? []).find(
-            (m) => m.id === match.nextMatchId,
-          )
-        : undefined;
-    const slotField =
-      match.nextMatchSlot === "do" ? "athleteRedId" : "athleteBlueId";
-    const updatedNext = next ? { ...next, [slotField]: winnerId } : undefined;
-
-    setBracketsByEvent((prev) => ({
-      ...prev,
-      [eventId]: (prev[eventId] ?? []).map((m) => {
-        if (m.id === updatedMatch.id) return updatedMatch;
-        if (updatedNext && m.id === updatedNext.id) return updatedNext;
-        return m;
-      }),
-    }));
-    if (match.courtId) clearMatchState(match.courtId, false);
-
-    try {
-      await updateMatch(updatedMatch.id, updatedMatch);
-      if (updatedNext) await updateMatch(updatedNext.id, updatedNext);
-      return updatedMatch;
-    } catch {
-      window.alert(
-        "Lưu kết quả thất bại — kiểm tra backend đã chạy chưa. Thử tải lại trang.",
-      );
+    const winnerId = thangSide === "do" ? match.athleteRedId : match.athleteBlueId;
+    if (!winnerId) {
+      window.alert("Chưa có VĐV ở góc được chọn.");
       return null;
+    }
+    if (finishingMatches.current.has(match.id)) return null;
+    finishingMatches.current.add(match.id);
+    setIsFinishing(true);
+    try {
+      const saved = await confirmMatchResult(match.id, winnerId, lyDo, match.courtId);
+      setBracketsByEvent((prev) => ({
+        ...prev,
+        [eventId]: (prev[eventId] ?? []).map((m) => m.id === saved.id ? saved : m),
+      }));
+      setLastFinishedMatchNumber(numbered.find((x) => x.match.id === saved.id)?.so ?? null);
+      if (match.courtId && getMatchSnapshot(match.courtId)?.matchId === saved.id) {
+        clearMatchState(match.courtId, false);
+      }
+      await refreshMatches();
+      return saved;
+    } catch (error) {
+      window.alert(error instanceof Error
+        ? `Chưa xác nhận chốt trận: ${error.message}. Hãy kiểm tra lại kết quả.`
+        : "Chưa xác nhận chốt trận. Hãy kiểm tra lại kết quả.");
+      await refreshMatches();
+      return null;
+    } finally {
+      finishingMatches.current.delete(match.id);
+      setIsFinishing(finishingMatches.current.size > 0);
     }
   };
 
@@ -613,6 +521,7 @@ export default function BanThuKy() {
       await updateMatch(updatedNew.id, updatedNew);
       if (updatedCurrent) await updateMatch(updatedCurrent.id, updatedCurrent);
     } catch {
+      void refreshMatches();
       window.alert(
         "Lưu trạng thái sân thất bại — kiểm tra backend đã chạy chưa. Thử tải lại trang.",
       );
@@ -681,6 +590,7 @@ export default function BanThuKy() {
       await updateMatch(updatedMatch.id, updatedMatch);
       if (updatedNext) await updateMatch(updatedNext.id, updatedNext);
     } catch {
+      void refreshMatches();
       window.alert(
         "Lưu thay đổi thất bại — kiểm tra backend đã chạy chưa. Thử tải lại trang.",
       );
@@ -732,6 +642,7 @@ export default function BanThuKy() {
       await updateMatch(updatedMatch.id, updatedMatch);
       if (updatedNext) await updateMatch(updatedNext.id, updatedNext);
     } catch {
+      void refreshMatches();
       window.alert(
         "Lưu thay đổi thất bại — kiểm tra backend đã chạy chưa. Thử tải lại trang.",
       );
@@ -866,7 +777,10 @@ export default function BanThuKy() {
 
   useEffect(() => {
     if (
+      !catalogCurrent ||
+      !brackets.isCurrent ||
       tab !== "dieu_hanh_dk" ||
+      isFinishing ||
       activeOnMyCourt ||
       dangNghiDoiKhang ||
       dangBoTranDoiKhang
@@ -912,7 +826,10 @@ export default function BanThuKy() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     tab,
+    catalogCurrent,
+    brackets.isCurrent,
     activeOnMyCourt,
+    isFinishing,
     dangNghiDoiKhang,
     dangBoTranDoiKhang,
     numbered,
@@ -933,7 +850,7 @@ export default function BanThuKy() {
         x.athleteId === item.athleteId &&
         x.teamId === item.teamId,
     ) ||
-    quyenJudgeScores.filter((s) => scoreMatchesQuyenItem(s, item)).length >= 5;
+    quyenJudgeScores.filter((s) => scoreMatchesQuyenItem(s, item)).length === 5;
 
   // Trước đây effect dưới chỉ chạy lại khi 1 trong các dependency liệt kê
   // đổi — mà việc XOÁ state sống (bấm "Xong") tự nó không đổi cái nào
@@ -971,14 +888,8 @@ export default function BanThuKy() {
     boTranPendingRef.current = true;
     setDangBoTranDoiKhang(true);
 
-    // Vô hiệu các refresh đã bắt đầu trước mutation này. Nếu polling/
-    // MatchesChanged chạy trong lúc đang lưu, epoch sẽ tăng lần nữa sau
-    // khi DB xác nhận để response cũ không đưa trận trở lại UI.
-    matchesRefreshEpochRef.current += 1;
-
     try {
       await updateMatch(updated.id, updated);
-      matchesRefreshEpochRef.current += 1;
 
       await setCourtRestingConfirmed(currentCourtId, "doi_khang", true);
 
@@ -988,8 +899,8 @@ export default function BanThuKy() {
           m.id === updated.id ? updated : m,
         ),
       }));
+      await refreshMatches();
     } catch {
-      matchesRefreshEpochRef.current += 1;
       window.alert(
         "Không thể bỏ trận khỏi sân — kiểm tra kết nối/backend rồi thử lại.",
       );
@@ -1001,6 +912,7 @@ export default function BanThuKy() {
   };
 
   useEffect(() => {
+    if (!catalogCurrent || !scores.isCurrent || !completed.isCurrent) return;
     if (tab !== "dieu_hanh_quyen" || !currentCourtId || dangNghiQuyen) return;
     if (getQuyenSnapshot(currentCourtId)) return;
     // Cùng lý do như bên đối kháng — trước đây không lọc theo sân, có
@@ -1032,6 +944,9 @@ export default function BanThuKy() {
     currentCourtId,
     dangNghiQuyen,
     quyenNumbered,
+    catalogCurrent,
+    scores.isCurrent,
+    completed.isCurrent,
     quyenJudgeScores,
     quyenLuotHoanThanh,
     quyenLiveTick,
@@ -1191,16 +1106,16 @@ export default function BanThuKy() {
       .catch(() => {});
   }, [currentCourtId]);
 
-  if (loading || loadingCourts)
+  if (loading || loadingCourts || requiredData.includes("loading"))
     return (
       <div className={styles.page}>
         <p className={styles.hint}>Đang tải dữ liệu...</p>
       </div>
     );
-  if (loadError)
+  if (loadError || requiredData.includes("error"))
     return (
       <div className={styles.page}>
-        <p className={styles.hint}>{loadError}</p>
+        <p className={styles.hint}>{loadError ?? "Chưa tải được dữ liệu thi đấu. Đang thử lại..."}</p>
       </div>
     );
 
@@ -1412,6 +1327,7 @@ export default function BanThuKy() {
           <DieuHanhDoiKhangTab
             key={activeOnMyCourt.id}
             match={activeOnMyCourt}
+            trongTaiList={trongTaiList}
             eventTen={activeEvent.ten}
             so={numbered.find((x) => x.match.id === activeOnMyCourt.id)?.so}
             athleteName={athleteName}
@@ -1448,9 +1364,19 @@ export default function BanThuKy() {
             quyenJudgeScores={quyenJudgeScores}
             quyenNumbered={quyenNumbered}
             trongTaiList={trongTaiList}
-            onLuotXong={(marked) =>
-              setQuyenLuotHoanThanh((prev) => [...prev, marked])
-            }
+            onLuotXong={(marked) => {
+              setQuyenLuotHoanThanh((prev) => [...prev.filter((t) => t.eventId !== marked.eventId
+                || t.athleteId !== marked.athleteId || t.teamId !== marked.teamId), marked]);
+              void completed.refresh();
+            }}
+            onThiLai={(turn) => {
+              const otherTurn = (r: Pick<typeof turn, "eventId" | "athleteId" | "teamId">) =>
+                r.eventId !== turn.eventId || r.athleteId !== turn.athleteId || r.teamId !== turn.teamId;
+              setQuyenJudgeScores((prev) => prev.filter(otherTurn));
+              setQuyenLuotHoanThanh((prev) => prev.filter(otherTurn));
+              void scores.refresh();
+              void completed.refresh();
+            }}
             isLastOfEvent={isLastQuyenOfEvent}
             onXemTongKet={publishQuyenSummary}
           />

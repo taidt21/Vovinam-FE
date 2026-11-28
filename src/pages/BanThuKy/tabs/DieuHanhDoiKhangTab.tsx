@@ -1,6 +1,6 @@
 /** @format */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Minus,
   Plus,
@@ -29,7 +29,7 @@ import {
 } from "../../../lib/realtime/liveMatchStore";
 import { serverNow } from "../../../lib/realtime/serverClock";
 import { usePressedLights, toPositionedPresses } from "../../../lib/realtime/usePressedLights";
-import { fetchTrongTai } from "../../../lib/api/trongTaiApi";
+import type { TrongTaiWire } from "../../../lib/api/trongTaiApi";
 import { updateCourtSettings } from "../../../lib/api/courtSettingsApi";
 import { playBellSound } from "../../../lib/audio/matchBell";
 import { ghiLogDieuChinhDiem, xoaLogDieuChinhDiem } from "../../../lib/realtime/pressLightClient";
@@ -51,6 +51,7 @@ function nhanVong(vong: string): string {
 
 export default function DieuHanhDoiKhangTab({
   match,
+  trongTaiList,
   eventTen,
   so,
   athleteName,
@@ -64,6 +65,7 @@ export default function DieuHanhDoiKhangTab({
   cuaSoDongThuanGiay,
 }: {
   match: Match;
+  trongTaiList: TrongTaiWire[];
   eventTen: string;
   so: number | undefined;
   athleteName: (id: string | null) => string | null;
@@ -91,34 +93,15 @@ export default function DieuHanhDoiKhangTab({
   // gọi thẳng presses.map(p => p.diem) vào LightBoxes — coi "thứ tự
   // đang bấm" là "vị trí giám định", sai y hệt lỗi đã sửa bên màn hình
   // công khai.
-  const [judgePositions, setJudgePositions] = useState<Record<string, number>>(
-    {},
-  );
-  useEffect(() => {
-    let cancelled = false;
-    const load = () => {
-      fetchTrongTai()
-        .then((list) => {
-          if (cancelled) return;
-          const map: Record<string, number> = {};
-          for (const t of list) {
-            if (t.courtId === courtId && t.thuTuGiamDinh !== null) {
-              map[t.id] = t.thuTuGiamDinh;
-            }
-          }
-          setJudgePositions(map);
-        })
-        .catch(() => {
-          // Giữ nguyên bản đồ cũ nếu tải lỗi tạm thời.
-        });
-    };
-    load();
-    const id = setInterval(load, 5000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [courtId]);
+  const judgePositions = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const judge of trongTaiList) {
+      if (judge.courtId === courtId && judge.thuTuGiamDinh !== null) {
+        map[judge.id] = judge.thuTuGiamDinh;
+      }
+    }
+    return map;
+  }, [trongTaiList, courtId]);
   const [, setTick] = useState(0);
   const diemVangBaseline = useRef<{ do: number; xanh: number } | null>(null);
 

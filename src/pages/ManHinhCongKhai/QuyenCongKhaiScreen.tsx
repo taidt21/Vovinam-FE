@@ -3,13 +3,8 @@
 import { useEffect, useState } from "react";
 import type { LiveQuyenState } from "../../types/liveQuyen";
 import { tinhThoiGianDaTroi } from "../../lib/realtime/liveQuyenStore";
-import {
-  fetchQuyenJudgeScores,
-  fetchQuyenScoreLocks,
-  type QuyenJudgeScoreWire,
-} from "../../lib/api/quyenJudgeScoreApi";
-import { fetchTrongTai, type TrongTaiWire } from "../../lib/api/trongTaiApi";
-import { fetchEvents } from "../../lib/api/eventsApi";
+import { watchHubData } from "../../lib/realtime/watchHubData";
+import type { QuyenScoreLockWire } from "../../lib/api/quyenJudgeScoreApi";
 import { apiGet } from "../../lib/api/api";
 import {
   fetchPerformanceOrders,
@@ -58,9 +53,13 @@ function getKeptJudgeScoreIndices(scores: number[]): Set<number> {
 export default function QuyenScreen({
   header,
   live,
+  events,
+  judgePositions,
 }: {
   header: React.ReactNode;
   live: LiveQuyenState;
+  events: CompetitionEvent[];
+  judgePositions: Record<string, number>;
 }) {
   // Chuông giờ CHỈ phát ở Bàn thư ký (DieuHanhQuyenTab.tsx, gọi trực
   // tiếp ngay lúc bấm "Bắt đầu"), KHÔNG còn phát ở đây — y hệt lý do
@@ -68,20 +67,10 @@ export default function QuyenScreen({
   // ký thường CÙNG 1 THIẾT BỊ vật lý, 2 nơi tự động phát riêng gây
   // chồng tiếng, nghe như "reo bừa bãi".
 
-  // Số thứ tự TOÀN CỤC của lượt hiện tại — tái tạo ĐÚNG logic tính
-  // "quyenNumbered" bên BanThuKy.tsx (sắp theo nhóm tuổi, rồi theo thứ
-  // tự đăng ký trong từng nội dung, đánh số liên tục qua MỌI nội dung
-  // quyền) — không dùng chung được state đó vì màn này là 1 trang/thiết
-  // bị HOÀN TOÀN riêng biệt với BTK, nên tự tải lại đúng 2 nguồn dữ
-  // liệu cần thiết (events + performance-orders), tải 1 lần vì gần như
-  // không đổi giữa chừng 1 buổi thi.
-  const [events, setEvents] = useState<CompetitionEvent[]>([]);
+  // Đánh số lượt qua mọi nội dung quyền theo cùng thứ tự với Bàn thư ký.
   const [orders, setOrders] = useState<PerformanceOrderWire[]>([]);
   const [teams, setTeams] = useState<PublicTeam[]>([]);
   useEffect(() => {
-    fetchEvents()
-      .then(setEvents)
-      .catch(() => {});
     fetchPerformanceOrders()
       .then(setOrders)
       .catch(() => {});
@@ -132,106 +121,29 @@ export default function QuyenScreen({
     live.performerLabel;
   const teamInitial = teamDisplayName.trim().charAt(0).toUpperCase() || "Đ";
 
-  const [scores, setScores] = useState<QuyenJudgeScoreWire[]>([]);
-
+  type PublicScores = { locked: boolean; scores: { giamKhaoId: string; diem: number | null }[] };
+  const [result, setResult] = useState<PublicScores | null>(null);
+  const { eventId, athleteId, teamId } = live;
   useEffect(() => {
-    setScores([]);
-    let huy = false;
-    const taiDiem = () => {
-      fetchQuyenJudgeScores()
-        .then((all) => {
-          if (huy) return;
-          setScores(
-            all.filter(
-              (s) =>
-                s.eventId === live.eventId &&
-                s.athleteId === live.athleteId &&
-                s.teamId === live.teamId,
-            ),
-          );
-        })
-        .catch(() => {});
-    };
-    taiDiem();
-    const id = setInterval(taiDiem, 3000);
-    return () => {
-      huy = true;
-      clearInterval(id);
-    };
-  }, [live.eventId, live.athleteId, live.teamId]);
+    const query = new URLSearchParams({ eventId });
+    if (athleteId) query.set("athleteId", athleteId);
+    if (teamId) query.set("teamId", teamId);
+    return watchHubData(["QuyenScoresChanged"],
+      () => apiGet<PublicScores>(`/quyen-judge-scores/public?${query}`),
+      setResult,
+      {
+        accepts: payload => {
+          const key = payload as QuyenScoreLockWire | null;
+          return key?.eventId === eventId && key.athleteId === athleteId && key.teamId === teamId;
+        },
+        invalidate: () => setResult(null),
+      });
+  }, [eventId, athleteId, teamId]);
 
-  // Danh sách giám định ĐANG được gán cho đúng sân này, xếp theo đúng
-  // số vị trí (thuTuGiamDinh) Bàn thư ký đã gán — y hệt cách
-  // DieuHanhQuyenTab.tsx (màn "Tổ giám định" bên BTK) tra cứu, để 2 màn
-  // luôn khớp nhau. TRƯỚC ĐÂY màn này tự lấy điểm theo ĐÚNG THỨ TỰ API
-  // trả về (thường là thứ tự gửi điểm, có lúc lại là thứ tự khác) rồi
-  // đánh số 1-5 lên trên — ai gửi trước thành "Giám định 1" dù người đó
-  // có thể là giám định 3 hay 5 thật sự. Giờ luôn tra theo ĐÚNG người
-  // được gán vị trí đó, không quan tâm họ gửi điểm lúc nào.
-  const [giamDinhSan, setGiamDinhSan] = useState<TrongTaiWire[]>([]);
-
-  useEffect(() => {
-    let huy = false;
-    const taiPhanCong = () => {
-      fetchTrongTai()
-        .then((all) => {
-          if (huy) return;
-          setGiamDinhSan(
-            all
-              .filter(
-                (t) => t.courtId === live.courtId && t.thuTuGiamDinh !== null,
-              )
-              .sort((a, b) => (a.thuTuGiamDinh ?? 0) - (b.thuTuGiamDinh ?? 0)),
-          );
-        })
-        .catch(() => {});
-    };
-    taiPhanCong();
-    const id = setInterval(taiPhanCong, 5000);
-    return () => {
-      huy = true;
-      clearInterval(id);
-    };
-  }, [live.courtId]);
-
-  // Đã bị Bàn thư ký khoá chưa — TỔNG ĐIỂM và từng điểm giám định chỉ
-  // hiện công khai SAU KHI khoá, dù đã đủ 5 điểm từ trước đó rồi. Cho
-  // Bàn thư ký cơ hội soát lại (VD phát hiện 1 giám định gõ nhầm) trước
-  // khi công bố ra màn hình cho cả khán phòng thấy.
-  const [daKhoa, setDaKhoa] = useState(false);
-  useEffect(() => {
-    let huy = false;
-    const taiKhoa = () => {
-      fetchQuyenScoreLocks()
-        .then((all) => {
-          if (huy) return;
-          setDaKhoa(
-            all.some(
-              (l) =>
-                l.eventId === live.eventId &&
-                l.athleteId === live.athleteId &&
-                l.teamId === live.teamId,
-            ),
-          );
-        })
-        .catch(() => {});
-    };
-    taiKhoa();
-    const id = setInterval(taiKhoa, 3000);
-    return () => {
-      huy = true;
-      clearInterval(id);
-    };
-  }, [live.eventId, live.athleteId, live.teamId]);
-
-  // 5 ô ĐÚNG vị trí 1-5 — null nếu vị trí đó chưa được gán giám định,
-  // hoặc đã gán nhưng người đó chưa gửi điểm.
-  const oDiem: (number | null)[] = Array.from({ length: 5 }, (_, i) => {
-    const thuTu = i + 1;
-    const gd = giamDinhSan.find((t) => t.thuTuGiamDinh === thuTu);
-    if (!gd) return null;
-    return scores.find((s) => s.giamKhaoId === gd.id)?.diem ?? null;
-  });
+  const daKhoa = result?.locked ?? false;
+  const slots = Array.from({ length: 5 }, (_, i) =>
+    result?.scores.find(s => judgePositions[s.giamKhaoId] === i + 1));
+  const oDiem = slots.map(score => score?.diem ?? null);
 
   // getKeptJudgeScoreIndices chỉ nhận mảng ĐẶC (không có null) — nén
   // lại trước khi đưa vào, rồi ánh xạ chỉ số kết quả NGƯỢC LẠI đúng vị
@@ -247,8 +159,6 @@ export default function QuyenScreen({
       .filter((_, compactIndex) => chiSoNenGiu.has(compactIndex))
       .map((o) => o.slotIndex),
   );
-
-  // const dangHienKetQua = daKetThuc && diemTongHop !== null && daKhoa;
 
   return (
     <div
@@ -367,7 +277,7 @@ export default function QuyenScreen({
                         ? styles.judgeRowKept
                         : styles.judgeRowDropped;
                 const noiDung =
-                  diem === null ? "—" : !daKhoa ? "✓" : diem.toFixed(0);
+                  diem !== null && daKhoa ? diem.toFixed(0) : slots[i] ? "✓" : "—";
                 return (
                   <tr key={i} className={rowClass}>
                     <td className={styles.judgeIndexCell}>{i + 1}</td>

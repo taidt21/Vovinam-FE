@@ -1,6 +1,6 @@
 /** @format */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Award, Swords } from "lucide-react";
 import { useCourts } from "../../lib/utils/useCourts";
@@ -29,6 +29,7 @@ import type {
   Tournament,
 } from "../../types";
 import { apiGet } from "../../lib/api/api";
+import { watchHubData } from "../../lib/realtime/watchHubData";
 import { fetchEvents } from "../../lib/api/eventsApi";
 import { fetchMatches } from "../../lib/api/matchesApi";
 import { numberDoiKhangMatches } from "../../lib/domain/bracket";
@@ -128,6 +129,7 @@ export default function ManHinhCongKhai() {
 
   return (
     <CourtScreen
+      key={court.id}
       court={court}
       autoFullscreen={searchParams.get("autoFullscreen") === "1"}
       matchNumberFallback={
@@ -183,12 +185,6 @@ function CourtScreen({
   const [, setTick] = useState(0);
   const [tournamentName, setTournamentName] = useState(DEFAULT_TOURNAMENT_NAME);
   const [cuaSoDongThuanGiay, setCuaSoDongThuanGiay] = useState(1.5);
-  const [matchNumber, setMatchNumber] = useState<number | null>(() => {
-    if (!matchNumberFallback) return null;
-    const n = Number(matchNumberFallback);
-    return Number.isFinite(n) && n > 0 ? n : null;
-  });
-
   useEffect(() => {
     setLive(getMatchSnapshot(court.id));
     const unsub = subscribeMatchState(court.id, setLive);
@@ -231,61 +227,29 @@ function CourtScreen({
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
+  const [events, setEvents] = useState<CompetitionEvent[]>([]);
+  const [matches, setMatches] = useState<Match[]>([]);
+  useEffect(() => watchHubData(["EventsChanged"], fetchEvents, setEvents), []);
+  useEffect(() => watchHubData(["MatchesChanged"], fetchMatches, setMatches), []);
+  useEffect(() => watchHubData(["TournamentChanged"], () => apiGet<Tournament>("/tournament"), tournament => {
+    setTournamentName(tournament.ten?.trim().toLocaleUpperCase("vi") || DEFAULT_TOURNAMENT_NAME);
+    setCuaSoDongThuanGiay(tournament.cuaSoDongThuanGiay ?? 1.5);
+  }), []);
 
-    const loadPublicMeta = async () => {
-      try {
-        const [tournament, events, matches] = await Promise.all([
-          apiGet<Tournament>("/tournament"),
-          fetchEvents(),
-          fetchMatches(),
-        ]);
-        if (cancelled) return;
+  const matchNumber = useMemo(() => {
+    const byEvent: Record<string, Match[]> = {};
+    for (const match of matches) {
+      if (!byEvent[match.eventId]) byEvent[match.eventId] = [];
+      byEvent[match.eventId].push(match);
+    }
 
-        if (tournament.ten?.trim()) {
-          setTournamentName(tournament.ten.trim().toLocaleUpperCase("vi"));
-        }
-        setCuaSoDongThuanGiay(tournament.cuaSoDongThuanGiay ?? 1.5);
-
-        const byEvent: Record<string, Match[]> = {};
-        for (const match of matches) {
-          if (!byEvent[match.eventId]) byEvent[match.eventId] = [];
-          byEvent[match.eventId].push(match);
-        }
-
-        const numbered = numberDoiKhangMatches(
-          events as CompetitionEvent[],
-          byEvent,
-        );
-        const current = numbered.find(
-          ({ match }) =>
-            match.courtId === court.id && match.trangThai === "dang_thi",
-        );
-
-        if (current) {
-          setMatchNumber(current.so);
-        } else if (matchNumberFallback) {
-          const fallback = Number(matchNumberFallback);
-          setMatchNumber(
-            Number.isFinite(fallback) && fallback > 0 ? fallback : null,
-          );
-        } else {
-          setMatchNumber(null);
-        }
-      } catch {
-        // Màn hình công khai vẫn tiếp tục chạy bằng realtime ngay cả khi
-        // metadata phụ (tên giải / số trận) tạm thời không tải được.
-      }
-    };
-
-    loadPublicMeta();
-    const id = setInterval(loadPublicMeta, 5000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [court.id, matchNumberFallback]);
+    const current = numberDoiKhangMatches(events, byEvent).find(
+      ({ match }) => match.courtId === court.id && match.trangThai === "dang_thi",
+    );
+    if (current) return current.so;
+    const fallback = Number(matchNumberFallback);
+    return Number.isFinite(fallback) && fallback > 0 ? fallback : null;
+  }, [events, matches, court.id, matchNumberFallback]);
 
   // id -> thuTuGiamDinh (1-5) — MỖI LẦN BẤM ĐÈN chỉ gửi lên đúng
   // giamDinhId (GUID của trọng tài) + điểm, KHÔNG hề kèm số thứ tự 1-5
@@ -299,34 +263,15 @@ function CourtScreen({
     {},
   );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadJudgePositions = () => {
-      fetchTrongTai()
-        .then((list) => {
-          if (cancelled) return;
-          const map: Record<string, number> = {};
-          for (const t of list) {
-            if (t.courtId === court.id && t.thuTuGiamDinh !== null) {
-              map[t.id] = t.thuTuGiamDinh;
-            }
-          }
-          setJudgePositions(map);
-        })
-        .catch(() => {
-          // Giữ nguyên bản đồ cũ nếu tải lỗi tạm thời — còn hơn xoá
-          // trắng khiến đèn đang sáng đúng bỗng tắt hết.
-        });
-    };
-
-    loadJudgePositions();
-    const id = setInterval(loadJudgePositions, 5000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [court.id]);
+  useEffect(() => watchHubData(["TrongTaiChanged"], fetchTrongTai, list => {
+    const map: Record<string, number> = {};
+    for (const judge of list) {
+      if (judge.courtId === court.id && judge.thuTuGiamDinh !== null) {
+        map[judge.id] = judge.thuTuGiamDinh;
+      }
+    }
+    setJudgePositions(map);
+  }), [court.id]);
 
   useEffect(() => {
     const enterFullscreen = async () => {
@@ -382,7 +327,16 @@ function CourtScreen({
   }
 
   if (!live && liveQuyen) {
-    return <QuyenScreen header={compactHeader} live={liveQuyen} />;
+    const key = JSON.stringify([court.id, liveQuyen.eventId, liveQuyen.athleteId, liveQuyen.teamId, liveQuyen.replayOf]);
+    return (
+      <QuyenScreen
+        key={key}
+        header={compactHeader}
+        live={liveQuyen}
+        events={events}
+        judgePositions={judgePositions}
+      />
+    );
   }
 
   if (!live) {

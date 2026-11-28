@@ -1,3 +1,4 @@
+import type { LiveQuyenState } from '../../types/liveQuyen';
 import { apiGet, apiDelete, apiPost } from './api';
 
 export interface QuyenLuotHoanThanhWire {
@@ -11,7 +12,17 @@ export function fetchQuyenLuotHoanThanh(): Promise<QuyenLuotHoanThanhWire[]> {
   return apiGet<QuyenLuotHoanThanhWire[]>('/quyen-luot-hoan-thanh');
 }
 
-export function markQuyenLuotHoanThanh(payload: QuyenLuotHoanThanhWire): Promise<void> {
+type CourtTurn = Pick<LiveQuyenState, 'courtId' | 'eventId' | 'athleteId' | 'teamId' | 'capNhatLuc'>;
+
+export function replayQuyenTurn(turn: CourtTurn): Promise<LiveQuyenState> {
+  return apiPost('/quyen-luot-hoan-thanh/replay', turn);
+}
+
+export function releaseQuyenTurn(turn: CourtTurn): Promise<void> {
+  return apiPost('/quyen-luot-hoan-thanh/release', turn);
+}
+
+export function markQuyenLuotHoanThanh(payload: QuyenLuotHoanThanhWire & Partial<CourtTurn>): Promise<void> {
   return apiPost<void>('/quyen-luot-hoan-thanh', payload);
 }
 
