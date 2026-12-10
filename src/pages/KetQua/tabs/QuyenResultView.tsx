@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { CompetitionEvent } from "../../../types";
-import type { QuyenJudgeScoreWire } from "../../../lib/api/quyenJudgeScoreApi";
+import type { LockedQuyenScore } from "../../../lib/api/quyenJudgeScoreApi";
 import type { QuyenLuotHoanThanhWire } from "../../../lib/api/quyenLuotApi";
 import type { LyDoKetThucQuyen } from "../../../types/liveQuyen";
 import { computeQuyenRanking } from "../../../lib/domain/medals";
@@ -26,7 +26,7 @@ export default function QuyenResultView({
 }: {
   event: CompetitionEvent;
   orders: PerformanceOrderWire[];
-  scores: QuyenJudgeScoreWire[];
+  scores: LockedQuyenScore[];
   quyenLuotHoanThanh: QuyenLuotHoanThanhWire[];
   athleteName: (id: string | null) => string;
   athleteTeamName: (id: string | null) => string;
@@ -46,11 +46,11 @@ export default function QuyenResultView({
     () =>
       quyenLuotHoanThanh
         .filter((h) => h.eventId === event.id)
-        .map((h) => ({ athleteId: h.athleteId, teamId: h.teamId })),
+        ,
     [quyenLuotHoanThanh, event.id],
   );
 
-  const { hoanThanh, ranking } = useMemo(
+  const { hoanThanh, choPhanHang, ranking } = useMemo(
     () => computeQuyenRanking(items, scores, hoanThanhRecords, choPhepDongHang),
     [items, scores, hoanThanhRecords, choPhepDongHang],
   );
@@ -82,11 +82,6 @@ export default function QuyenResultView({
     : [];
 
   const completedCount = items.filter((it) => {
-    const ownScores = scores.filter(
-      (s) => s.athleteId === it.athleteId && s.teamId === it.teamId,
-    );
-    if (tinhDiemQuyenTongHop(ownScores.map((s) => s.diem)) !== null)
-      return true;
     return quyenLuotHoanThanh.some(
       (x) =>
         x.eventId === event.id &&
@@ -129,6 +124,7 @@ export default function QuyenResultView({
         </div>
       </div>
 
+      {choPhanHang && <p role="status">Hòa cả tổng điểm và điểm phụ. Nội dung đang chờ BTC phân hạng.</p>}
       {hoanThanh && medalItems.length > 0 && <MedalBox items={medalItems} />}
 
       <div className={styles.sectionHeader}>
@@ -209,7 +205,7 @@ export default function QuyenResultView({
                       {r.huyChuong ? `Hạng ${r.hang}` : "Đã xếp hạng"}
                     </small>
                   </span>
-                ) : diemRieng !== null ? (
+                ) : diemRieng !== null && (!hoanThanhRow || hoanThanhRow.lyDo === "hoan_thanh") ? (
                   <span className={styles.quyenDone}>
                     <strong>✓ {diemRieng.toFixed(2)}</strong>
                     <small>Đã đủ 5 điểm</small>

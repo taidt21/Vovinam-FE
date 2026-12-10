@@ -13,7 +13,7 @@ import {
 import { compareNhomTuoi } from "../../lib/utils/nhomTuoi";
 import { tinhDiemQuyenTongHop } from "../../lib/domain/quyenScoring";
 import type { CompetitionEvent } from "../../types";
-import AthleteAvatar from "../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar, { defaultPortrait } from "../../components/AthleteAvatar/AthleteAvatar";
 import styles from "./QuyenCongKhaiScreen.module.scss";
 
 interface PublicTeam {
@@ -206,6 +206,7 @@ export default function QuyenScreen({
               <AthleteAvatar
                 name={live.performerLabel}
                 photoUrl={live.photoUrl}
+                fallbackUrl={defaultPortrait(live.gioiTinh, live.athleteId ? `/api/portraits/athletes/${live.athleteId}` : undefined)}
                 size={responsiveQuyenAvatarSize()}
               />
               <div

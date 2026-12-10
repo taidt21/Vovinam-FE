@@ -23,7 +23,7 @@ export default function DoiKhangView({
   identity: Identity;
   live: LiveMatchState | null;
 }) {
-  const { trongTaiId, tenTrongTai, courtId } = identity;
+  const { trongTaiId, courtId } = identity;
   const [, setTick] = useState(0);
   const [flash, setFlash] = useState<ConsensusEvent | null>(null);
   const [rejectMsg, setRejectMsg] = useState<string | null>(null);
@@ -52,19 +52,19 @@ export default function DoiKhangView({
   const dangThi = live?.trangThai === "dang_thi";
   const remaining = live ? tinhThoiGianConLai(live) : 0;
   const hetGio = dangThi && remaining <= 0;
-  const coTheBamDen = dangThi && !hetGio;
+  const coTheBamDen = dangThi && !hetGio && !!live?.pressSessionId;
 
   const handlePress = (mau: "do" | "xanh", diem: 1 | 2) => {
+    if (!live || live.courtId !== courtId || !coTheBamDen) return;
     const key = `${mau}${diem}`;
     setPressingKey(key);
     setTimeout(() => setPressingKey(null), 200);
     pressLight(
-      courtId,
+      live,
       trongTaiId,
-      tenTrongTai,
       mau,
       diem,
-      live ? tinhNhanThoiGianTran(live) : undefined,
+      tinhNhanThoiGianTran(live),
     );
   };
 
@@ -76,6 +76,7 @@ export default function DoiKhangView({
     trangThaiNgan = `Y tế can thiệp — ${live.dangGoiYTe === "do" ? "ĐỎ" : "XANH"}`;
   else if (hetGio) trangThaiNgan = "Hết giờ — chờ hiệp mới";
   else if (!dangThi) trangThaiNgan = "Chưa thi / tạm dừng";
+  else if (!live.pressSessionId) trangThaiNgan = "Đang chờ đồng bộ phiên chấm";
 
   return (
     // Luôn ép giao diện ngang, kiểu tay cầm game — bất kể máy đang dọc

@@ -51,14 +51,14 @@ export default function QuyenScheduleTab({
   );
 
   const completedCount = rows.filter(
-    ({ tongHop, hoanThanh }) => tongHop !== null || !!hoanThanh,
+    ({ hoanThanh }) => !!hoanThanh,
   ).length;
   const pendingCount = rows.length - completedCount;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("vi");
-    return rows.filter(({ item, tongHop, hoanThanh }) => {
-      const done = tongHop !== null || !!hoanThanh;
+    return rows.filter(({ item, hoanThanh }) => {
+      const done = !!hoanThanh;
       if (filter === "cho_thi" && done) return false;
       if (filter === "da_xong" && !done) return false;
       if (!q) return true;
@@ -136,7 +136,7 @@ export default function QuyenScheduleTab({
 
       <div className={`${styles.listBody} ${styles.scheduleList}`}>
         {filtered.map(({ item, scores, tongHop, hoanThanh }) => {
-          const done = tongHop !== null || !!hoanThanh;
+          const done = !!hoanThanh;
           return (
             <div
               key={quyenKeyOf(item.event.id, item.athleteId, item.teamId)}

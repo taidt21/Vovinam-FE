@@ -21,6 +21,19 @@ export function confirmMatchResult(
   return apiPut<Match>(`/matches/${id}/finish`, { nguoiThangId, lyDoKetThuc, courtId });
 }
 
+export type MatchRevision =
+  | { action: 'edit'; winnerId: string; reason: LyDoKetThuc }
+  | { action: 'replay' };
+
+export function reviseMatchResult(match: Match, revision: MatchRevision, keepPlayedNextMatch: boolean): Promise<void> {
+  return apiPut(`/matches/${match.id}/result-revision`, {
+    ...revision,
+    expectedWinnerId: match.nguoiThangId ?? null,
+    expectedReason: match.lyDoKetThuc ?? null,
+    keepPlayedNextMatch,
+  });
+}
+
 export interface MatchReviewData {
   matchState: LiveMatchState | null;
   log: MatchLogEntry[];

@@ -1,5 +1,6 @@
 /** @format */
 
+import AthleteAvatar, { defaultPortrait } from "../../components/AthleteAvatar/AthleteAvatar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Search } from "lucide-react";
 import type { AthleteRecord } from "../../types";
@@ -85,43 +86,6 @@ function veKeCat(
 // khớp với chữ "Lứa tuổi:" đã in sẵn trên thẻ.
 function formatNhom(n: number) {
   return `Nhóm ${n}`;
-}
-
-// Avatar/ảnh đại diện xưng hô theo TÊN (từ cuối), giống hệt quy ước của
-// AthleteAvatar — dùng khi VĐV chưa có ảnh để khỏi in thẻ với ô ảnh trống
-// trơn, dễ nhận ra thiếu ảnh trước khi in hàng loạt.
-function khoiTen(hoTen: string): string {
-  const parts = hoTen.trim().split(/\s+/).filter(Boolean);
-  const last = parts[parts.length - 1] ?? "";
-  return last.slice(0, 1).toUpperCase() || "?";
-}
-
-function CardPhoto({
-  name,
-  photoUrl,
-}: {
-  name: string;
-  photoUrl?: string | null;
-}) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [photoUrl]);
-
-  if (photoUrl && !failed) {
-    return (
-      <img
-        src={photoUrl}
-        alt={name}
-        className={sharedStyles.photoImg}
-        onError={() => setFailed(true)}
-        crossOrigin="anonymous"
-      />
-    );
-  }
-
-  return <div className={sharedStyles.photoFallback}>{khoiTen(name)}</div>;
 }
 
 export default function InTheVDV() {
@@ -395,7 +359,7 @@ export default function InTheVDV() {
                 </div>
               )}
               <div className={styles.photoBox}>
-                <CardPhoto name={a.hoTen} photoUrl={a.anhDaiDien} />
+                <AthleteAvatar name={a.hoTen} photoUrl={a.anhDaiDien} fallbackUrl={defaultPortrait(a.gioiTinh)} fill />
               </div>
               <FittedName
                 name={a.hoTen}

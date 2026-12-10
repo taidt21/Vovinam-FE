@@ -34,6 +34,38 @@ export function createCourtSnapshotGuard() {
   };
 }
 
+let tournamentVersion: string | null = null;
+let reloading = false;
+let handshake: { connectionId: string; ready: Promise<void> } | undefined;
+
+function reloadTournament() {
+  if (reloading) return;
+  reloading = true;
+  window.location.reload();
+}
+
+// Mỗi kết nối xác nhận phiên giải trước khi tham gia sân hoặc gửi điểm.
+function syncTournament(conn: signalR.HubConnection): Promise<void> {
+  const connectionId = conn.connectionId;
+  if (reloading || !connectionId) return Promise.reject(new Error('Phiên sân chưa sẵn sàng.'));
+  if (handshake?.connectionId === connectionId) return handshake.ready;
+  const ready = conn.invoke<string>('SyncTournament', tournamentVersion)
+    .then(version => {
+      if (conn.connectionId !== connectionId || reloading) throw new Error('Kết nối sân đã đổi.');
+      if (tournamentVersion !== null && version !== tournamentVersion) {
+        reloadTournament();
+        throw new Error('Giải đấu đã được đặt lại.');
+      }
+      tournamentVersion = version;
+    })
+    .catch(error => {
+      if (handshake?.connectionId === connectionId) handshake = undefined;
+      throw error;
+    });
+  handshake = { connectionId, ready };
+  return ready;
+}
+
 let connectionHandlersRegistered = false;
 let calibrateIntervalStarted = false;
 let statusSyncIntervalStarted = false;
@@ -47,7 +79,16 @@ function build(): signalR.HubConnection {
     .withAutomaticReconnect([0, 500, 1000, 2000, 5000])
     .build();
 
-  conn.onreconnected(() => {
+  conn.on('TournamentReset', (version: string) => {
+    if (version !== tournamentVersion) reloadTournament();
+  });
+
+  conn.onreconnected(async () => {
+    try {
+      await syncTournament(conn);
+    } catch {
+      return;
+    }
     startedWithToken = getAdminToken();
     rejoinAllCourts(conn);
     calibrateServerClock().catch(() => {});
@@ -135,6 +176,7 @@ export async function ensureStarted(): Promise<signalR.HubConnection> {
       startedWithToken = undefined;
       return ensureStarted();
     }
+    await syncTournament(conn);
     startCalibrateInterval();
     return conn;
   }
@@ -154,6 +196,7 @@ export async function ensureStarted(): Promise<signalR.HubConnection> {
     starting = conn
       .start()
       .then(async () => {
+        await syncTournament(conn);
         startedWithToken = getAdminToken();
         rejoinAllCourts(conn);
         await calibrateServerClock();

@@ -1,3 +1,4 @@
+import type { LiveMatchState } from '../../types/live';
 import { ensureStarted, ensureJoinedCourt, getConnection } from './matchHubConnection';
 
 export interface MatchLogEntry {
@@ -64,23 +65,37 @@ function ensureHandlersRegistered() {
   });
 }
 
-// Bấm đèn — gửi ngay, không đợi phản hồi (fire-and-forget). Xác nhận thật
-// sự "đã ghi điểm" đến qua sự kiện ConsensusScored (subscribeConsensus),
-// không phải qua return value của hàm này.
+// Chốt ngữ cảnh ngay lúc bấm. Không xếp hàng một lần bấm qua lần nối lại.
 export function pressLight(
-  courtId: string,
-  giamDinhId: string,
-  tenTrongTai: string,
-  mau: 'do' | 'xanh',
-  diem: 1 | 2,
-  matchTimeLabel?: string,
+  live: LiveMatchState,
+  judgeId: string,
+  color: 'do' | 'xanh',
+  points: 1 | 2,
+  matchTimeLabel: string,
 ): void {
   ensureHandlersRegistered();
-  ensureStarted()
-    .then((conn) => conn.invoke('PressLight', courtId, giamDinhId, tenTrongTai, mau, diem, matchTimeLabel))
-    .catch(() => {
-      rejectListeners.forEach((cb) => cb('Gửi không thành công — kiểm tra kết nối mạng.'));
-    });
+  const { courtId, matchId, hiepHienTai, pressSessionId } = live;
+  const connectionId = getConnection().connectionId;
+  const reject = (message: string) => rejectListeners.forEach(listener => listener(message));
+  if (!connectionId || !pressSessionId) {
+    reject('Máy chưa kết nối với phiên chấm hiện tại.');
+    return;
+  }
+  void ensureStarted().then(async conn => {
+    if (conn.connectionId !== connectionId) {
+      reject('Kết nối vừa thay đổi. Lượt bấm cũ đã được bỏ qua.');
+      return;
+    }
+    const message = await conn.invoke<string | null>('PressLightForRound',
+      courtId, matchId, hiepHienTai, pressSessionId, judgeId, color, points, matchTimeLabel);
+    if (message) {
+      reject(message);
+      void ensureJoinedCourt(courtId, true).catch(() => {});
+    }
+  }).catch(() => {
+    reject('Chưa nhận được xác nhận. Hãy đối chiếu nhật ký sân.');
+    void ensureJoinedCourt(courtId, true).catch(() => {});
+  });
 }
 
 export function getMatchLog(courtId: string): MatchLogEntry[] {

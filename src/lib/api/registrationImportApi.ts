@@ -10,6 +10,7 @@ export interface RegistrationImportResult {
   anhVdv: number;
   dangKyNoiDung: number;
   boQua: number;
+  canhBaoAnh?: string[];
   canhBao: string[];
 }
 

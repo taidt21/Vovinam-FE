@@ -12,7 +12,7 @@ import { fetchEvents } from "../../lib/api/eventsApi";
 import { apiGet } from "../../lib/api/api";
 import { fetchMatches } from "../../lib/api/matchesApi";
 import {
-  fetchQuyenJudgeScores,
+  fetchLockedQuyenScores,
 } from "../../lib/api/quyenJudgeScoreApi";
 import {
   fetchQuyenLuotHoanThanh,
@@ -47,7 +47,13 @@ const readAthletes = () => apiGet<AthleteRecord[]>("/dashboard/athletes");
 const readTeams = () => apiGet<{ id: string; ten: string }[]>("/dashboard/teams");
 const readOrders = () => apiGet<PerformanceOrderWire[]>("/performance-orders");
 const readTournament = () => apiGet<Tournament>("/tournament");
-const scoresChanged = (payload: unknown) => (payload as { kind?: string } | null)?.kind !== "lock";
+
+
+// Sửa một phiếu chưa khóa chưa làm thay đổi danh sách điểm đã khóa.
+function lockedResultsChanged(payload: unknown) {
+  const update = payload as { kind?: string; giamKhaoId?: string } | null;
+  return !(update?.kind === "score" && update.giamKhaoId);
+}
 
 export default function KetQua() {
   const eventsData = useHubData("EventsChanged", fetchEvents, []);
@@ -55,7 +61,7 @@ export default function KetQua() {
   const teamsData = useHubData("TeamsChanged", readTeams, []);
   const matchesData = useHubData("MatchesChanged", fetchMatches, []);
   const ordersData = useHubData("PerformanceOrdersChanged", readOrders, []);
-  const scoresData = useHubData("QuyenScoresChanged", fetchQuyenJudgeScores, [], scoresChanged);
+  const scoresData = useHubData("QuyenScoresChanged", fetchLockedQuyenScores, [], lockedResultsChanged);
   const turnsData = useHubData("QuyenTurnsChanged", fetchQuyenLuotHoanThanh, []);
   const tournamentData = useHubData<Tournament | null>("TournamentChanged", readTournament, null);
   const events = eventsData.value;
@@ -150,8 +156,7 @@ export default function KetQua() {
             .map((o) => ({ athleteId: o.athleteId, teamId: o.teamId })),
           scores: quyenScores.filter((s) => s.eventId === e.id),
           hoanThanhRecords: quyenLuotHoanThanh
-            .filter((h) => h.eventId === e.id)
-            .map((h) => ({ athleteId: h.athleteId, teamId: h.teamId })),
+            .filter((h) => h.eventId === e.id),
         })),
         athletes,
         tournament

@@ -12,6 +12,7 @@ export type LyDoKetThucQuyen =
 // để màn hình công khai hiện được avatar từng người khi đội ít VĐV.
 export interface ThanhVienQuyen {
   hoTen: string;
+  gioiTinh?: "nam" | "nu";
   anhDaiDien: string | null;
 }
 
@@ -24,6 +25,7 @@ export interface LiveQuyenState {
   eventTen: string;
   performerLabel: string;
   performerSub: string;
+  gioiTinh?: "nam" | "nu";
   photoUrl: string | null;
   // Chỉ có giá trị (khác null) với nội dung đồng đội — từng VĐV trong đội
   // hình đang thi (tên + ảnh), để cả Bàn thư ký lẫn trọng tài biết đang

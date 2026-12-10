@@ -4,7 +4,7 @@ import { Award, ArrowLeft, AlertTriangle, Siren } from "lucide-react";
 import type { Match } from "../../../types";
 import type { LiveMatchState } from "../../../types/live";
 import type { MatchLogEntry } from "../../../lib/realtime/pressLightClient";
-import AthleteAvatar from "../../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar, { defaultPortrait } from "../../../components/AthleteAvatar/AthleteAvatar";
 import MatchLogPanel from "../../../components/MatchLogPanel/MatchLogPanel";
 import { LY_DO_OPTIONS } from "../helpers";
 import styles from "../BanThuKy.module.scss";
@@ -77,6 +77,7 @@ export default function XemLaiDoiKhangTab({
             <AthleteAvatar
               name={athleteName(match.athleteRedId) ?? "—"}
               photoUrl={matchState.anhDo}
+              fallbackUrl={defaultPortrait(matchState.gioiTinhDo, `/api/portraits/matches/${matchState.matchId}/do`)}
               size={72}
             />
             <div className={styles.athNameBig}>
@@ -177,6 +178,7 @@ export default function XemLaiDoiKhangTab({
             <AthleteAvatar
               name={athleteName(match.athleteBlueId) ?? "—"}
               photoUrl={matchState.anhXanh}
+              fallbackUrl={defaultPortrait(matchState.gioiTinhXanh, `/api/portraits/matches/${matchState.matchId}/xanh`)}
               size={72}
             />
             <div className={styles.athNameBig}>

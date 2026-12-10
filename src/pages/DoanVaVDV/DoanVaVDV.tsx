@@ -1,6 +1,6 @@
 /** @format */
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type FormEvent } from "react";
 import {
   Plus,
   FileSpreadsheet,
@@ -14,13 +14,13 @@ import {
   X,
 } from "lucide-react";
 import type { CompetitionEvent, GioiTinh } from "../../types";
-import { apiGet, apiPost, apiPut, apiDelete } from "../../lib/api/api";
+import { apiGet, apiPost, apiPut, apiDelete, apiUpload } from "../../lib/api/api";
 import { laAdmin } from "../../lib/api/adminAuth";
 import { NHOM_TUOI_OPTIONS } from "../../lib/utils/nhomTuoi";
 import Modal from "../../components/Modal/Modal";
 import ImportExcelModal from "../../components/ImportExcelModal/ImportExcelModal";
 
-import AthleteAvatar from "../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar, { defaultPortrait } from "../../components/AthleteAvatar/AthleteAvatar";
 import { fetchEvents } from "../../lib/api/eventsApi";
 import { importRegistrationExcel } from "../../lib/api/registrationImportApi";
 import { formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
@@ -58,6 +58,16 @@ const EMPTY_ATHLETE_FORM: AthleteFormState = {
   eventIds: [],
   anhDaiDien: null,
 };
+
+type PhotoFolder = "teams" | "athletes";
+const acceptPhoto = "image/jpeg,image/png,image/webp";
+
+async function uploadPhoto(folder: PhotoFolder, id: string, file: File) {
+  const data = new FormData();
+  data.append("file", file);
+  const response = await apiUpload<{ path: string }>(`/dashboard/${folder}/${id}/photo`, data);
+  return response.path;
+}
 
 const PAGE_SIZE = 8;
 
@@ -112,6 +122,7 @@ export default function DoanVaVDV() {
   const [teamNameInput, setTeamNameInput] = useState("");
   const [submittingTeam, setSubmittingTeam] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [imageWarnings, setImageWarnings] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -119,6 +130,45 @@ export default function DoanVaVDV() {
   const [submittingAthlete, setSubmittingAthlete] = useState(false);
   const [athleteForm, setAthleteForm] =
     useState<AthleteFormState>(EMPTY_ATHLETE_FORM);
+
+  const [formPhoto, setFormPhoto] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const target = useRef<{ folder: PhotoFolder; id: string } | null>(null);
+
+  const photoButton = (folder: PhotoFolder, id: string, name: string, avatar: ReactNode) => {
+    if (!coQuyenSua && folder === "athletes") return avatar;
+    const label = !coQuyenSua ? `Lọc VĐV đoàn ${name}` : folder === "teams" ? `Đổi logo đoàn ${name}` : `Đổi ảnh VĐV ${name}`;
+    return (
+      <button type="button" title={label} aria-label={label} disabled={uploading}
+        style={{ display: "inline-flex", background: "transparent", border: 0, padding: 0, cursor: "pointer" }}
+        onClick={() => {
+          if (!coQuyenSua) { toggleTeamFilter(id); return; }
+          target.current = { folder, id };
+          picker.current?.click();
+        }}>
+        {avatar}
+      </button>
+    );
+  };
+
+  const changePhoto = async (file?: File) => {
+    const selected = target.current;
+    if (!selected || !file) return;
+    if (file.size > 5 * 1024 * 1024) { window.alert("Ảnh vượt quá 5 MB."); return; }
+    setUploading(true);
+    try {
+      const path = await uploadPhoto(selected.folder, selected.id, file);
+      if (selected.folder === "teams")
+        setTeams(rows => rows.map(row => row.id === selected.id ? { ...row, logoUrl: path } : row));
+      else
+        setAthletes(rows => rows.map(row => row.id === selected.id ? { ...row, anhDaiDien: path } : row));
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Chưa lưu được ảnh.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const teamName = (teamId: string) =>
     teams.find((t) => t.id === teamId)?.ten ?? "—";
@@ -159,12 +209,14 @@ export default function DoanVaVDV() {
   };
 
   const openAddAthlete = () => {
+    setFormPhoto(null);
     setEditingId(null);
     setAthleteForm(EMPTY_ATHLETE_FORM);
     setShowAddAthlete(true);
   };
 
   const openEditAthlete = (athlete: Athlete) => {
+    setFormPhoto(null);
     setEditingId(athlete.id);
     setAthleteForm({
       hoTen: athlete.hoTen,
@@ -191,11 +243,17 @@ export default function DoanVaVDV() {
     e.preventDefault();
     setSubmittingAthlete(true);
     try {
-      if (editingId)
-        await apiPut(`/dashboard/athletes/${editingId}`, athleteForm);
-      else await apiPost("/dashboard/athletes", athleteForm);
-      await reloadTeamsAndAthletes();
+      let id = editingId;
+      if (id) await apiPut(`/dashboard/athletes/${id}`, athleteForm);
+      else id = (await apiPost<Athlete>("/dashboard/athletes", athleteForm)).id;
+      if (formPhoto) {
+        try { await uploadPhoto("athletes", id, formPhoto); }
+        catch (err) {
+          window.alert("Đã lưu hồ sơ. Chưa lưu được ảnh. " + (err instanceof Error ? err.message : ""));
+        }
+      }
       setShowAddAthlete(false);
+      await reloadTeamsAndAthletes().catch(() => window.alert("Đã lưu hồ sơ. Hãy tải lại trang để cập nhật danh sách."));
     } catch (err) {
       window.alert(
         err instanceof Error
@@ -218,12 +276,14 @@ export default function DoanVaVDV() {
   };
 
   const openAddTeam = () => {
+    setFormPhoto(null);
     setEditingTeamId(null);
     setTeamNameInput("");
     setShowAddTeam(true);
   };
 
   const openEditTeam = (team: Team) => {
+    setFormPhoto(null);
     setEditingTeamId(team.id);
     setTeamNameInput(team.ten);
     setShowAddTeam(true);
@@ -235,12 +295,18 @@ export default function DoanVaVDV() {
     if (!ten) return;
     setSubmittingTeam(true);
     try {
-      if (editingTeamId)
-        await apiPut(`/dashboard/teams/${editingTeamId}`, { ten });
-      else await apiPost("/dashboard/teams", { ten });
-      await reloadTeamsAndAthletes();
-      setTeamNameInput("");
+      let id = editingTeamId;
+      if (id) await apiPut(`/dashboard/teams/${id}`, { ten });
+      else id = (await apiPost<Team>("/dashboard/teams", { ten })).id;
+      if (formPhoto) {
+        try { await uploadPhoto("teams", id, formPhoto); }
+        catch (err) {
+          window.alert("Đã lưu hồ sơ. Chưa lưu được ảnh. " + (err instanceof Error ? err.message : ""));
+        }
+      }
       setShowAddTeam(false);
+      await reloadTeamsAndAthletes().catch(() => window.alert("Đã lưu hồ sơ. Hãy tải lại trang để cập nhật danh sách."));
+      setTeamNameInput("");
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Lưu đoàn thất bại");
     } finally {
@@ -271,8 +337,15 @@ export default function DoanVaVDV() {
     setImporting(true);
     try {
       const result = await importRegistrationExcel(file);
-      await reloadTeamsAndAthletes();
+      const missingImages = result.canhBaoAnh ?? [];
+      setImageWarnings(missingImages);
       setShowImportModal(false);
+      let refreshNote = "";
+      try {
+        await reloadTeamsAndAthletes();
+      } catch {
+        refreshNote = "\nĐã lưu dữ liệu. Hãy tải lại trang để cập nhật danh sách.";
+      }
 
       const warningPreview = result.canhBao.slice(0, 10);
       const warningText = warningPreview.length
@@ -290,7 +363,8 @@ export default function DoanVaVDV() {
           `- Cán bộ đoàn: ${result.canBo}, ảnh cán bộ: ${result.anhCanBo}\n` +
           `- Đăng ký nội dung: ${result.dangKyNoiDung}\n` +
           `- Bỏ qua: ${result.boQua}` +
-          warningText,
+          (missingImages.length ? `\nCó ${missingImages.length} ảnh hoặc logo chưa tải được. Dữ liệu đã nhập. Xem chi tiết bên dưới.` : "") +
+          warningText + refreshNote,
       );
     } catch (error) {
       window.alert(
@@ -330,6 +404,13 @@ export default function DoanVaVDV() {
 
   return (
     <div className={styles.page}>
+      {coQuyenSua && <input ref={picker} type="file" hidden accept={acceptPhoto}
+        onChange={e => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = "";
+          void changePhoto(file);
+        }} />}
+      {uploading && <p role="status">Đang tải ảnh lên…</p>}
       <header className={styles.pageHeader}>
         <div className={styles.pageIntro}>
           <span className={styles.pageEyebrow}>Quản lý lực lượng tham dự</span>
@@ -370,6 +451,14 @@ export default function DoanVaVDV() {
           )}
         </div>
       </header>
+
+      {imageWarnings.length > 0 && (
+        <details open>
+          <summary>Đã nhập dữ liệu · {imageWarnings.length} ảnh hoặc logo cần kiểm tra</summary>
+          <p>Bạn có thể bổ sung ảnh sau. Đơn vị đã có logo sẽ giữ logo hiện tại nếu link mới bị lỗi.</p>
+          <ul>{imageWarnings.map((message, i) => <li key={i}>{message}</li>)}</ul>
+        </details>
+      )}
 
       <section className={styles.summaryGrid} aria-label="Tổng quan">
         <div className={styles.summaryCard}>
@@ -435,11 +524,7 @@ export default function DoanVaVDV() {
               className={`${styles.teamChip} ${
                 filterTeamId === t.id ? styles.teamChipActive : ""
               }`}>
-              <button
-                type="button"
-                className={styles.teamChipMain}
-                onClick={() => toggleTeamFilter(t.id)}
-                title="Bấm để lọc VĐV theo đoàn này">
+              {photoButton("teams", t.id, t.ten,
                 <span className={styles.teamInitial} aria-hidden="true">
                   {t.logoUrl ? (
                     <img className={styles.teamLogo} src={t.logoUrl} alt="" />
@@ -447,6 +532,12 @@ export default function DoanVaVDV() {
                     t.ten.trim().charAt(0).toUpperCase()
                   )}
                 </span>
+              )}
+              <button
+                type="button"
+                className={styles.teamChipMain}
+                onClick={() => toggleTeamFilter(t.id)}
+                title="Bấm để lọc VĐV theo đoàn này">
                 <span className={styles.teamChipText}>
                   <span className={styles.teamChipName}>{t.ten}</span>
                   <span className={styles.teamChipCount}>{t.soVdv} VĐV</span>
@@ -567,11 +658,14 @@ export default function DoanVaVDV() {
                   <tr key={a.id}>
                     <td>
                       <div className={styles.athleteIdentity}>
+                        {photoButton("athletes", a.id, a.hoTen,
                         <AthleteAvatar
                           name={a.hoTen}
                           photoUrl={a.anhDaiDien}
-                          size={40}
+                          fallbackUrl={defaultPortrait(a.gioiTinh)}
+                          size={72}
                         />
+                        )}
                         <div>
                           <strong className={styles.athleteName}>
                             {a.hoTen}
@@ -697,6 +791,17 @@ export default function DoanVaVDV() {
                 required
               />
             </label>
+            <label className={styles.field}>
+              <span>Logo đoàn (JPG, PNG, WebP · tối đa 5 MB)</span>
+              <input type="file" accept={acceptPhoto} onChange={e => {
+                const file = e.currentTarget.files?.[0];
+                if (file && file.size > 5 * 1024 * 1024) {
+                  window.alert("Ảnh vượt quá 5 MB.");
+                  e.currentTarget.value = "";
+                  setFormPhoto(null);
+                } else setFormPhoto(file ?? null);
+              }} />
+            </label>
             <button
               type="submit"
               className={styles.btnPrimary}
@@ -771,19 +876,22 @@ export default function DoanVaVDV() {
               </select>
             </label>
             <label className={styles.field}>
-              <span>Link ảnh</span>
-              <input
-                type="url"
-                placeholder="https://.../anh-vdv.jpg"
-                value={athleteForm.anhDaiDien ?? ""}
-                onChange={(e) =>
-                  setAthleteForm({
-                    ...athleteForm,
-                    anhDaiDien: e.target.value.trim() || null,
-                  })
-                }
-              />
+              <span>Ảnh VĐV (JPG, PNG, WebP · tối đa 5 MB)</span>
+              <input type="file" accept={acceptPhoto} onChange={e => {
+                const file = e.currentTarget.files?.[0];
+                if (file && file.size > 5 * 1024 * 1024) {
+                  window.alert("Ảnh vượt quá 5 MB.");
+                  e.currentTarget.value = "";
+                  setFormPhoto(null);
+                } else setFormPhoto(file ?? null);
+              }} />
             </label>
+            {editingId && athleteForm.anhDaiDien && !formPhoto && (
+              <button type="button" className={styles.btnGhost}
+                onClick={() => setAthleteForm(prev => ({ ...prev, anhDaiDien: null }))}>
+                Gỡ ảnh hiện tại khi lưu
+              </button>
+            )}
             <label className={styles.field}>
               <span>Đoàn</span>
               <select

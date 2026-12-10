@@ -13,7 +13,7 @@ import type {
   Match,
   Tournament,
 } from "../../../types";
-import type { QuyenJudgeScoreWire } from "../../../lib/api/quyenJudgeScoreApi";
+import type { LockedQuyenScore } from "../../../lib/api/quyenJudgeScoreApi";
 import type { QuyenLuotHoanThanhWire } from "../../../lib/api/quyenLuotApi";
 import { compareNhomTuoi, formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import { computeDoiKhangMedals, computeQuyenRanking } from "../../../lib/domain/medals";
@@ -53,7 +53,7 @@ export function buildReport(params: {
   events: CompetitionEvent[];
   matches: Match[];
   orders: PerformanceOrderWire[];
-  scores: QuyenJudgeScoreWire[];
+  scores: LockedQuyenScore[];
   quyenLuotHoanThanh: QuyenLuotHoanThanhWire[];
   athletes: AthleteRecord[];
   teams: { id: string; ten: string }[];
@@ -144,8 +144,7 @@ export function buildReport(params: {
       .filter((o) => o.eventId === ev.id)
       .map((o) => ({ athleteId: o.athleteId, teamId: o.teamId }));
     const hoanThanhRecords = quyenLuotHoanThanh
-      .filter((h) => h.eventId === ev.id)
-      .map((h) => ({ athleteId: h.athleteId, teamId: h.teamId }));
+      .filter((h) => h.eventId === ev.id);
     const evScores = scores.filter((s) => s.eventId === ev.id);
     const { hoanThanh, ranking } = computeQuyenRanking(
       items,

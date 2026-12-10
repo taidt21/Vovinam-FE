@@ -1,5 +1,5 @@
 import type { Match } from '../../types';
-import type { QuyenJudgeScoreWire } from '../api/quyenJudgeScoreApi';
+import type { LockedQuyenScore } from '../api/quyenJudgeScoreApi';
 import { tinhDiemQuyenTongHop } from './quyenScoring';
 
 /* ============ Đối kháng ============ */
@@ -45,60 +45,38 @@ export interface QuyenRankingEntry {
   // dù hạng 4 điểm THẤP HƠN hạng 3 (không cần bằng điểm mới được tính).
 }
 
-// scores PHẢI đã lọc sẵn đúng 1 nội dung trước khi gọi hàm này.
-// hoanThanhRecords = các bản ghi "kết thúc lượt" của nội dung đó (bảng
-// QuyenLuotHoanThanh) — chỉ cần đúng athleteId/teamId để đối chiếu, dùng
-// để biết lượt nào ĐÃ CÓ KẾT LUẬN (dù đủ 5 điểm hay dừng giữa chừng vì
-// chấn thương/quên bài/rơi vũ khí...), tránh nhầm với lượt CHƯA THI.
-// choPhepDongHang (mặc định true, lấy từ Tournament.ChoPhepDongHangBaQuyen):
-// true = có 2 vị trí HCĐ (hạng 3 VÀ hạng 4); false = chỉ đúng 1 (hạng 3).
-// Không liên quan gì tới việc 2 lượt có thật sự bằng điểm hay không —
-// đây là quy định "bao nhiêu suất đồng", không phải cách phá bằng điểm.
+type Turn = { athleteId: string | null; teamId: string | null };
+type Completion = Turn & { lyDo: string };
+type RankingResult = { hoanThanh: boolean; choPhanHang: boolean; ranking: QuyenRankingEntry[] };
+
+// Điểm đầu vào lấy từ danh sách đã khóa của đúng nội dung.
 export function computeQuyenRanking(
-  items: { athleteId: string | null; teamId: string | null }[],
-  scores: QuyenJudgeScoreWire[],
-  hoanThanhRecords: { athleteId: string | null; teamId: string | null }[] = [],
+  items: Turn[],
+  scores: LockedQuyenScore[],
+  hoanThanhRecords: Completion[],
   choPhepDongHang = true,
-): { hoanThanh: boolean; ranking: QuyenRankingEntry[] } {
-  if (items.length === 0) return { hoanThanh: false, ranking: [] };
+): RankingResult {
+  const pending = { hoanThanh: false, choPhanHang: false, ranking: [] };
+  if (!items.length) return pending;
 
-  const daKetLuan = (item: { athleteId: string | null; teamId: string | null }) =>
-    hoanThanhRecords.some(
-      (h) => h.athleteId === item.athleteId && h.teamId === item.teamId,
-    );
-
-  const withScores = items.map((item) => {
-    const myScores = scores.filter(
-      (s) => s.athleteId === item.athleteId && s.teamId === item.teamId,
-    );
-    const diemList = myScores.map((s) => s.diem);
-    return {
-      ...item,
-      diem: tinhDiemQuyenTongHop(diemList),
-      // Hiệu số phụ — LUÔN dùng để phân định thứ tự khi bằng điểm tổng
-      // (cho ra 1 thứ tự rõ ràng, ổn định), tách biệt hoàn toàn khỏi
-      // việc có mấy suất đồng hạng ba (đó là chuyện của choPhepDongHang).
-      diemCaoNhat: diemList.length > 0 ? Math.max(...diemList) : 0,
-      count: myScores.length,
-    };
-  });
-
-  // Sẵn sàng xếp hạng khi MỌI lượt đã có kết luận — hoặc đủ 5 điểm giám
-  // khảo, hoặc đã có bản ghi "kết thúc lượt" (dừng giữa chừng vì bất kỳ
-  // lý do gì). Trước đây bắt buộc TẤT CẢ đủ 5 điểm mới xong — 1 lượt
-  // chấn thương (không bao giờ đủ 5 điểm) khiến cả nội dung không bao
-  // giờ được xếp hạng, dù các lượt còn lại đã xong hết.
-  const hoanThanh = withScores.every((r) => r.count === 5 || daKetLuan(r));
-  if (!hoanThanh) return { hoanThanh: false, ranking: [] };
-
-  // Chỉ xếp hạng lượt thi ĐỦ 5 điểm (hoàn thành bình thường) — lượt bị
-  // dừng giữa chừng (chấn thương, quên bài, rơi vũ khí, lỗi máy...)
-  // không được tính vào tranh huy chương, dù nội dung đã coi là xong.
-  const rankable = withScores.filter((r) => r.count === 5);
-
-  const sorted = [...rankable].sort(
-    (a, b) => (b.diem ?? 0) - (a.diem ?? 0) || b.diemCaoNhat - a.diemCaoNhat,
-  );
+  const sorted: (Turn & { diem: number; diemCaoNhat: number })[] = [];
+  for (const item of items) {
+    const sameTurn = (row: Turn) => row.athleteId === item.athleteId && row.teamId === item.teamId;
+    const completion = hoanThanhRecords.find(sameTurn);
+    if (!completion) return pending;
+    if (completion.lyDo !== 'hoan_thanh') {
+      if (['quen_bai', 'dung_bai', 'roi_vu_khi', 'chan_thuong', 'loi_may'].includes(completion.lyDo)) continue;
+      return pending;
+    }
+    const own = scores.filter(sameTurn);
+    const points = own.map(s => s.diem);
+    const diem = tinhDiemQuyenTongHop(points);
+    if (diem === null || new Set(own.map(s => s.giamKhaoId)).size !== 5) return pending;
+    sorted.push({ ...item, diem, diemCaoNhat: Math.max(...points) });
+  }
+  sorted.sort((a, b) => b.diem - a.diem || b.diemCaoNhat - a.diemCaoNhat);
+  if (sorted.some((r, i) => i > 0 && r.diem === sorted[i-1].diem && r.diemCaoNhat === sorted[i-1].diemCaoNhat))
+    return { ...pending, choPhanHang: true };
 
   const ranking: QuyenRankingEntry[] = sorted.map((r, i) => {
     const hang = i + 1;
@@ -113,7 +91,7 @@ export function computeQuyenRanking(
     return { athleteId: r.athleteId, teamId: r.teamId, diem: r.diem!, hang, huyChuong };
   });
 
-  return { hoanThanh: true, ranking };
+  return { hoanThanh: true, choPhanHang: false, ranking };
 }
 export interface MedalTally {
   teamId: string;
@@ -136,8 +114,8 @@ export function computeMedalTally(
   doiKhangMatchesByEvent: Match[][],
   quyenDataByEvent: {
     items: { athleteId: string | null; teamId: string | null }[];
-    scores: QuyenJudgeScoreWire[];
-    hoanThanhRecords: { athleteId: string | null; teamId: string | null }[];
+    scores: LockedQuyenScore[];
+    hoanThanhRecords: Completion[];
   }[],
   athletes: { id: string; teamId: string }[],
   heSo: { vang: number; bac: number; dong: number } = { vang: 50, bac: 20, dong: 10 },

@@ -39,7 +39,7 @@ import {
   subscribeEventSummary,
 } from "../../lib/realtime/eventSummaryStore";
 import type { EventSummaryState } from "../../types/eventSummary";
-import AthleteAvatar from "../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar, { defaultPortrait } from "../../components/AthleteAvatar/AthleteAvatar";
 import EventSummaryView from "../../components/EventSummary/EventSummaryView";
 import QuyenScreen from "./QuyenCongKhaiScreen";
 import styles from "./ManHinhCongKhai.module.scss";
@@ -447,6 +447,7 @@ function CourtScreen({
             name={live.tenDo}
             unit={live.donViDo}
             photoUrl={live.anhDo}
+            fallbackUrl={defaultPortrait(live.gioiTinhDo, `/api/portraits/matches/${live.matchId}/do`)}
           />
         </section>
 
@@ -481,6 +482,7 @@ function CourtScreen({
             name={live.tenXanh}
             unit={live.donViXanh}
             photoUrl={live.anhXanh}
+            fallbackUrl={defaultPortrait(live.gioiTinhXanh, `/api/portraits/matches/${live.matchId}/xanh`)}
           />
         </section>
 
@@ -594,19 +596,21 @@ function AthleteBar({
   name,
   unit,
   photoUrl,
+  fallbackUrl,
 }: {
   side: "do" | "xanh";
   name: string;
   unit: string;
   photoUrl: string | null | undefined;
+  fallbackUrl?: string;
 }) {
   const avatar = (
     <div className={styles.athleteAvatarWrap}>
       <AthleteAvatar
         name={name}
         photoUrl={photoUrl}
+        fallbackUrl={fallbackUrl}
         size={responsiveAthleteAvatarSize()}
-        shape="id-card"
       />
     </div>
   );

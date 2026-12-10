@@ -12,50 +12,31 @@ function initialsOf(name: string | null | undefined): string {
   return last.slice(0, 1).toUpperCase() || "?";
 }
 
+type Gender = "nam" | "nu";
+
+export function defaultPortrait(gender?: Gender, lookup?: string) {
+  return gender ? `/vdv-${gender}.jpg` : lookup;
+}
+
 export default function AthleteAvatar({
-  name,
-  photoUrl,
-  size = 64,
-  shape = "circle",
+  name, photoUrl, fallbackUrl, size = 72, fill = false,
 }: {
   name: string;
   photoUrl?: string | null;
+  fallbackUrl?: string;
   size?: number;
-  shape?: "circle" | "id-card";
+  fill?: boolean;
 }) {
-  const [loadFailed, setLoadFailed] = useState(false);
-
-  // Đổi VĐV (photoUrl đổi) thì phải thử tải lại từ đầu — không được giữ
-  // trạng thái lỗi của ảnh VĐV TRƯỚC ĐÓ.
-  useEffect(() => {
-    setLoadFailed(false);
-  }, [photoUrl]);
-
-  // Với ảnh thẻ, `size` là chiều cao để không làm tăng chiều cao của các
-  // khu vực đang hiển thị avatar. Tỷ lệ 3:4 khớp vùng ảnh trên thẻ VĐV.
-  const width = shape === "id-card" ? Math.round((size * 3) / 4) : size;
-  const style = { width, height: size };
-  const shapeClass = shape === "id-card" ? styles.idCard : "";
-
-  if (photoUrl && !loadFailed) {
-    return (
-      <img
-        src={photoUrl}
-        alt={name}
-        className={`${styles.avatar} ${shapeClass}`}
-        style={style}
-        onError={() => setLoadFailed(true)}
-      />
-    );
-  }
-
-  return (
-    <div
-      className={`${styles.avatarFallback} ${shapeClass}`}
-      style={{ ...style, fontSize: Math.round(width * 0.38) }}
-      aria-label={name}
-      role="img">
-      {initialsOf(name)}
-    </div>
+  const [failed, setFailed] = useState<string[]>([]);
+  useEffect(() => setFailed([]), [photoUrl, fallbackUrl]);
+  const src = [photoUrl?.trim(), fallbackUrl].find(url => url && !failed.includes(url));
+  const style = fill ? { width: "100%", height: "100%" } : { width: size * 3 / 4, height: size };
+  if (src) return (
+    <img key={src} src={src} alt={name} style={style}
+      crossOrigin={fill ? "anonymous" : undefined}
+      className={`${styles.avatar} ${styles.idCard}`}
+      onError={() => setFailed(old => old.includes(src) ? old : [...old, src])} />
   );
+  return <div style={style} role="img" aria-label={name}
+    className={`${styles.avatarFallback} ${styles.idCard}`}>{initialsOf(name)}</div>;
 }

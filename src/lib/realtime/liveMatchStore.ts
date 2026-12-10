@@ -38,13 +38,47 @@ export function getMatchSnapshot(courtId: string): LiveMatchState | null {
 export function publishMatchState(state: LiveMatchState): void {
   ensureHandlersRegistered();
   const finishWrite = snapshotGuard.begin(state.courtId);
-  notify(state.courtId, state); // optimistic — thư ký thấy ngay thay đổi của chính mình
-  ensureStarted()
+  ensureJoinedCourt(state.courtId)
+    .then(() => ensureStarted())
     .then((conn) => conn.invoke('PublishMatchState', state.courtId, state))
     .then(finishWrite, () => {
       finishWrite();
       void ensureJoinedCourt(state.courtId, true).catch(() => {});
     });
+}
+
+// Chỉ gửi những trường thư ký sửa. Chờ máy chủ xác nhận tỷ số trên cùng
+// luồng sự kiện mà các màn hình còn lại đang nhận.
+async function invokeMatchEdit<T>(state: LiveMatchState, method: string, ...args: unknown[]): Promise<T> {
+  await ensureJoinedCourt(state.courtId);
+  const conn = await ensureStarted();
+  try {
+    return await conn.invoke<T>(method, state.courtId, state.matchId, state.matchRunId ?? null, ...args);
+  } catch (error) {
+    void ensureJoinedCourt(state.courtId, true).catch(() => {});
+    throw error;
+  }
+}
+
+export function patchMatchState(state: LiveMatchState, changes: Partial<LiveMatchState>,
+  scoreAction?: 'penaltyDo' | 'penaltyXanh' | 'restart'): Promise<void> {
+  const fields: Record<string, unknown> = {};
+  const expected: Record<string, unknown> = { trangThai: state.trangThai, hiepHienTai: state.hiepHienTai };
+  for (const key of Object.keys(changes) as (keyof LiveMatchState)[]) {
+    fields[key] = changes[key] ?? null;
+    expected[key] = state[key] ?? null;
+  }
+  // Quyết định hết hiệp hoặc xử thắng phụ thuộc vào tỷ số lúc thư ký nhìn thấy.
+  if ('hetHiepLuc' in changes || changes.trangThai === 'da_ket_thuc') {
+    expected.diemChinhThucDo = state.diemChinhThucDo;
+    expected.diemChinhThucXanh = state.diemChinhThucXanh;
+  }
+  return invokeMatchEdit(state, 'PatchMatchState', fields, expected, scoreAction ?? null);
+}
+
+export function changeMatchScore(state: LiveMatchState, side: 'do' | 'xanh', delta: number,
+  undoLogId: string | null, matchTimeLabel: string | null): Promise<string> {
+  return invokeMatchEdit(state, 'ChangeMatchScore', side, delta, undoLogId, matchTimeLabel);
 }
 
 // xoaLuuTru mặc định true (giữ hành vi cũ) — truyền false khi trận

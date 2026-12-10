@@ -21,7 +21,8 @@ import {
 import type { LiveMatchState, LyDoKetThuc, Match } from "../../../types";
 import {
   getMatchSnapshot,
-  publishMatchState,
+  patchMatchState,
+  changeMatchScore,
   subscribeMatchState,
   formatMmSs,
   tinhThoiGianConLai,
@@ -32,9 +33,8 @@ import { usePressedLights, toPositionedPresses } from "../../../lib/realtime/use
 import type { TrongTaiWire } from "../../../lib/api/trongTaiApi";
 import { updateCourtSettings } from "../../../lib/api/courtSettingsApi";
 import { playBellSound } from "../../../lib/audio/matchBell";
-import { ghiLogDieuChinhDiem, xoaLogDieuChinhDiem } from "../../../lib/realtime/pressLightClient";
 import Modal from "../../../components/Modal/Modal";
-import AthleteAvatar from "../../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar, { defaultPortrait } from "../../../components/AthleteAvatar/AthleteAvatar";
 import MatchLogPanel from "../../../components/MatchLogPanel/MatchLogPanel";
 import LiveLightsPanel from "../../../components/LiveLightsPanel/LiveLightsPanel";
 import LightBoxes from "../../../components/LightBoxes/LightBoxes";
@@ -82,9 +82,10 @@ export default function DieuHanhDoiKhangTab({
   cuaSoDongThuanGiay: number;
 }) {
   const courtId = match.courtId!;
-  const [live, setLive] = useState<LiveMatchState | null>(() =>
-    getMatchSnapshot(courtId),
-  );
+  const [live, setLive] = useState<LiveMatchState | null>(() => {
+    const state = getMatchSnapshot(courtId);
+    return state?.matchId === match.id ? state : null;
+  });
   const pressed = usePressedLights(courtId, cuaSoDongThuanGiay);
 
   // id -> thuTuGiamDinh (1-5) — xem đúng comment ở toPositionedPresses
@@ -110,9 +111,11 @@ export default function DieuHanhDoiKhangTab({
   const [showSettings, setShowSettings] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
   useEffect(() => {
-    setLive(getMatchSnapshot(courtId));
-    return subscribeMatchState(courtId, setLive);
-  }, [courtId]);
+    const receive = (state: LiveMatchState | null) =>
+      setLive(state?.matchId === match.id ? state : null);
+    receive(getMatchSnapshot(courtId));
+    return subscribeMatchState(courtId, receive);
+  }, [courtId, match.id]);
   useEffect(() => {
     const id = setInterval(() => setTick((n) => n + 1), 1000);
     return () => clearInterval(id);
@@ -134,17 +137,14 @@ export default function DieuHanhDoiKhangTab({
   // TRƯỚC "if (!live) return" bên dưới — xem đúng comment ngay sau đây
   // giải thích lý do bắt buộc.
   //
-  // Giữ kèm logId (Id dòng log đã ghi lúc cộng/trừ) — hoàn tác XOÁ HẲN
-  // đúng dòng đó thay vì thêm 1 dòng "hoàn tác" mới, để log trông như
-  // chưa từng có thao tác này. null nếu lúc ghi log bị lỗi (mất mạng...)
-  // — vẫn hoàn tác điểm bình thường, chỉ là không xoá được dòng log
-  // tương ứng (vì chưa từng có dòng nào được ghi).
-  const [lichSuDo, setLichSuDo] = useState<
-    { delta: number; logId: string | null }[]
-  >([]);
-  const [lichSuXanh, setLichSuXanh] = useState<
-    { delta: number; logId: string | null }[]
-  >([]);
+  type ScoreEdit = { delta: number; logId: string; run?: string };
+  const [lichSuDo, setLichSuDo] = useState<ScoreEdit[]>([]);
+  const [lichSuXanh, setLichSuXanh] = useState<ScoreEdit[]>([]);
+  const [writeError, setWriteError] = useState("");
+  useEffect(() => {
+    setLichSuDo([]);
+    setLichSuXanh([]);
+  }, [live?.matchRunId]);
   const dangChay = live?.trangThai === "dang_thi";
   const dangNghi = live?.trangThai === "nghi_giua_hiep";
   // Gọi y tế cần cho phép bấm cả lúc ĐANG TẠM DỪNG (tam_dung) — chấn
@@ -207,7 +207,7 @@ export default function DieuHanhDoiKhangTab({
       hetHiepLuc: Date.now(),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hetGio, dangChay, laHiepCuoi]);
+  }, [hetGio, dangChay, laHiepCuoi, live?.diemChinhThucDo, live?.diemChinhThucXanh]);
 
   // Cách biệt đủ 10 điểm -> xử thắng ngay lập tức, không cần chờ hết
   // giờ hiệp.
@@ -320,10 +320,12 @@ export default function DieuHanhDoiKhangTab({
     );
   }
 
-  const patch = (p: Partial<LiveMatchState>) => {
-    const next = { ...live, ...p, capNhatLuc: Date.now() };
-    publishMatchState(next);
-    setLive(next);
+  const reportWriteError = () => setWriteError(
+    "Chưa xác nhận được thao tác. Hãy kiểm tra tỷ số và nhật ký sân trước khi thử lại.",
+  );
+  const patch = (changes: Partial<LiveMatchState>, scoreAction?: "penaltyDo" | "penaltyXanh" | "restart") => {
+    setWriteError("");
+    void patchMatchState(live, changes, scoreAction).catch(reportWriteError);
   };
 
   const batDauHiep = () => {
@@ -382,66 +384,29 @@ export default function DieuHanhDoiKhangTab({
     );
   };
 
-  const adjustScore = (side: "do" | "xanh", delta: number) => {
-    const key = side === "do" ? "diemChinhThucDo" : "diemChinhThucXanh";
-    const diemDoMoi = side === "do" ? live.diemChinhThucDo + delta : live.diemChinhThucDo;
-    const diemXanhMoi =
-      side === "xanh" ? live.diemChinhThucXanh + delta : live.diemChinhThucXanh;
-
-    // Chỉnh tay lúc ĐANG TẠM DỪNG vẫn cần bắt được luật cách biệt 10
-    // điểm ngay lập tức — effect riêng cho luật này (xem phía trên) CỐ
-    // TÌNH chỉ chạy lúc đang thi, không chạy lúc tạm dừng (tránh vòng
-    // lặp vô hạn với nút "Bấm nhầm, chọn lại"). Kiểm tra trực tiếp ở
-    // đây, đúng 1 lần ngay khi bấm, không có rủi ro lặp vì đây là hàm
-    // gọi 1 lần, không phải effect tự chạy lại theo dõi state.
-    const chenhLechMoi = Math.abs(diemDoMoi - diemXanhMoi);
-    if (live.trangThai !== "da_ket_thuc" && chenhLechMoi >= 10) {
-      const benThang = diemDoMoi > diemXanhMoi ? "do" : "xanh";
-      patch({
-        [key]: live[key] + delta,
-        diemDaChinhTay: true,
-        trangThai: "da_ket_thuc",
-        nguoiThang: benThang,
-        lyDoKetThuc: "cach_biet_10_diem",
-      } as Partial<LiveMatchState>);
-    } else {
-      patch({
-        [key]: live[key] + delta,
-        diemDaChinhTay: true,
-      } as Partial<LiveMatchState>);
+  const adjustScore = async (side: "do" | "xanh", delta: number) => {
+    setWriteError("");
+    try {
+      const logId = await changeMatchScore(live, side, delta, null, tinhNhanThoiGianTran(live));
+      const setHistory = side === "do" ? setLichSuDo : setLichSuXanh;
+      setHistory(prev => [...prev, { delta, logId, run: live.matchRunId }]);
+    } catch {
+      reportWriteError();
     }
-
-    const tenBen = side === "do" ? "Đỏ" : "Xanh";
-    const dauSo = delta > 0 ? "+" : "";
-    ghiLogDieuChinhDiem(
-      courtId,
-      `Bàn thư ký ${delta > 0 ? "cộng" : "trừ"} ${tenBen} ${dauSo}${delta}đ`,
-      tinhNhanThoiGianTran(live),
-    ).then((logId) => {
-      if (side === "do") setLichSuDo((prev) => [...prev, { delta, logId }]);
-      else setLichSuXanh((prev) => [...prev, { delta, logId }]);
-    });
   };
 
-  const hoanTac = (side: "do" | "xanh") => {
-    const lichSu = side === "do" ? lichSuDo : lichSuXanh;
-    const cuoi = lichSu[lichSu.length - 1];
-    if (cuoi === undefined) return;
-
-    const key = side === "do" ? "diemChinhThucDo" : "diemChinhThucXanh";
-    patch({
-      [key]: live[key] - cuoi.delta,
-      diemDaChinhTay: true,
-    } as Partial<LiveMatchState>);
-
-    if (side === "do") setLichSuDo((prev) => prev.slice(0, -1));
-    else setLichSuXanh((prev) => prev.slice(0, -1));
-
-    // Xoá HẲN dòng log gốc thay vì ghi thêm dòng "hoàn tác" mới — log
-    // trông như chưa từng có thao tác này. Không còn logId (lỗi mạng
-    // lúc ghi log ban đầu) thì không có gì để xoá, bỏ qua — điểm vẫn
-    // đã lùi lại đúng ở trên rồi.
-    if (cuoi.logId) xoaLogDieuChinhDiem(courtId, cuoi.logId);
+  const hoanTac = async (side: "do" | "xanh") => {
+    const history = side === "do" ? lichSuDo : lichSuXanh;
+    const last = history[history.length - 1];
+    if (!last || last.run !== live.matchRunId) return;
+    setWriteError("");
+    try {
+      await changeMatchScore(live, side, last.delta, last.logId, null);
+      const setHistory = side === "do" ? setLichSuDo : setLichSuXanh;
+      setHistory(prev => prev.filter(edit => edit.logId !== last.logId));
+    } catch {
+      reportWriteError();
+    }
   };
 
   // Nhắc nhở đủ 3 lần -> trừ 2 điểm + reset về 0 + CỘNG THÊM 1 vào CẢ 2
@@ -461,7 +426,7 @@ export default function DieuHanhDoiKhangTab({
   // có người thắng" chờ BTK bấm xác nhận, không tự nhảy qua trận khác).
   const adjustNhacNho = (side: "do" | "xanh", delta: number) => {
     const key = side === "do" ? "nhacNhoDo" : "nhacNhoXanh";
-    const scoreKey = side === "do" ? "diemChinhThucDo" : "diemChinhThucXanh";
+    const penalty = side === "do" ? "penaltyDo" : "penaltyXanh";
     const canhCaoKey = side === "do" ? "soCanhCaoDo" : "soCanhCaoXanh";
     const canhCaoHiepKey =
       side === "do" ? "soCanhCaoHiepDo" : "soCanhCaoHiepXanh";
@@ -477,20 +442,18 @@ export default function DieuHanhDoiKhangTab({
         const benThang = side === "do" ? "xanh" : "do";
         patch({
           [key]: 0,
-          [scoreKey]: live[scoreKey] - 2,
           [canhCaoHiepKey]: canhCaoHiepMoi,
           [canhCaoKey]: canhCaoTranMoi,
           trangThai: "da_ket_thuc",
           nguoiThang: benThang,
           lyDoKetThuc: "xu_thua_canh_cao",
-        } as Partial<LiveMatchState>);
+        } as Partial<LiveMatchState>, penalty);
       } else {
         patch({
           [key]: 0,
-          [scoreKey]: live[scoreKey] - 2,
           [canhCaoHiepKey]: canhCaoHiepMoi,
           [canhCaoKey]: canhCaoTranMoi,
-        } as Partial<LiveMatchState>);
+        } as Partial<LiveMatchState>, penalty);
       }
     } else {
       patch({ [key]: next } as Partial<LiveMatchState>);
@@ -508,8 +471,6 @@ export default function DieuHanhDoiKhangTab({
       trangThai: "cho_bat_dau",
       hiepHienTai: 0,
       thoiGianConLaiGiay: live.thoiGianHiepGiay,
-      diemChinhThucDo: 0,
-      diemChinhThucXanh: 0,
       diemDaChinhTay: false,
       nhacNhoDo: 0,
       nhacNhoXanh: 0,
@@ -524,9 +485,7 @@ export default function DieuHanhDoiKhangTab({
       soLanYTeHiepDo: 0,
       soLanYTeHiepXanh: 0,
       nguoiThang: null,
-    });
-    setLichSuDo([]);
-    setLichSuXanh([]);
+    }, "restart");
   };
 
   // Y tế can thiệp — bấm 1 trong 2 nút cho biết bên nào vừa chấn thương.
@@ -546,7 +505,7 @@ export default function DieuHanhDoiKhangTab({
     patch({
       trangThai: "y_te",
       dangGoiYTe: side,
-      yTeBatDauLuc: Date.now(),
+      yTeBatDauLuc: serverNow(),
       thoiGianConLaiGiay: remaining,
     } as Partial<LiveMatchState>);
   };
@@ -649,6 +608,7 @@ export default function DieuHanhDoiKhangTab({
 
   return (
     <div className={styles.dieuHanh}>
+      {writeError && <p role="alert">{writeError}</p>}
       <div className={styles.matchMeta}>
         {so && <span className={styles.matchNoTag}>#{so}</span>} {eventTen} -{" "}
         {nhanVong(match.vong)}
@@ -675,9 +635,9 @@ export default function DieuHanhDoiKhangTab({
             <AthleteAvatar
               name={athleteName(match.athleteRedId) ?? "—"}
               photoUrl={live.anhDo}
+              fallbackUrl={defaultPortrait(live.gioiTinhDo, `/api/portraits/matches/${live.matchId}/do`)}
               size={72}
-              shape="id-card"
-            />
+                  />
             <div className={styles.athNameBig}>
               {athleteName(match.athleteRedId)}
             </div>
@@ -944,9 +904,9 @@ export default function DieuHanhDoiKhangTab({
             <AthleteAvatar
               name={athleteName(match.athleteBlueId) ?? "—"}
               photoUrl={live.anhXanh}
+              fallbackUrl={defaultPortrait(live.gioiTinhXanh, `/api/portraits/matches/${live.matchId}/xanh`)}
               size={72}
-              shape="id-card"
-            />
+                  />
             <div className={styles.athNameBig}>
               {athleteName(match.athleteBlueId)}
             </div>

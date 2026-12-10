@@ -17,6 +17,8 @@ export type DieuHanhTrangThai =
   | 'da_ket_thuc'; // đã có kết quả chính thức
 
 export interface LiveMatchState {
+  pressSessionId?: string; // Máy chủ cấp mỗi khi đồng hồ bắt đầu hoặc chạy tiếp.
+  matchRunId?: string; // Đổi khi đấu lại để bỏ các thao tác còn chờ của lượt trước.
   matchId: string;
   courtId: string;
 
@@ -27,6 +29,8 @@ export interface LiveMatchState {
   vong: string;
   tenDo: string;
   donViDo: string;
+  gioiTinhDo?: "nam" | "nu";
+  gioiTinhXanh?: "nam" | "nu";
   anhDo?: string | null;
   tenXanh: string;
   donViXanh: string;

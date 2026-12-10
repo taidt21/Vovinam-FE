@@ -24,6 +24,7 @@ export default defineConfig({
             },
             // Ảnh VĐV được backend lưu tại wwwroot/uploads. Khi dev,
             // trình duyệt đang ở Vite :5173 nên phải proxy về backend :2004.
+            "^/vdv-(nam|nu)\\.jpg$": "http://localhost:2004",
             "/uploads": {
                 target: "http://localhost:2004",
                 changeOrigin: true,

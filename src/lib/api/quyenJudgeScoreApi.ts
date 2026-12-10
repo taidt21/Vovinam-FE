@@ -16,8 +16,14 @@ export function fetchQuyenJudgeScores(): Promise<QuyenJudgeScoreWire[]> {
   return apiGet<QuyenJudgeScoreWire[]>('/quyen-judge-scores');
 }
 
+export type LockedQuyenScore = Pick<QuyenJudgeScoreWire, 'eventId' | 'athleteId' | 'teamId' | 'giamKhaoId' | 'diem'>;
+
+export function fetchLockedQuyenScores(): Promise<LockedQuyenScore[]> {
+  return apiGet<LockedQuyenScore[]>('/quyen-judge-scores/locked-results');
+}
+
 export function upsertQuyenJudgeScore(payload: {
-  courtId?: string;
+  courtId: string;
   replayOf?: number;
   eventId: string;
   athleteId: string | null;

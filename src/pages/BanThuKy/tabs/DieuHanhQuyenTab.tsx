@@ -35,7 +35,7 @@ import {
 } from "../../../lib/api/quyenJudgeScoreApi";
 import type { TrongTaiWire } from "../../../lib/api/trongTaiApi";
 import type { QuyenItem } from "../types";
-import AthleteAvatar from "../../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar, { defaultPortrait } from "../../../components/AthleteAvatar/AthleteAvatar";
 import {
   LY_DO_KET_THUC_QUYEN_OPTIONS,
   LY_DO_KET_THUC_QUYEN_LABEL,
@@ -338,6 +338,7 @@ export default function DieuHanhQuyenTab({
                   <AthleteAvatar
                     name={tv.hoTen}
                     photoUrl={tv.anhDaiDien}
+                    fallbackUrl={defaultPortrait(tv.gioiTinh, live.teamId ? `/api/portraits/teams/${live.teamId}/member?name=${encodeURIComponent(tv.hoTen)}` : undefined)}
                     size={38}
                   />
                   <span className={styles.quyenTeamMemberNo}>{i + 1}</span>
@@ -479,6 +480,7 @@ export default function DieuHanhQuyenTab({
               <AthleteAvatar
                 name={live.performerLabel}
                 photoUrl={live.photoUrl}
+                fallbackUrl={defaultPortrait(live.gioiTinh, live.athleteId ? `/api/portraits/athletes/${live.athleteId}` : undefined)}
                 size={104}
               />
               <div className={styles.quyenPerformerName}>
@@ -536,13 +538,13 @@ export default function DieuHanhQuyenTab({
               )}
               <div
                 className={`${styles.controlBtns} ${styles.quyenEndActions}`}>
-                <button className={styles.btnPrimary} disabled={savingTurn} onClick={() => xongHan(false)}>
+                <button className={styles.btnPrimary} disabled={savingTurn || (live.lyDoKetThuc === "hoan_thanh" && (!daKhoa || tongHop === null))} onClick={() => xongHan(false)}>
                   <Check size={16} /> Xong, qua lượt tiếp theo
                 </button>
                 {isLastOfEvent && (
                   <button
                     className={styles.btnSummary}
-                    disabled={savingTurn} onClick={() => xongHan(true)}>
+                    disabled={savingTurn || (live.lyDoKetThuc === "hoan_thanh" && (!daKhoa || tongHop === null))} onClick={() => xongHan(true)}>
                     <Trophy size={16} /> Xác nhận, xem tổng kết nội dung
                   </button>
                 )}

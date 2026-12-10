@@ -179,8 +179,8 @@ export default function ThietLapGiai() {
     try {
       await apiDelete(`/events/${ev.id}`);
       setEvents((prev) => prev.filter((x) => x.id !== ev.id));
-    } catch {
-      window.alert("Xóa nội dung thất bại — kiểm tra backend đã chạy chưa");
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Xóa nội dung thất bại.");
     }
   };
 

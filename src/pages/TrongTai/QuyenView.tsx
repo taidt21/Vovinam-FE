@@ -1,5 +1,6 @@
 /** @format */
 
+import { serverNow } from "../../lib/realtime/serverClock";
 import { useEffect, useRef, useState } from "react";
 import { Check, Lock, Clock } from "lucide-react";
 import { apiGet } from "../../lib/api/api";
@@ -14,7 +15,7 @@ import {
 } from "../../lib/api/performanceOrderApi";
 import type { LiveQuyenState } from "../../types/liveQuyen";
 import { formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
-import AthleteAvatar from "../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar, { defaultPortrait } from "../../components/AthleteAvatar/AthleteAvatar";
 import { useHubData } from "../../lib/realtime/useHubData";
 import type { Identity } from "./TrongTai";
 import styles from "./TrongTai.module.scss";
@@ -157,7 +158,7 @@ function QuyenScoringPanel({
   const daTroiGiay = live
     ? live.trangThai === "dang_thi"
       ? live.thoiGianDaTroiGiay +
-        (Date.now() - live.capNhatDongHoLuc) / 1000
+        (serverNow() - live.capNhatDongHoLuc) / 1000
       : live.thoiGianDaTroiGiay
     : 0;
   // Đủ điều kiện gửi điểm: chạy đủ SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI giây
@@ -224,6 +225,7 @@ function QuyenScoringPanel({
         <AthleteAvatar
           name={live?.performerLabel ?? "—"}
           photoUrl={live?.photoUrl ?? null}
+          fallbackUrl={defaultPortrait(live?.gioiTinh, live?.athleteId ? `/api/portraits/athletes/${live.athleteId}` : undefined)}
           size={72}
         />
         <div className={styles.performerInfo}>
