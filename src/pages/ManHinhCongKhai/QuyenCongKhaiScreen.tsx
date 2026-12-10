@@ -95,7 +95,7 @@ export default function QuyenScreen({
           o.athleteId === live.athleteId &&
           o.teamId === live.teamId
         ) {
-          return dem;
+          return o.drawCode ? o.thuTu : dem;
         }
       }
     }

@@ -40,7 +40,8 @@ interface Athlete {
   id: string;
   hoTen: string;
   namSinh: number;
-  gioiTinh: GioiTinh;
+  gioiTinh: GioiTinh | "chua_xac_dinh";
+  drawGroupName?: string;
   nhomTuoi: number;
   teamId: string;
   eventIds: string[];
@@ -182,13 +183,13 @@ export default function DoanVaVDV() {
       if (!matchTeam) return false;
       if (!q) return true;
 
-      const gioiTinhLabel = a.gioiTinh === "nam" ? "nam" : "nữ";
+      const gioiTinhLabel = a.gioiTinh === "nam" ? "nam" : a.gioiTinh === "nu" ? "nữ" : "";
       const eventNames = a.eventIds.map(eventName).join(" ");
       const haystack = [
         a.hoTen,
         String(a.namSinh),
         gioiTinhLabel,
-        formatNhomTuoi(a.nhomTuoi),
+        (a.drawGroupName ?? formatNhomTuoi(a.nhomTuoi)),
         teamName(a.teamId),
         eventNames,
       ]
@@ -221,6 +222,7 @@ export default function DoanVaVDV() {
     setAthleteForm({
       hoTen: athlete.hoTen,
       namSinh: athlete.namSinh,
+      drawGroupName: athlete.drawGroupName,
       gioiTinh: athlete.gioiTinh,
       nhomTuoi: athlete.nhomTuoi,
       teamId: athlete.teamId,
@@ -671,7 +673,7 @@ export default function DoanVaVDV() {
                             {a.hoTen}
                           </strong>
                           <span className={styles.athleteYear}>
-                            Sinh năm {a.namSinh}
+                            {a.namSinh ? `Sinh năm ${a.namSinh}` : "Chưa có năm sinh"}
                           </span>
                         </div>
                       </div>
@@ -684,10 +686,10 @@ export default function DoanVaVDV() {
                               ? styles.genderMale
                               : styles.genderFemale
                           }`}>
-                          {a.gioiTinh === "nam" ? "Nam" : "Nữ"}
+                          {a.gioiTinh === "nam" ? "Nam" : a.gioiTinh === "nu" ? "Nữ" : "Chưa xác định"}
                         </span>
                         <span className={styles.metaBadge}>
-                          Nhóm {formatNhomTuoi(a.nhomTuoi)}
+                          Nhóm {(a.drawGroupName ?? formatNhomTuoi(a.nhomTuoi))}
                         </span>
                       </div>
                     </td>
@@ -834,14 +836,14 @@ export default function DoanVaVDV() {
                 type="number"
                 min={1970}
                 max={CURRENT_YEAR}
-                value={athleteForm.namSinh}
+                value={athleteForm.namSinh || ""}
                 onChange={(e) =>
                   setAthleteForm({
                     ...athleteForm,
                     namSinh: Number(e.target.value),
                   })
                 }
-                required
+                required={!athleteForm.drawGroupName}
               />
             </label>
             <label className={styles.field}>
@@ -856,6 +858,7 @@ export default function DoanVaVDV() {
                 }>
                 <option value="nam">Nam</option>
                 <option value="nu">Nữ</option>
+                {athleteForm.gioiTinh === "chua_xac_dinh" && <option value="chua_xac_dinh">Chưa xác định</option>}
               </select>
             </label>
             <label className={styles.field}>
@@ -922,7 +925,7 @@ export default function DoanVaVDV() {
                     />
                     <span>{ev.ten}</span>
                     <span className={styles.eventCheckMeta}>
-                      {formatEventNhomTuoi(ev.nhomTuoi)}
+                      {(ev.drawGroupName ?? formatEventNhomTuoi(ev.nhomTuoi))}
                     </span>
                   </label>
                 ))}

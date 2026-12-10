@@ -63,9 +63,9 @@ export default function QuyenScheduleTab({
       if (filter === "da_xong" && !done) return false;
       if (!q) return true;
       const searchable = [
-        `#${item.so}`,
+        `#${item.drawStt ?? item.so}`,
         item.event.ten,
-        formatEventNhomTuoi(item.event.nhomTuoi),
+        (item.event.drawGroupName ?? formatEventNhomTuoi(item.event.nhomTuoi)),
         item.label,
         item.sub,
         ...(item.thanhVien ?? []).map((t) => t.hoTen),
@@ -142,7 +142,7 @@ export default function QuyenScheduleTab({
               key={quyenKeyOf(item.event.id, item.athleteId, item.teamId)}
               className={`${styles.listRow} ${styles.scheduleRow} ${done ? styles.scheduleRowDone : ""}`}>
               <div className={styles.matchNumberBlock}>
-                <span className={styles.listNo}>#{item.so}</span>
+                <span className={styles.listNo}>#{item.drawStt ?? item.so}</span>
                 <span className={styles.roundTag}>
                   {item.isTeam ? "Đội" : "Cá nhân"}
                 </span>
@@ -152,7 +152,7 @@ export default function QuyenScheduleTab({
                 <div className={styles.eventMetaLine}>
                   <span className={styles.eventNameStrong}>{item.event.ten}</span>
                   <span className={styles.metaPill}>
-                    {formatEventNhomTuoi(item.event.nhomTuoi)}
+                    {(item.event.drawGroupName ?? formatEventNhomTuoi(item.event.nhomTuoi))}
                   </span>
                 </div>
                 <div className={styles.quyenSchedulePerformer}>

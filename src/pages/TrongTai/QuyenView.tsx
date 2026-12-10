@@ -38,7 +38,7 @@ export default function QuyenView({
   const { value: orders } = useHubData("PerformanceOrdersChanged", fetchPerformanceOrders, []);
 
   const nhomTuoiLabel = live
-    ? formatEventNhomTuoi(
+    ? events.find(e => e.id === live.eventId)?.drawGroupName ?? formatEventNhomTuoi(
         events.find((e) => e.id === live.eventId)?.nhomTuoi ?? 1,
       )
     : "";

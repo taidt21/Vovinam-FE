@@ -366,7 +366,7 @@ export default function InTheVDV() {
                 className={`${sharedStyles.field} ${styles.fieldHoTen}`}
               />
               <div className={`${sharedStyles.field} ${styles.fieldNhomTuoi}`}>
-                {formatNhom(a.nhomTuoi)}
+                {a.drawGroupName ?? formatNhom(a.nhomTuoi)}
               </div>
               <FittedName
                 name={teamNameOf(a.teamId)}

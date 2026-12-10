@@ -18,6 +18,8 @@ interface PerformanceOrderWire {
   eventId: string;
   athleteId: string | null;
   teamId: string | null;
+  drawCode?: string;
+  memberIds?: string[];
   thuTu: number;
 }
 
@@ -66,7 +68,7 @@ export default function InLichThiDauQuyen() {
     const eventTenById = new Map(events.map((e) => [e.id, e.ten]));
     const grouped = new Map<string, PerformanceOrderWire[]>();
 
-    for (const o of orders.filter((o) => o.athleteId)) {
+    for (const o of orders.filter((o) => o.athleteId && !o.teamId)) {
       if (!grouped.has(o.eventId)) grouped.set(o.eventId, []);
       grouped.get(o.eventId)!.push(o);
     }
@@ -79,7 +81,7 @@ export default function InLichThiDauQuyen() {
           const a = athletes.find((x) => x.id === o.athleteId);
           if (!a) return null;
           const { eventIds: _eventIds, ...rest } = a;
-          return { ...rest, noiDung: [eventTen] };
+          return { ...rest, ...(o.drawCode ? { drawStt: o.thuTu } : {}), noiDung: [eventTen] };
         })
         .filter((a): a is Athlete => a !== null);
     }
@@ -100,11 +102,12 @@ export default function InLichThiDauQuyen() {
       byEvent[eventId] = [...list]
         .sort((a, b) => a.thuTu - b.thuTu)
         .map((o) => ({
-          id: `squad-${eventId}-${o.teamId}`,
+          id: o.drawCode ? o.id : `squad-${eventId}-${o.teamId}`,
+                drawStt: o.drawCode ? o.thuTu : undefined,
+                entryAthleteId: o.athleteId,
           eventId,
           ten: `Đội ${teamName(o.teamId!, teams)}`,
-          athleteIds: athletes
-            .filter(
+          athleteIds: o.memberIds ?? athletes.filter(
               (a) => a.teamId === o.teamId && a.eventIds.includes(eventId),
             )
             .map((a) => a.id),
@@ -204,7 +207,7 @@ export default function InLichThiDauQuyen() {
           doc.setFontSize(11);
           doc.setFont("RobotoVN", "bold");
           doc.setTextColor(91, 72, 25);
-          const nhomTuoiPdf = formatEventNhomTuoi(nt);
+          const nhomTuoiPdf = eventList[0]?.drawGroupName ?? formatEventNhomTuoi(nt);
           const nhomTuoiPdfLabel =
             nhomTuoiPdf === "Hỗn hợp"
               ? `Nhóm tuổi: ${nhomTuoiPdf}`
@@ -251,7 +254,7 @@ export default function InLichThiDauQuyen() {
                 theme: "grid",
                 head: [["STT", "HỌ VÀ TÊN", "ĐƠN VỊ"]],
                 body: individuals.map((a, index) => [
-                  String(index + 1),
+                  String(a.drawStt ?? index + 1),
                   a.hoTen,
                   teamName(a.teamId, teams),
                 ]),
@@ -292,7 +295,7 @@ export default function InLichThiDauQuyen() {
                   if (memberIndex === 0) {
                     return [
                       {
-                        content: String(squadIndex + 1),
+                        content: String(s.drawStt ?? squadIndex + 1),
                         rowSpan,
                         styles: {
                           halign: "center" as const,
@@ -419,7 +422,7 @@ export default function InLichThiDauQuyen() {
         nhomTuoiList.map((nt) => {
           const eventList = quyenEventsReady.filter((e) => e.nhomTuoi === nt);
           if (eventList.length === 0) return null;
-          const nhomTuoiLabel = formatEventNhomTuoi(nt);
+          const nhomTuoiLabel = eventList[0]?.drawGroupName ?? formatEventNhomTuoi(nt);
 
           return (
             <section key={nt} className={styles.ntBlock}>
@@ -473,7 +476,7 @@ export default function InLichThiDauQuyen() {
                               ? individuals.map((a, index) => (
                                   <tr key={a.id}>
                                     <td className={styles.orderCell}>
-                                      {index + 1}
+                                      {a.drawStt ?? index + 1}
                                     </td>
                                     <td className={styles.nameCell}>
                                       {a.hoTen}
@@ -495,7 +498,7 @@ export default function InLichThiDauQuyen() {
                                         <td
                                           className={`${styles.orderCell} ${styles.groupOrderCell}`}
                                           rowSpan={rows.length}>
-                                          {squadIndex + 1}
+                                          {s.drawStt ?? squadIndex + 1}
                                         </td>
                                       )}
 

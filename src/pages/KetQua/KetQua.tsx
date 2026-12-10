@@ -93,10 +93,10 @@ export default function KetQua() {
     return a ? teamName(a.teamId) : "—";
   };
 
-  const thanhVienCuaDoi = (teamId: string, eventId: string): string[] =>
-    athletes
-      .filter((a) => a.teamId === teamId && a.eventIds.includes(eventId))
-      .map((a) => a.hoTen);
+  const thanhVienCuaDoi = (teamId: string, eventId: string, entry?: string | null): string[] => {
+    const ids = orders.find(o => o.teamId === teamId && o.eventId === eventId && o.athleteId === entry)?.memberIds;
+    return ids ? ids.map(athleteName) : athletes.filter(a => a.teamId === teamId && a.eventIds.includes(eventId)).map(a => a.hoTen);
+  };
 
   const doiKhangEvents = useMemo(
     () =>
@@ -122,7 +122,7 @@ export default function KetQua() {
   const normalizedSearch = eventSearch.trim().toLocaleLowerCase("vi");
   const filteredEvents = normalizedSearch
     ? eventsInTab.filter((ev) =>
-        `${ev.ten} ${formatEventNhomTuoi(ev.nhomTuoi)}`
+        `${ev.ten} ${(ev.drawGroupName ?? formatEventNhomTuoi(ev.nhomTuoi))}`
           .toLocaleLowerCase("vi")
           .includes(normalizedSearch),
       )
@@ -379,7 +379,7 @@ export default function KetQua() {
                   onClick={() => setSelectedEventId(ev.id)}>
                   <span className={styles.eventName}>{ev.ten}</span>
                   <span className={styles.eventMeta}>
-                    {formatEventNhomTuoi(ev.nhomTuoi)}
+                    {(ev.drawGroupName ?? formatEventNhomTuoi(ev.nhomTuoi))}
                   </span>
                 </button>
               ))}

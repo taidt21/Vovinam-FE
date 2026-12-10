@@ -3,12 +3,20 @@
     border-radius: 50%;
     flex-shrink: 0;
     border: 2px solid rgba(255, 255, 255, 0.45);
+    box-sizing: border-box;
+    overflow: hidden;
 }
 
 .avatar {
     object-fit: cover;
     display: block;
     background: rgba(255, 255, 255, 0.12);
+}
+
+.logoAvatar {
+    object-fit: contain;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.92);
 }
 
 .avatarFallback {
@@ -19,9 +27,4 @@
     color: white;
     background: rgba(255, 255, 255, 0.16);
     letter-spacing: 0.02em;
-}
-
-.idCard {
-    box-sizing: border-box;
-    border-radius: 4%;
 }

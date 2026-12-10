@@ -15,6 +15,7 @@ import {
   shuffleArray,
 } from "../../lib/domain/bracket";
 import { apiGet, apiPut } from "../../lib/api/api";
+import VectorDrawImport from "./VectorDrawImport";
 import { laAdmin } from "../../lib/api/adminAuth";
 import BracketView from "../../components/BracketView/BracketView";
 import { fetchEvents } from "../../lib/api/eventsApi";
@@ -27,6 +28,8 @@ interface PerformanceOrder {
   eventId: string;
   athleteId: string | null;
   teamId: string | null;
+  drawCode?: string;
+  memberIds?: string[];
   thuTu: number;
 }
 
@@ -103,7 +106,7 @@ function PeopleTable({
           {!isTeam
             ? individuals.map((a, index) => (
                 <tr key={a.id}>
-                  <td className={styles.orderCell}>{index + 1}</td>
+                  <td className={styles.orderCell}>{a.drawStt ?? index + 1}</td>
                   <td className={styles.nameCell}>{a.hoTen}</td>
                   <td className={styles.teamCell}>
                     {teamName(a.teamId, teams)}
@@ -119,7 +122,7 @@ function PeopleTable({
                       <td
                         className={`${styles.orderCell} ${styles.groupOrderCell}`}
                         rowSpan={rows.length}>
-                        {squadIndex + 1}
+                        {s.drawStt ?? squadIndex + 1}
                       </td>
                     )}
                     <td className={styles.nameCell}>
@@ -263,7 +266,7 @@ export default function NoiDungBocTham() {
           }
           setBracketsByEvent(byEventMatches);
 
-          const athleteOrders = ordersData.filter((o) => o.athleteId);
+          const athleteOrders = ordersData.filter((o) => o.athleteId && !o.teamId);
           const byEventOrder: Record<string, Athlete[]> = {};
           const athleteOrderByEvent = new Map<string, PerformanceOrder[]>();
           for (const o of athleteOrders) {
@@ -279,7 +282,7 @@ export default function NoiDungBocTham() {
                 const a = athletesData.find((x) => x.id === o.athleteId);
                 if (!a) return null;
                 const { eventIds: _eventIds, ...rest } = a;
-                return { ...rest, noiDung: [eventTen] };
+                return { ...rest, ...(o.drawCode ? { drawStt: o.thuTu } : {}), noiDung: [eventTen] };
               })
               .filter((a): a is Athlete => a !== null);
           }
@@ -297,11 +300,12 @@ export default function NoiDungBocTham() {
             byEventSquadOrder[eventId] = [...list]
               .sort((a, b) => a.thuTu - b.thuTu)
               .map((o) => ({
-                id: `squad-${eventId}-${o.teamId}`,
+                id: o.drawCode ? o.id : `squad-${eventId}-${o.teamId}`,
+                drawStt: o.drawCode ? o.thuTu : undefined,
+                entryAthleteId: o.athleteId,
                 eventId,
                 ten: `Đội ${teamName(o.teamId!, teamsData)}`,
-                athleteIds: athletesData
-                  .filter(
+                athleteIds: o.memberIds ?? athletesData.filter(
                     (a) =>
                       a.teamId === o.teamId && a.eventIds.includes(eventId),
                   )
@@ -326,7 +330,7 @@ export default function NoiDungBocTham() {
   );
   const selected = eventsInTab.find((ev) => ev.id === selectedId) ?? eventsInTab[0];
   const nhomTuoiLabel = selected
-    ? formatEventNhomTuoi(selected.nhomTuoi)
+    ? (selected.drawGroupName ?? formatEventNhomTuoi(selected.nhomTuoi))
     : "";
   const athletesOfSelected = selected
     ? getAthletesForEvent(athletes, selected.id, selected.ten)
@@ -341,7 +345,7 @@ export default function NoiDungBocTham() {
   };
   const bracket = selected ? bracketsByEvent[selected.id] : undefined;
   const order = selected ? orderByEvent[selected.id] : undefined;
-  const squadsOfSelected: DerivedSquad[] = selected
+  const squadsOfSelected: DerivedSquad[] = selected && squadOrderByEvent[selected.id]?.some(s => s.drawStt != null) ? squadOrderByEvent[selected.id].map(s => ({ ...s, teamId: athletes.find(a => a.id === s.athleteIds[0])?.teamId ?? "" })) : selected
     ? deriveSquadsForEvent(athletesOfSelected, selected.id, teams)
     : [];
   const squadOrder = selected ? squadOrderByEvent[selected.id] : undefined;
@@ -511,6 +515,7 @@ export default function NoiDungBocTham() {
         <span className={styles.tongSoTran}>Tổng số trận: {tongSoTran}</span>
       </div>
 
+      {laAdmin() && <VectorDrawImport />}
       <div className={styles.exportBar}>
         <button
           className={styles.exportBtn}
@@ -559,7 +564,7 @@ export default function NoiDungBocTham() {
                       )}
                     </span>
                     <span className={styles.eventMeta}>
-                      {formatEventNhomTuoi(ev.nhomTuoi)}
+                      {(ev.drawGroupName ?? formatEventNhomTuoi(ev.nhomTuoi))}
                     </span>
                   </button>
                 );
@@ -644,7 +649,7 @@ export default function NoiDungBocTham() {
                 </>
               ) : isTeamEvent ? (
                 <>
-                  <BocThamButton
+                  {!selected.drawGroupName && (<BocThamButton
                     onClick={handleBocThamSquads}
                     onReset={handleResetBocTham}
                     count={squadsOfSelected.length}
@@ -652,7 +657,7 @@ export default function NoiDungBocTham() {
                     itemLabel="đội"
                     busy={savingDraw || resettingEventId !== null}
                     resetting={resettingEventId === selected.id}
-                  />
+                  />)}
                   {squadOrder && (
                     <div className={styles.registeredSection}>
                       <h2 className={styles.registeredTitle}>
@@ -671,7 +676,7 @@ export default function NoiDungBocTham() {
                 </>
               ) : (
                 <>
-                  <BocThamButton
+                  {!selected.drawGroupName && (<BocThamButton
                     onClick={handleBocThamQuyen}
                     onReset={handleResetBocTham}
                     count={athletesOfSelected.length}
@@ -679,7 +684,7 @@ export default function NoiDungBocTham() {
                     itemLabel="VĐV đăng ký"
                     busy={savingDraw || resettingEventId !== null}
                     resetting={resettingEventId === selected.id}
-                  />
+                  />)}
                   {order && (
                     <div className={styles.registeredSection}>
                       <h2 className={styles.registeredTitle}>

@@ -74,7 +74,7 @@ export function buildReport(params: {
     return {
       stt,
       hoTen: a?.hoTen ?? "—",
-      namSinh: a?.namSinh != null ? String(a.namSinh) : "",
+      namSinh: a?.namSinh ? String(a.namSinh) : "",
       donVi: teamNameById.get((a?.teamId ?? teamId) as string) ?? "—",
       thanhTich,
     };
@@ -87,9 +87,11 @@ export function buildReport(params: {
     stt: number,
     teamId: string,
     eventId: string,
+    entry: string | null,
     thanhTich: KetQuaRow["thanhTich"],
   ): KetQuaRow[] => {
-    const members = athletes.filter(
+    const ids = orders.find(o => o.eventId === eventId && o.teamId === teamId && o.athleteId === entry)?.memberIds;
+    const members = ids ? ids.flatMap(id => athletes.filter(a => a.id === id)) : athletes.filter(
       (a) => a.teamId === teamId && a.eventIds.includes(eventId),
     );
     if (members.length === 0) {
@@ -106,7 +108,7 @@ export function buildReport(params: {
     return members.map((m) => ({
       stt,
       hoTen: m.hoTen,
-      namSinh: m.namSinh != null ? String(m.namSinh) : "",
+      namSinh: m.namSinh ? String(m.namSinh) : "",
       donVi: teamNameById.get(teamId) ?? "—",
       thanhTich,
     }));
@@ -157,7 +159,7 @@ export function buildReport(params: {
     const rows: KetQuaRow[] = medalRows.flatMap((r) => {
       const tag = r.huyChuong === 1 ? "Vàng" : r.huyChuong === 2 ? "Bạc" : "Đồng";
       if (ev.hinhThucThi === "doi" && r.teamId) {
-        return teamRows(r.hang, r.teamId, ev.id, tag as KetQuaRow["thanhTich"]);
+        return teamRows(r.hang, r.teamId, ev.id, r.athleteId, tag as KetQuaRow["thanhTich"]);
       }
       return [athleteRow(r.hang, r.athleteId, r.teamId, tag as KetQuaRow["thanhTich"])];
     });
@@ -183,7 +185,7 @@ export function buildReport(params: {
   const groupKeys: string[] = [];
   const groupedByKey = new Map<string, CompetitionEvent[]>();
   for (const ev of sortedEvents) {
-    const key = formatEventNhomTuoi(ev.nhomTuoi);
+    const key = (ev.drawGroupName ?? formatEventNhomTuoi(ev.nhomTuoi));
     if (!groupedByKey.has(key)) {
       groupedByKey.set(key, []);
       groupKeys.push(key);

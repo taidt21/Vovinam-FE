@@ -102,6 +102,8 @@ interface PerformanceOrderWire {
   eventId: string;
   athleteId: string | null;
   teamId: string | null;
+  drawCode?: string;
+  memberIds?: string[];
   thuTu: number;
 }
 
@@ -137,6 +139,8 @@ export default function BanThuKy() {
     {},
   );
   interface BanThuKySquad {
+    entryAthleteId?: string | null;
+    drawStt?: number;
     id: string;
     eventId: string;
     teamId: string;
@@ -238,7 +242,7 @@ export default function BanThuKy() {
 
           const eventTenById = new Map(eventsData.map((e) => [e.id, e.ten]));
 
-          const athleteOrders = ordersData.filter((o) => o.athleteId);
+          const athleteOrders = ordersData.filter((o) => o.athleteId && !o.teamId);
           const byEventOrder: Record<string, Athlete[]> = {};
           const groupedAthlete = new Map<string, PerformanceOrderWire[]>();
           for (const o of athleteOrders) {
@@ -254,7 +258,7 @@ export default function BanThuKy() {
                 const a = athletesData.find((x) => x.id === o.athleteId);
                 if (!a) return null;
                 const { eventIds: _eventIds, ...rest } = a;
-                return { ...rest, noiDung: [eventTen] };
+                return { ...rest, ...(o.drawCode ? { drawStt: o.thuTu } : {}), noiDung: [eventTen] };
               })
               .filter((a): a is Athlete => a !== null);
           }
@@ -271,12 +275,13 @@ export default function BanThuKy() {
             byEventSquadOrder[eventId] = [...list]
               .sort((a, b) => a.thuTu - b.thuTu)
               .map((o) => ({
-                id: `squad-${eventId}-${o.teamId}`,
+                id: o.drawCode ? o.id : `squad-${eventId}-${o.teamId}`,
+                drawStt: o.drawCode ? o.thuTu : undefined,
+                entryAthleteId: o.athleteId,
                 eventId,
                 teamId: o.teamId!,
                 ten: `Đội ${teamsData.find((t) => t.id === o.teamId)?.ten ?? "—"}`,
-                athleteIds: athletesData
-                  .filter(
+                athleteIds: o.memberIds ?? athletesData.filter(
                     (a) =>
                       a.teamId === o.teamId && a.eventIds.includes(eventId),
                   )
@@ -306,7 +311,10 @@ export default function BanThuKy() {
     if (!a) return "";
     return teams.find((t) => t.id === a.teamId)?.ten ?? "";
   };
-  const athleteGender = (id: string | null) => athletes.find(a => a.id === id)?.gioiTinh;
+  const athleteGender = (id: string | null) => {
+    const value = athletes.find(a => a.id === id)?.gioiTinh;
+    return value === "nam" || value === "nu" ? value : undefined;
+  };
   const athletePhoto = (id: string | null): string | null =>
     id ? (athletes.find((a) => a.id === id)?.anhDaiDien ?? null) : null;
   const eventOf = (eventId: string) => events.find((e) => e.id === eventId);
@@ -645,7 +653,8 @@ export default function BanThuKy() {
               }));
               return {
                 event: e,
-                athleteId: null,
+                athleteId: s.entryAthleteId ?? null,
+                drawStt: s.drawStt,
                 teamId: s.teamId,
                 // Tên ĐỘI (VD "CLB Đô Lương A") — TRƯỚC ĐÂY nối tên các
                 // thành viên lại làm label ("Nguyễn Văn A, Trần Văn B"),
@@ -665,9 +674,10 @@ export default function BanThuKy() {
           (a): Omit<QuyenItem, "so"> => ({
             event: e,
             athleteId: a.id,
+            drawStt: a.drawStt,
             teamId: null,
             label: a.hoTen,
-            sub: `${a.namSinh} - ${athleteTeam(a.id)}`,
+            sub: [a.namSinh || "", athleteTeam(a.id)].filter(Boolean).join(" - "),
             isTeam: false,
           }),
         );
@@ -685,7 +695,7 @@ export default function BanThuKy() {
     // Cùng lý do bên đối kháng — bắt đầu thủ công thì tự tắt cờ nghỉ bên
     // quyền.
     if (dangNghiQuyen) publishCourtResting(currentCourtId, "quyen", false);
-    const photoUrl = item.athleteId ? athletePhoto(item.athleteId) : null;
+    const photoUrl = !item.teamId && item.athleteId ? athletePhoto(item.athleteId) : null;
     const coGioiHan = item.event.thoiGianBaiGiay != null;
     const state: LiveQuyenState = {
       courtId: currentCourtId,
@@ -696,7 +706,7 @@ export default function BanThuKy() {
       performerLabel: item.label,
       performerSub: item.sub,
       photoUrl,
-      gioiTinh: athleteGender(item.athleteId),
+      gioiTinh: item.teamId ? undefined : athleteGender(item.athleteId),
       thanhVien: item.thanhVien ?? null,
       trangThai: "cho_bat_dau",
       coGioiHan,
@@ -857,12 +867,12 @@ export default function BanThuKy() {
     // dự kiến) thì next không lùi lại nhận lượt nhỏ hơn còn chờ trong
     // cùng phần của sân này nữa — đi tiếp lên từ số lớn nhất đã xong.
     const soCaoNhatDaXong = quyenNumbered
-      .filter((item) => dungPhanCuaSan(item.so) && daHoanThanhQuyen(item))
+      .filter((item) => item.drawStt == null && dungPhanCuaSan(item.so) && daHoanThanhQuyen(item))
       .reduce((max, item) => Math.max(max, item.so), 0);
 
     const next = quyenNumbered.find(
       (item) =>
-        !daHoanThanhQuyen(item) &&
+        item.drawStt == null && !daHoanThanhQuyen(item) &&
         item.so > soCaoNhatDaXong &&
         dungPhanCuaSan(item.so),
     );
@@ -979,7 +989,7 @@ export default function BanThuKy() {
           );
           return {
             hang: r.huyChuong as 1 | 2 | 3,
-            label: r.athleteId ? (athleteName(r.athleteId) ?? "—") : undefined,
+            label: r.athleteId && !r.teamId ? (athleteName(r.athleteId) ?? "—") : undefined,
             members: r.teamId
               ? (item?.thanhVien ?? []).map((x) => x.hoTen)
               : undefined,

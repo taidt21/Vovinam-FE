@@ -241,7 +241,7 @@ export default function ThietLapGiai() {
 
     const searchable = [
       ev.ten,
-      formatEventNhomTuoi(ev.nhomTuoi),
+      (ev.drawGroupName ?? (ev.drawGroupName ?? (ev.drawGroupName ?? (ev.drawGroupName ?? formatEventNhomTuoi(ev.nhomTuoi))))),
       gioiTinhLabel(ev.gioiTinh),
       hinhThucLabel(ev.hinhThucThi),
       ev.hangCan ? `${ev.hangCan}kg` : "",

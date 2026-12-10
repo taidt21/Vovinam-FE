@@ -153,7 +153,7 @@ export function computeMedalTally(
       // đội (items đã gộp theo teamId từ lúc xây, không phải 1 dòng/
       // thành viên) — nên bump() ở đây tự nhiên chỉ +1 huy chương cho
       // đoàn, dù đội có bao nhiêu người, không cần xử lý gì thêm.
-      const teamId = r.athleteId ? athleteTeamId(r.athleteId) : r.teamId;
+      const teamId = r.teamId ?? (r.athleteId ? athleteTeamId(r.athleteId) : null);
       const field = r.huyChuong === 1 ? 'vang' : r.huyChuong === 2 ? 'bac' : 'dong';
       bump(teamId, field);
     }

@@ -3,8 +3,10 @@ import type { GioiTinh } from './common';
 export interface Athlete {
   id: string;
   hoTen: string;
+  drawStt?: number;
   namSinh: number;
-  gioiTinh: GioiTinh;
+  gioiTinh: GioiTinh | "chua_xac_dinh";
+  drawGroupName?: string;
   nhomTuoi: number;
   teamId: string;
   noiDung: string[];

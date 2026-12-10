@@ -8,6 +8,7 @@ export interface QuyenItem {
   label: string;
   sub: string;
   isTeam: boolean;
+  drawStt?: number;
   so: number;
   thanhVien?: ThanhVienQuyen[];
 }

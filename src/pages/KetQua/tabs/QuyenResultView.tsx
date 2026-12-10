@@ -31,14 +31,14 @@ export default function QuyenResultView({
   athleteName: (id: string | null) => string;
   athleteTeamName: (id: string | null) => string;
   teamName: (id: string) => string;
-  thanhVienCuaDoi: (teamId: string, eventId: string) => string[];
+  thanhVienCuaDoi: (teamId: string, eventId: string, entry?: string | null) => string[];
   choPhepDongHang: boolean;
 }) {
   const items = useMemo(
     () =>
       [...orders]
         .sort((a, b) => a.thuTu - b.thuTu)
-        .map((o) => ({ athleteId: o.athleteId, teamId: o.teamId })),
+        .map((o) => ({ athleteId: o.athleteId, teamId: o.teamId, drawStt: o.drawCode ? o.thuTu : undefined })),
     [orders],
   );
 
@@ -55,8 +55,8 @@ export default function QuyenResultView({
     [items, scores, hoanThanhRecords, choPhepDongHang],
   );
 
-  const membersFor = (teamId: string | null) =>
-    teamId ? thanhVienCuaDoi(teamId, event.id) : [];
+  const membersFor = (teamId: string | null, entry: string | null) =>
+    teamId ? thanhVienCuaDoi(teamId, event.id, entry) : [];
 
   const subFor = (athleteId: string | null, teamId: string | null) => {
     if (athleteId) return athleteTeamName(athleteId);
@@ -74,8 +74,8 @@ export default function QuyenResultView({
         .filter((r) => r.huyChuong !== null)
         .map((r) => ({
           hang: r.huyChuong as 1 | 2 | 3,
-          label: r.athleteId ? athleteName(r.athleteId) : undefined,
-          members: r.teamId ? membersFor(r.teamId) : undefined,
+          label: r.athleteId && !r.teamId ? athleteName(r.athleteId) : undefined,
+          members: r.teamId ? membersFor(r.teamId,r.athleteId) : undefined,
           sub: subFor(r.athleteId, r.teamId),
           diem: r.diem,
         }))
@@ -104,7 +104,7 @@ export default function QuyenResultView({
           <span className={styles.resultType}>Nội dung quyền</span>
           <h2 className={styles.eventTitle}>{event.ten}</h2>
           <div className={styles.eventBadges}>
-            <span>{formatEventNhomTuoi(event.nhomTuoi)}</span>
+            <span>{(event.drawGroupName ?? formatEventNhomTuoi(event.nhomTuoi))}</span>
             <span>{gioiTinhLabel}</span>
             <span>{event.hinhThucThi === "doi" ? "Đồng đội" : "Cá nhân"}</span>
           </div>
@@ -148,16 +148,16 @@ export default function QuyenResultView({
               x.athleteId === it.athleteId &&
               x.teamId === it.teamId,
           );
-          const members = membersFor(it.teamId);
+          const members = membersFor(it.teamId,it.athleteId);
 
           return (
             <div key={i} className={styles.quyenRow}>
               <span className={styles.quyenNo}>
-                {String(i + 1).padStart(2, "0")}
+                {String(it.drawStt ?? i + 1).padStart(2, "0")}
               </span>
 
               <div className={styles.quyenInfo}>
-                {it.athleteId ? (
+                {it.athleteId && !it.teamId ? (
                   <>
                     <div className={styles.quyenName}>
                       {athleteName(it.athleteId)}

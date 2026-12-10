@@ -6,6 +6,7 @@ export interface CompetitionEvent {
   ten: string;
   loai: EventKind;
   gioiTinh: GioiTinh | 'hon_hop';
+  drawGroupName?: string;
   nhomTuoi: number | 'hon_hop';
   hangCan?: number; // chỉ đối kháng
   loaiHangCan?: 'dung_can' | 'duoi' | 'tren'; // chỉ có ý nghĩa khi có hangCan
@@ -17,5 +18,6 @@ export interface Squad {
   id: string;
   eventId: string;
   ten: string;
+  drawStt?: number;
   athleteIds: string[];
 }

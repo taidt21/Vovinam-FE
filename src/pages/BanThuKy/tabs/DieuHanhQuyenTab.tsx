@@ -163,12 +163,13 @@ export default function DieuHanhQuyenTab({
   // athleteId + teamId (bộ khoá định danh 1 lượt quyền, y hệt cách
   // tra điểm/khoá điểm ở trên), không tra theo courtId vì 1 sân có thể
   // đổi qua nhiều lượt khác nhau theo thời gian.
-  const soThuTu = quyenNumbered.find(
+  const activeItem = quyenNumbered.find(
     (item) =>
       item.event.id === live.eventId &&
       item.athleteId === live.athleteId &&
       item.teamId === live.teamId,
-  )?.so;
+  );
+  const soThuTu = activeItem?.drawStt ?? activeItem?.so;
 
   const batDau = () => {
     patch({ trangThai: "dang_thi", capNhatDongHoLuc: serverNow() });
