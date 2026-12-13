@@ -1,26 +1,13 @@
 /** @format */
 
-// Gom dữ liệu thô (events, matches, orders, scores, athletes, teams) thành
-// cấu trúc báo cáo: Lứa tuổi -> Nội dung (đánh số) -> Bảng kết quả.
-// Dùng chung cho cả xuất Word và xuất PDF.
-
-// LƯU Ý ĐƯỜNG DẪN: file này nằm ở KetQua/export/reportData.ts, tức sâu hơn
-// KetQua.tsx đúng 1 cấp — nên mọi đường dẫn "../../..." của KetQua.tsx phải
-// thêm 1 dấu "../" ở đây. Đặt file KHÁC chỗ này thì nhớ tự sửa lại cho khớp.
-import type {
-  AthleteRecord,
-  CompetitionEvent,
-  Match,
-  Tournament,
-} from "../../../types";
-import type { LockedQuyenScore } from "../../../lib/api/quyenJudgeScoreApi";
-import type { QuyenLuotHoanThanhWire } from "../../../lib/api/quyenLuotApi";
+// Word và PDF dùng cùng kết quả đã được máy chủ tính cho màn hình.
+import type { AthleteRecord, CompetitionEvent } from "../../../types";
+import type { Standings } from "../../../lib/domain/medals";
 import { compareNhomTuoi, formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
-import { computeDoiKhangMedals, computeQuyenRanking } from "../../../lib/domain/medals";
-import type { PerformanceOrderWire } from "../types";
 
 export interface KetQuaRow {
   stt: number;
+  teamId?: string;
   hoTen: string;
   namSinh: string;
   donVi: string;
@@ -49,17 +36,12 @@ export interface LuaTuoiReport {
 export const romanOf = (n: number) =>
   ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"][n - 1] ?? String(n);
 
-export function buildReport(params: {
+export function buildReport(params: Pick<Standings, "doiKhang" | "quyen" | "orders"> & {
   events: CompetitionEvent[];
-  matches: Match[];
-  orders: PerformanceOrderWire[];
-  scores: LockedQuyenScore[];
-  quyenLuotHoanThanh: QuyenLuotHoanThanhWire[];
   athletes: AthleteRecord[];
   teams: { id: string; ten: string }[];
-  tournament: Tournament | null;
 }): LuaTuoiReport[] {
-  const { events, matches, orders, scores, quyenLuotHoanThanh, athletes, teams, tournament } = params;
+  const { events, doiKhang, quyen, athletes, teams } = params;
 
   const athleteById = new Map(athletes.map((a) => [a.id, a]));
   const teamNameById = new Map(teams.map((t) => [t.id, t.ten]));
@@ -89,13 +71,12 @@ export function buildReport(params: {
     eventId: string,
     thanhTich: KetQuaRow["thanhTich"],
   ): KetQuaRow[] => {
-    const members = athletes.filter(
-      (a) => a.teamId === teamId && a.eventIds.includes(eventId),
-    );
+    const members = params.orders.find(o => o.teamId === teamId && o.eventId === eventId)?.roster
+      ?? athletes.filter(a => a.teamId === teamId && a.eventIds.includes(eventId));
     if (members.length === 0) {
       return [
         {
-          stt,
+          stt, teamId,
           hoTen: "—",
           namSinh: "",
           donVi: teamNameById.get(teamId) ?? "—",
@@ -104,7 +85,7 @@ export function buildReport(params: {
       ];
     }
     return members.map((m) => ({
-      stt,
+      stt, teamId,
       hoTen: m.hoTen,
       namSinh: m.namSinh != null ? String(m.namSinh) : "",
       donVi: teamNameById.get(teamId) ?? "—",
@@ -113,13 +94,9 @@ export function buildReport(params: {
   };
 
   // ---- Nội dung đối kháng ----
-  const doiKhangEvents = events.filter(
-    (e) => e.loai === "doi_khang" && matches.some((m) => m.eventId === e.id),
-  );
   const doiKhangNoiDung = new Map<string, NoiDungReport>();
-  for (const ev of doiKhangEvents) {
-    const evMatches = matches.filter((m) => m.eventId === ev.id);
-    const medals = computeDoiKhangMedals(evMatches);
+  for (const ev of events) {
+    const medals = doiKhang[ev.id];
     if (!medals) continue;
     const rows: KetQuaRow[] = [
       athleteRow(1, medals.vang, null, "Vàng"),
@@ -135,24 +112,11 @@ export function buildReport(params: {
   }
 
   // ---- Nội dung quyền ----
-  const quyenEvents = events.filter(
-    (e) => e.loai === "quyen" && orders.some((o) => o.eventId === e.id),
-  );
   const quyenNoiDung = new Map<string, NoiDungReport>();
-  for (const ev of quyenEvents) {
-    const items = orders
-      .filter((o) => o.eventId === ev.id)
-      .map((o) => ({ athleteId: o.athleteId, teamId: o.teamId }));
-    const hoanThanhRecords = quyenLuotHoanThanh
-      .filter((h) => h.eventId === ev.id);
-    const evScores = scores.filter((s) => s.eventId === ev.id);
-    const { hoanThanh, ranking } = computeQuyenRanking(
-      items,
-      evScores,
-      hoanThanhRecords,
-      tournament?.choPhepDongHangBaQuyen ?? true,
-    );
-    if (!hoanThanh) continue;
+  for (const ev of events) {
+    const result = quyen[ev.id];
+    if (!result?.hoanThanh) continue;
+    const { ranking } = result;
     const medalRows = ranking.filter((r) => r.huyChuong !== null);
     const rows: KetQuaRow[] = medalRows.flatMap((r) => {
       const tag = r.huyChuong === 1 ? "Vàng" : r.huyChuong === 2 ? "Bạc" : "Đồng";

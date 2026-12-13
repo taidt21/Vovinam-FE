@@ -135,7 +135,7 @@ export function exportKetQuaPdf(report: LuaTuoiReport[], tenGiai: string): Blob 
         for (let i = 0; i < nd.rows.length; ) {
           const r = nd.rows[i];
           let span = 1;
-          while (i + span < nd.rows.length && nd.rows[i + span].stt === r.stt) span++;
+          while (i + span < nd.rows.length && nd.rows[i + span].teamId === r.teamId) span++;
           body.push([
             span > 1 ? { content: String(r.stt), rowSpan: span } : String(r.stt),
             r.hoTen,

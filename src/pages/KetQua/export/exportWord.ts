@@ -72,7 +72,7 @@ function resultTable(
     for (let i = 0; i < rows.length; ) {
       const r = rows[i];
       let span = 1;
-      while (i + span < rows.length && rows[i + span].stt === r.stt) span++;
+      while (i + span < rows.length && rows[i + span].teamId === r.teamId) span++;
       const merge = span > 1 ? "restart" : undefined;
 
       dataRows.push(

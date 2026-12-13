@@ -20,6 +20,7 @@ export interface LiveQuyenState {
   replayOf?: number; // Phiên bản của lượt trước khi cho thi lại.
   courtId: string;
   eventId: string;
+  orderId?: string;
   athleteId: string | null;
   teamId: string | null;
   eventTen: string;

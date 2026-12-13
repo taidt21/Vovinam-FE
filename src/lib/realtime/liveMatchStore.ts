@@ -1,7 +1,7 @@
 import type { LiveMatchState } from '../../types/live';
-import { createCourtSnapshotGuard, ensureStarted, ensureJoinedCourt, getConnection } from './matchHubConnection';
+import type { Match } from '../../types';
+import { ensureStarted, ensureJoinedCourt, getConnection } from './matchHubConnection';
 import { serverNow } from './serverClock';
-const snapshotGuard = createCourtSnapshotGuard();
 const cache = new Map<string, LiveMatchState | null>();
 const listenersByCourtId = new Map<string, Set<(state: LiveMatchState | null) => void>>();
 
@@ -17,9 +17,8 @@ function ensureHandlersRegistered() {
   const conn = getConnection();
 
   conn.on('CourtSnapshot', (courtId: string, snapshot: { matchState: LiveMatchState | null }) => {
-    if (snapshotGuard.accepts(courtId)) {
-      notify(courtId, snapshot.matchState ?? null);
-    }
+    // Máy chủ gửi snapshot cả khi tham gia sân lẫn khi đổi trận đã commit.
+    notify(courtId, snapshot.matchState ?? null);
   });
   conn.on('MatchStateUpdated', (courtId: string, state: LiveMatchState) => {
     notify(courtId, state);
@@ -37,14 +36,29 @@ export function getMatchSnapshot(courtId: string): LiveMatchState | null {
 
 export function publishMatchState(state: LiveMatchState): void {
   ensureHandlersRegistered();
-  const finishWrite = snapshotGuard.begin(state.courtId);
   ensureJoinedCourt(state.courtId)
     .then(() => ensureStarted())
-    .then((conn) => conn.invoke('PublishMatchState', state.courtId, state))
-    .then(finishWrite, () => {
-      finishWrite();
-      void ensureJoinedCourt(state.courtId, true).catch(() => {});
-    });
+    .then(conn => conn.invoke('PublishMatchState', state.courtId, state))
+    .catch(() => ensureJoinedCourt(state.courtId, true).catch(() => {}));
+}
+
+// Gửi đúng trận và phiên đang thấy. Không thay cache trước khi máy chủ xác nhận.
+export async function switchCourtMatch(courtId: string, current: Match | null, next: Match | null) {
+  ensureHandlersRegistered();
+  const previous = cache.get(courtId);
+  try {
+    // Khi vừa vào trang hoặc đổi sân có thể chưa nhận được mã phiên.
+    await ensureJoinedCourt(courtId, !!current && !previous);
+    const seen = previous ?? cache.get(courtId);
+    const expectedRunId = seen?.matchRunId ?? null;
+    const conn = await ensureStarted();
+    await conn.invoke('SwitchCourtMatch', courtId, current?.id ?? null, expectedRunId,
+      next?.id ?? null, next?.athleteRedId ?? null, next?.athleteBlueId ?? null);
+  } catch (error) {
+    // Mất ACK không có nghĩa là lệnh chưa được ghi. Chỉ đọc lại, không gửi lại lệnh.
+    await ensureJoinedCourt(courtId, true).catch(() => {});
+    throw error;
+  }
 }
 
 // Chỉ gửi những trường thư ký sửa. Chờ máy chủ xác nhận tỷ số trên cùng
@@ -79,22 +93,6 @@ export function patchMatchState(state: LiveMatchState, changes: Partial<LiveMatc
 export function changeMatchScore(state: LiveMatchState, side: 'do' | 'xanh', delta: number,
   undoLogId: string | null, matchTimeLabel: string | null): Promise<string> {
   return invokeMatchEdit(state, 'ChangeMatchScore', side, delta, undoLogId, matchTimeLabel);
-}
-
-// xoaLuuTru mặc định true (giữ hành vi cũ) — truyền false khi trận
-// THẬT SỰ đã kết thúc bình thường, để backend GIỮ LẠI bản lưu phục vụ
-// tính năng "Xem lại trận đã kết thúc" (xem đúng comment ở
-// ClearMatchState trong MatchHub.cs backend).
-export function clearMatchState(courtId: string, xoaLuuTru = true): void {
-  ensureHandlersRegistered();
-  const finishWrite = snapshotGuard.begin(courtId);
-  notify(courtId, null);
-  ensureStarted()
-    .then((conn) => conn.invoke('ClearMatchState', courtId, xoaLuuTru))
-    .then(finishWrite, () => {
-      finishWrite();
-      void ensureJoinedCourt(courtId, true).catch(() => {});
-    });
 }
 
 export function subscribeMatchState(

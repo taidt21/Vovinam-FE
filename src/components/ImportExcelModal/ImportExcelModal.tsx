@@ -14,10 +14,10 @@ import styles from "./ImportExcelModal.module.scss";
 interface ImportExcelModalProps {
   existingTeamNames: string[];
   events: CompetitionEvent[];
-  existingAthletes: { hoTen: string; namSinh: number }[];
+  existingAthletes: { hoTen: string; namSinh: number; donVi: string }[];
   importing?: boolean;
   onClose: () => void;
-  onConfirm: (file: File) => void;
+  onConfirm: (file: File, updateExisting: boolean) => void;
 }
 
 export default function ImportExcelModal({
@@ -28,6 +28,7 @@ export default function ImportExcelModal({
   onClose,
   onConfirm,
 }: ImportExcelModalProps) {
+  const [updateExisting, setUpdateExisting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [rows, setRows] = useState<ImportRow[] | null>(null);
@@ -44,7 +45,12 @@ export default function ImportExcelModal({
     setSelectedFile(file);
     const buffer = await file.arrayBuffer();
     try {
-      const result = parseWorkbook(buffer, events, existingAthletes);
+      const result = parseWorkbook(
+        buffer,
+        events,
+        existingAthletes,
+        updateExisting,
+      );
       setRows(result.rows);
       setUnknownColumns(result.unknownColumns);
       setFileError(result.fileError);
@@ -54,7 +60,7 @@ export default function ImportExcelModal({
       setFileError(
         error instanceof Error
           ? `Không đọc được file Excel: ${error.message}`
-          : 'Không đọc được file Excel.',
+          : "Không đọc được file Excel.",
       );
     }
   };
@@ -80,7 +86,10 @@ export default function ImportExcelModal({
   );
 
   return (
-    <Modal title="Import toàn bộ danh sách từ Excel" onClose={onClose} size="lg">
+    <Modal
+      title="Import toàn bộ danh sách từ Excel"
+      onClose={onClose}
+      size="lg">
       {!rows ? (
         <div className={styles.uploadArea}>
           <button
@@ -90,10 +99,22 @@ export default function ImportExcelModal({
             <Upload size={28} />
             <span>Bấm để chọn file Excel (.xlsx)</span>
           </button>
+          <label>
+            <input
+              type="checkbox"
+              checked={updateExisting}
+              onChange={(e) => setUpdateExisting(e.target.checked)}
+            />{" "}
+            Cập nhật VĐV đã có cùng đơn vị, họ tên và năm sinh
+          </label>
+          <p className={styles.infoNote}>
+            Khi bật, danh sách nội dung trong file sẽ thay thế đăng ký cũ. Ô
+            trống giữ nguyên. Bỏ qua dòng làm thay đổi nội dung đã bốc thăm.
+          </p>
           <input
             ref={fileRef}
             type="file"
-            accept=".xlsx,.xls"
+            accept=".xlsx"
             hidden
             onChange={onFileInputChange}
           />
@@ -123,7 +144,7 @@ export default function ImportExcelModal({
             </div>
             <div className={`${styles.summaryItem} ${styles.summaryOk}`}>
               <span className={styles.summaryNum}>{validRows.length}</span>
-              <span>Hợp lệ</span>
+              <span>Qua kiểm tra sơ bộ</span>
             </div>
             <div className={`${styles.summaryItem} ${styles.summaryError}`}>
               <span className={styles.summaryNum}>{errorRows.length}</span>
@@ -146,15 +167,17 @@ export default function ImportExcelModal({
 
           {newTeamNames.length > 0 && (
             <p className={styles.infoNote}>
-              Sẽ tự tạo mới {newTeamNames.length} đơn vị:{" "}
+              Đơn vị cần đối chiếu ({newTeamNames.length}):{" "}
               {newTeamNames.join(", ")}
             </p>
           )}
 
           <p className={styles.infoNote}>
-            Bảng dưới đây kiểm tra từng dòng trong sheet VĐV. Khi xác nhận,
-            hệ thống sẽ import toàn bộ workbook gồm Đơn vị, logo, VĐV, cán bộ
-            đoàn và các ảnh.
+            Bảng dưới đây kiểm tra từng dòng trong sheet VĐV. Khi xác nhận, hệ
+            thống sẽ import toàn bộ workbook gồm Đơn vị, logo, VĐV, cán bộ đoàn
+            và các ảnh. Máy chủ kiểm tra lại mã đơn vị, dữ liệu trùng và trạng
+            thái bốc thăm trước khi lưu.
+            {updateExisting && " Đã bật cập nhật VĐV cũ."}
           </p>
 
           <div className={styles.tableWrap}>
@@ -225,7 +248,7 @@ export default function ImportExcelModal({
                 setSelectedFile(null);
                 setFileError(null);
                 setUnknownColumns([]);
-                if (fileRef.current) fileRef.current.value = '';
+                if (fileRef.current) fileRef.current.value = "";
               }}>
               Chọn file khác
             </button>
@@ -233,10 +256,20 @@ export default function ImportExcelModal({
               type="button"
               className={styles.btnPrimary}
               disabled={!selectedFile || Boolean(fileError) || importing}
-              onClick={() => selectedFile && onConfirm(selectedFile)}>
+              onClick={() => {
+                if (!selectedFile) return;
+                if (
+                  updateExisting &&
+                  !window.confirm(
+                    "Thay thế danh sách đăng ký của VĐV đã có theo các dòng hợp lệ trong file?",
+                  )
+                )
+                  return;
+                onConfirm(selectedFile, updateExisting);
+              }}>
               {importing
                 ? "Đang import..."
-                : `Xác nhận import toàn bộ file (${validRows.length} VĐV hợp lệ)`}
+                : `Xác nhận import toàn bộ file (${validRows.length} dòng qua kiểm tra sơ bộ)`}
             </button>
           </div>
         </div>

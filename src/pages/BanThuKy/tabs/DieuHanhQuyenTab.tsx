@@ -1,7 +1,17 @@
 /** @format */
 
 import { useEffect, useState } from "react";
-import { Play, Pause, Flag, Award, Check, X, Lock, Unlock, Trophy } from "lucide-react";
+import {
+  Play,
+  Pause,
+  Flag,
+  Award,
+  Check,
+  X,
+  Lock,
+  Unlock,
+  Trophy,
+} from "lucide-react";
 import type {
   LiveQuyenState,
   LyDoKetThucQuyen,
@@ -35,7 +45,9 @@ import {
 } from "../../../lib/api/quyenJudgeScoreApi";
 import type { TrongTaiWire } from "../../../lib/api/trongTaiApi";
 import type { QuyenItem } from "../types";
-import AthleteAvatar, { defaultPortrait } from "../../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar, {
+  defaultPortrait,
+} from "../../../components/AthleteAvatar/AthleteAvatar";
 import {
   LY_DO_KET_THUC_QUYEN_OPTIONS,
   LY_DO_KET_THUC_QUYEN_LABEL,
@@ -73,7 +85,7 @@ export default function DieuHanhQuyenTab({
     athleteId: string | null;
     teamId: string | null;
     lyDo: string;
-  }) => void | Promise<void>;
+  }) => Promise<boolean>;
 }) {
   const [live, setLive] = useState<LiveQuyenState | null>(() =>
     getQuyenSnapshot(courtId),
@@ -87,7 +99,10 @@ export default function DieuHanhQuyenTab({
   );
 
   const { value: locks, refresh: refreshLocks } = useHubData(
-    "QuyenScoresChanged", fetchQuyenScoreLocks, [], locksChanged,
+    "QuyenScoresChanged",
+    fetchQuyenScoreLocks,
+    [],
+    locksChanged,
   );
 
   useEffect(() => {
@@ -114,8 +129,8 @@ export default function DieuHanhQuyenTab({
           </p>
         ) : (
           <p>
-            Chưa có ai đang thi ở khu vực này — sang tab "Lịch thi đấu quyền"
-            và bấm "Bắt đầu" ở 1 lượt để đưa vào đây.
+            Chưa có ai đang thi ở khu vực này — sang tab "Lịch thi đấu quyền" và
+            bấm "Bắt đầu" ở 1 lượt để đưa vào đây.
           </p>
         )}
       </div>
@@ -187,8 +202,13 @@ export default function DieuHanhQuyenTab({
     });
   };
 
-  const turn = { courtId, eventId: live.eventId, athleteId: live.athleteId,
-    teamId: live.teamId, capNhatLuc: live.capNhatLuc };
+  const turn = {
+    courtId,
+    eventId: live.eventId,
+    athleteId: live.athleteId,
+    teamId: live.teamId,
+    capNhatLuc: live.capNhatLuc,
+  };
 
   const xongHan = async (showSummary: boolean) => {
     if (savingTurn) return;
@@ -197,20 +217,28 @@ export default function DieuHanhQuyenTab({
     try {
       await markQuyenLuotHoanThanh(marked);
       onLuotXong(marked);
-      if (showSummary) await onXemTongKet(marked);
+      if (showSummary && !(await onXemTongKet(marked))) return;
       await releaseQuyenTurn(turn);
       applyConfirmedQuyenState(live, null);
     } catch (err) {
-      window.alert(err instanceof Error ? `Chưa xác nhận xong lượt: ${err.message}` : "Hãy kiểm tra kết nối rồi thử lại.");
+      window.alert(
+        err instanceof Error
+          ? `Chưa xác nhận xong lượt: ${err.message}`
+          : "Hãy kiểm tra kết nối rồi thử lại.",
+      );
     } finally {
       setSavingTurn(false);
     }
   };
 
   const choThiLai = async () => {
-    if (savingTurn || !window.confirm(
-      "Cho thi lại từ đầu? Điểm, khoá điểm và dấu hoàn thành của lượt này sẽ được xoá. Đồng hồ sẽ về 0.",
-    )) return;
+    if (
+      savingTurn ||
+      !window.confirm(
+        "Cho thi lại từ đầu? Điểm, khoá điểm và dấu hoàn thành của lượt này sẽ được xoá. Đồng hồ sẽ về 0.",
+      )
+    )
+      return;
     setSavingTurn(true);
     try {
       const restarted = await replayQuyenTurn(turn);
@@ -221,7 +249,11 @@ export default function DieuHanhQuyenTab({
       }
       applyConfirmedQuyenState(live, restarted);
     } catch (err) {
-      window.alert(err instanceof Error ? `Chưa xác nhận thi lại: ${err.message}` : "Hãy kiểm tra kết nối rồi thử lại.");
+      window.alert(
+        err instanceof Error
+          ? `Chưa xác nhận thi lại: ${err.message}`
+          : "Hãy kiểm tra kết nối rồi thử lại.",
+      );
     } finally {
       setSavingTurn(false);
     }
@@ -313,7 +345,9 @@ export default function DieuHanhQuyenTab({
               <span className={styles.panelEyebrow}>Đang điều hành</span>
               <div className={styles.quyenTeamTitleRow}>
                 <h3 className={styles.quyenTeamName}>{live.performerLabel}</h3>
-                <span className={styles.quyenTeamMeta}>Danh sách thành viên thi đấu</span>
+                <span className={styles.quyenTeamMeta}>
+                  Danh sách thành viên thi đấu
+                </span>
               </div>
             </div>
             <div className={styles.quyenTeamCount}>
@@ -338,7 +372,12 @@ export default function DieuHanhQuyenTab({
                   <AthleteAvatar
                     name={tv.hoTen}
                     photoUrl={tv.anhDaiDien}
-                    fallbackUrl={defaultPortrait(tv.gioiTinh, live.teamId ? `/api/portraits/teams/${live.teamId}/member?name=${encodeURIComponent(tv.hoTen)}` : undefined)}
+                    fallbackUrl={defaultPortrait(
+                      tv.gioiTinh,
+                      live.teamId
+                        ? `/api/portraits/teams/${live.teamId}/member?name=${encodeURIComponent(tv.hoTen)}`
+                        : undefined,
+                    )}
                     size={38}
                   />
                   <span className={styles.quyenTeamMemberNo}>{i + 1}</span>
@@ -428,8 +467,8 @@ export default function DieuHanhQuyenTab({
               lại" ngay trên nút khoá để gỡ, đợi đủ điểm rồi khoá lại. */}
           {tongHop === null && daKhoa && (
             <div className={styles.quyenLockIncompleteNote}>
-              Đã khoá nhưng CHƯA đủ 5 điểm giám định — không có tổng hợp
-              lệ. Bấm nút bên dưới để mở khoá, đợi đủ điểm rồi khoá lại.
+              Đã khoá nhưng CHƯA đủ 5 điểm giám định — không có tổng hợp lệ. Bấm
+              nút bên dưới để mở khoá, đợi đủ điểm rồi khoá lại.
             </div>
           )}
 
@@ -448,9 +487,7 @@ export default function DieuHanhQuyenTab({
               từ gốc: chỉ CHO PHÉP khoá (không áp dụng lúc MỞ khoá) khi
               đã có tongHop hợp lệ. */}
           <button
-            className={
-              daKhoa ? styles.quyenUnlockBtn : styles.quyenLockBtn
-            }
+            className={daKhoa ? styles.quyenUnlockBtn : styles.quyenLockBtn}
             disabled={savingTurn || (!daKhoa && tongHop === null)}
             title={
               !daKhoa && tongHop === null
@@ -480,7 +517,12 @@ export default function DieuHanhQuyenTab({
               <AthleteAvatar
                 name={live.performerLabel}
                 photoUrl={live.photoUrl}
-                fallbackUrl={defaultPortrait(live.gioiTinh, live.athleteId ? `/api/portraits/athletes/${live.athleteId}` : undefined)}
+                fallbackUrl={defaultPortrait(
+                  live.gioiTinh,
+                  live.athleteId
+                    ? `/api/portraits/athletes/${live.athleteId}`
+                    : undefined,
+                )}
                 size={104}
               />
               <div className={styles.quyenPerformerName}>
@@ -538,17 +580,32 @@ export default function DieuHanhQuyenTab({
               )}
               <div
                 className={`${styles.controlBtns} ${styles.quyenEndActions}`}>
-                <button className={styles.btnPrimary} disabled={savingTurn || (live.lyDoKetThuc === "hoan_thanh" && (!daKhoa || tongHop === null))} onClick={() => xongHan(false)}>
+                <button
+                  className={styles.btnPrimary}
+                  disabled={
+                    savingTurn ||
+                    (live.lyDoKetThuc === "hoan_thanh" &&
+                      (!daKhoa || tongHop === null))
+                  }
+                  onClick={() => xongHan(false)}>
                   <Check size={16} /> Xong, qua lượt tiếp theo
                 </button>
                 {isLastOfEvent && (
                   <button
                     className={styles.btnSummary}
-                    disabled={savingTurn || (live.lyDoKetThuc === "hoan_thanh" && (!daKhoa || tongHop === null))} onClick={() => xongHan(true)}>
+                    disabled={
+                      savingTurn ||
+                      (live.lyDoKetThuc === "hoan_thanh" &&
+                        (!daKhoa || tongHop === null))
+                    }
+                    onClick={() => xongHan(true)}>
                     <Trophy size={16} /> Xác nhận, xem tổng kết nội dung
                   </button>
                 )}
-                <button className={styles.linkBtn} disabled={savingTurn} onClick={choThiLai}>
+                <button
+                  className={styles.linkBtn}
+                  disabled={savingTurn}
+                  onClick={choThiLai}>
                   Cho thi lại từ đầu
                 </button>
               </div>
@@ -585,7 +642,8 @@ export default function DieuHanhQuyenTab({
                       onClick={boLuotChoBatDau}
                       disabled={dangBoLuotChoBatDau}
                       title="Gỡ lượt này khỏi sân, cho sân nghỉ">
-                      <X size={15} /> {dangBoLuotChoBatDau ? "Đang bỏ..." : "Bỏ, cho sân nghỉ"}
+                      <X size={15} />{" "}
+                      {dangBoLuotChoBatDau ? "Đang bỏ..." : "Bỏ, cho sân nghỉ"}
                     </button>
                   </>
                 )}

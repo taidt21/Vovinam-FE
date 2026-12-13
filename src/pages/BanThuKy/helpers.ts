@@ -1,5 +1,8 @@
 import { Swords, BicepsFlexed, Users } from "lucide-react";
-import type { LiveMatchState, LyDoKetThuc, Match } from "../../types";
+import type { NumberedMatch } from "../../lib/domain/bracket";
+import type { PerformanceOrderWire } from "../../lib/api/performanceOrderApi";
+import { compareNhomTuoi } from "../../lib/utils/nhomTuoi";
+import type { AthleteRecord, CompetitionEvent, LiveMatchState, LyDoKetThuc, Match } from "../../types";
 import type { LyDoKetThucQuyen } from "../../types/liveQuyen";
 import { serverNow } from "../../lib/realtime/serverClock";
 import type { QuyenItem } from "./types";
@@ -130,3 +133,71 @@ export const TABS = [
   { id: "trong_tai", label: "Trọng tài", icon: Users },
 ] as const;
 export type TabId = (typeof TABS)[number]["id"];
+
+
+// Không lưu thêm một bản sao lịch theo đội/cá nhân trong React state.
+export function buildQuyenSchedule(
+  events: CompetitionEvent[], orders: PerformanceOrderWire[],
+  athletes: Map<string, AthleteRecord>, teams: Map<string, string>,
+): QuyenItem[] {
+  const byEvent = new Map<string, PerformanceOrderWire[]>();
+  for (const order of orders) {
+    const list = byEvent.get(order.eventId) ?? [];
+    list.push(order);
+    byEvent.set(order.eventId, list);
+  }
+  const members = new Map<string, AthleteRecord[]>();
+  for (const athlete of athletes.values()) {
+    for (const id of new Set(athlete.eventIds)) {
+      const key = id + "/" + athlete.teamId;
+      const list = members.get(key) ?? [];
+      list.push(athlete);
+      members.set(key, list);
+    }
+  }
+
+  const schedule: QuyenItem[] = [];
+  const performances = events.filter(e => e.loai === "quyen")
+    .sort((a, b) => compareNhomTuoi(a.nhomTuoi, b.nhomTuoi));
+  for (const event of performances) {
+    const entries = byEvent.get(event.id) ?? [];
+    for (const order of entries.sort((a, b) => a.thuTu - b.thuTu)) {
+      const so = schedule.length + 1;
+      if (event.hinhThucThi === "doi") {
+        if (!order.teamId) continue;
+        const teamId = order.teamId;
+        const team = members.get(event.id + "/" + teamId) ?? [];
+        schedule.push({
+          so, event, teamId, athleteId: null, isTeam: true,
+          label: `Đội ${teams.get(teamId) ?? "—"}`, sub: `${team.length} VĐV`,
+          thanhVien: team.map(a => ({
+            hoTen: a.hoTen, gioiTinh: a.gioiTinh, anhDaiDien: a.anhDaiDien ?? null,
+          })),
+        });
+      } else {
+        const a = order.athleteId ? athletes.get(order.athleteId) : undefined;
+        if (!a) continue;
+        schedule.push({
+          so, event, athleteId: a.id, teamId: null, isTeam: false,
+          label: a.hoTen, sub: `${a.namSinh} - ${teams.get(a.teamId) ?? ""}`,
+        });
+      }
+    }
+  }
+  return schedule;
+}
+
+// Giữ quy tắc chọn trận hiện hành: sau khi chốt, đi tiếp từ số vừa thi.
+// Nếu chưa có số vừa chốt thì tìm theo phần sân, bỏ qua các trận đã vượt.
+export function nextCourtMatch(
+  numbered: NumberedMatch[], courts: { id: string }[], courtId: string, lastFinished: number | null,
+): NumberedMatch | undefined {
+  const index = courts.findIndex(c => c.id === courtId);
+  const assigned = (so: number) => index < 0 || (so - 1) % courts.length === index;
+  const highest = numbered.reduce((max, item) =>
+    assigned(item.so) && item.match.trangThai !== "cho_thi" ? Math.max(max, item.so) : max, 0);
+  return numbered.find(({ match, so }) =>
+    match.trangThai === "cho_thi" && match.athleteRedId && match.athleteBlueId &&
+    (lastFinished != null ? so > lastFinished : so > highest && assigned(so)),
+  );
+}

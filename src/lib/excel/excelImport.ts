@@ -6,12 +6,12 @@ import { NHOM_TUOI_OPTIONS } from '../utils/nhomTuoi';
 const CURRENT_YEAR = new Date().getFullYear();
 
 const HEADER_ALIASES: Record<string, string[]> = {
-  hoTen: ['ho ten', 'ten', 'ho va ten'],
+  hoTen: ['ho ten', 'ho va ten', 'ten'],
   namSinh: ['nam sinh'],
   gioiTinh: ['gioi tinh'],
   nhomTuoi: ['ma nhom tuoi', 'nhom tuoi'],
   donVi: ['ten don vi', 'don vi', 'doan', 'ma don vi'],
-  noiDung: ['noi dung'],
+  noiDung: ['noi dung', 'noi dung dang ky'],
   anhDaiDien: ['link anh', 'anh', 'anh dai dien', 'url anh', 'photo url', 'image url'],
 };
 
@@ -44,14 +44,19 @@ export interface ImportRow {
   errors: string[];
 }
 
-function athleteKey(hoTen: string, namSinh: number): string {
-  return `${normalize(hoTen)}::${namSinh}`;
+function athleteKey(team: string, name: string, year: number): string {
+  return [team, name, String(year)].map(x => x.normalize().toLowerCase().trim().replace(/\s+/g, ' ')).join('::');
+}
+
+function eventKey(value: string): string {
+  return normalize(value).replace(/[−–—]/g, '-').replace(/[^a-z0-9+.,-]/g, '');
 }
 
 export function parseWorkbook(
   buffer: ArrayBuffer,
   events: CompetitionEvent[],
-  existingAthletes: { hoTen: string; namSinh: number }[],
+  existingAthletes: { hoTen: string; namSinh: number; donVi: string }[],
+  updateExisting: boolean,
 ): { rows: ImportRow[]; unknownColumns: string[]; fileError: string | null } {
   const wb = XLSX.read(buffer, { type: 'array' });
   const sheetName = findAthleteSheetName(wb);
@@ -71,13 +76,13 @@ export function parseWorkbook(
   }
 
   const headerRow = raw[0].map((h) => String(h));
-  const normalizedHeaders = headerRow.map(normalize);
+  const normalizedHeaders = headerRow.map(normalizeSheetName);
   const colIndex: Partial<Record<keyof typeof HEADER_ALIASES, number>> = {};
   const fields = Object.keys(HEADER_ALIASES) as (keyof typeof HEADER_ALIASES)[];
 
   for (const field of fields) {
     for (const alias of HEADER_ALIASES[field]) {
-      const index = normalizedHeaders.indexOf(normalize(alias));
+      const index = normalizedHeaders.indexOf(normalizeSheetName(alias));
       if (index >= 0) {
         colIndex[field] = index;
         break;
@@ -85,7 +90,7 @@ export function parseWorkbook(
     }
   }
 
-  const knownHeaders = new Set(fields.flatMap((field) => HEADER_ALIASES[field].map(normalize)));
+  const knownHeaders = new Set(fields.flatMap((field) => HEADER_ALIASES[field].map(normalizeSheetName)));
   const unknownColumns = headerRow.filter(
     (header, index) => header.trim() && !knownHeaders.has(normalizedHeaders[index]),
   );
@@ -118,11 +123,12 @@ export function parseWorkbook(
     return idx === undefined ? '' : String(row[idx] ?? '').trim();
   };
 
-  // Trùng với VĐV đã có sẵn trong hệ thống (import lại file cũ, hoặc file
-  // mới đè lên dữ liệu đã nhập tay từ trước).
-  const existingKeys = new Set(existingAthletes.map((a) => athleteKey(a.hoTen, a.namSinh)));
-  // Trùng NGAY TRONG CHÍNH FILE đang import (2 dòng cùng tên + năm sinh).
-  const seenInThisFile = new Map<string, number>();
+  const existingKeys = new Set(existingAthletes.map(a => athleteKey(a.donVi, a.hoTen, a.namSinh)));
+  const counts = new Map<string, number>();
+  for (const row of raw.slice(1)) {
+    const key = athleteKey(get(row, 'donVi'), get(row, 'hoTen'), Number(get(row, 'namSinh')));
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
 
   const rows: ImportRow[] = raw.slice(1).map((row, i) => {
     const rowNumber = i + 2;
@@ -132,21 +138,16 @@ export function parseWorkbook(
     if (!hoTen) errors.push('Thiếu họ tên');
 
     const namSinhRaw = get(row, 'namSinh');
-    const namSinh = namSinhRaw ? Number(namSinhRaw) : NaN;
+    const namSinh = /^[0-9]{4}$/.test(namSinhRaw) ? Number(namSinhRaw) : NaN;
     if (!namSinhRaw) errors.push('Thiếu năm sinh');
     else if (!Number.isInteger(namSinh) || namSinh < 1970 || namSinh > CURRENT_YEAR) {
       errors.push(`Năm sinh không hợp lệ ("${namSinhRaw}")`);
     }
 
     if (hoTen && Number.isInteger(namSinh)) {
-      const key = athleteKey(hoTen, namSinh);
-      if (existingKeys.has(key)) {
-        errors.push(`VĐV "${hoTen}" (${namSinh}) đã có sẵn trong hệ thống — bỏ dòng này để tránh tạo trùng`);
-      } else if (seenInThisFile.has(key)) {
-        errors.push(`Trùng với dòng ${seenInThisFile.get(key)} trong cùng file này`);
-      } else {
-        seenInThisFile.set(key, rowNumber);
-      }
+      const key = athleteKey(get(row, 'donVi'), hoTen, namSinh);
+      if ((counts.get(key) ?? 0) > 1) errors.push('Trùng đơn vị, họ tên và năm sinh trong file. Bỏ qua các dòng trùng.');
+      else if (!updateExisting && existingKeys.has(key)) errors.push('VĐV đã tồn tại trong đơn vị, bỏ qua.');
     }
 
     const gioiTinhRaw = normalize(get(row, 'gioiTinh'));
@@ -157,7 +158,7 @@ export function parseWorkbook(
     else errors.push(`Giới tính không hợp lệ ("${get(row, 'gioiTinh')}") — chỉ nhận Nam/Nữ`);
 
     const nhomTuoiRaw = get(row, 'nhomTuoi');
-    const nhomTuoiNum = nhomTuoiRaw ? parseInt(nhomTuoiRaw.replace(/[^0-9]/g, ''), 10) : NaN;
+    const nhomTuoiNum = Number(/^(?:nhom tuoi )?([1-4])$/.exec(normalize(nhomTuoiRaw).replace(/\s+/g, ' '))?.[1]);
     if (!nhomTuoiRaw) errors.push('Thiếu nhóm tuổi');
     else if (!NHOM_TUOI_OPTIONS.includes(nhomTuoiNum)) {
       errors.push(`Nhóm tuổi không hợp lệ ("${nhomTuoiRaw}") — chỉ nhận ${NHOM_TUOI_OPTIONS.join('/')}`);
@@ -179,20 +180,15 @@ export function parseWorkbook(
       : [];
     const eventIds: string[] = [];
     for (const part of noiDungParts) {
-      const candidates = events.filter((ev) => normalize(ev.ten) === normalize(part));
-      if (candidates.length === 0) {
-        errors.push(`Không tìm thấy nội dung "${part}" trong danh sách đã tạo ở Thiết lập giải`);
+      const candidates = events.filter(ev => eventKey(ev.ten) === eventKey(part)
+        && (ev.gioiTinh === 'hon_hop' || ev.gioiTinh === gioiTinh));
+      let matches = candidates.filter(ev => ev.nhomTuoi === nhomTuoiNum);
+      if (!matches.length) matches = candidates.filter(ev => ev.nhomTuoi === 'hon_hop');
+      if (matches.length !== 1) {
+        errors.push('Không xác định duy nhất nội dung “' + part + '” theo nhóm tuổi và giới tính.');
         continue;
       }
-      // Nhiều nội dung trùng tên (khác nhóm tuổi) — ưu tiên đúng nhóm tuổi
-      // của chính VĐV này, sau đó mới tới nội dung hỗn hợp nhóm tuổi.
-      let matched = candidates.find((ev) => ev.nhomTuoi === nhomTuoiNum);
-      if (!matched) matched = candidates.find((ev) => ev.nhomTuoi === 'hon_hop');
-      if (!matched && candidates.length > 1) {
-        errors.push(`"${part}" có ${candidates.length} bản trùng tên khác nhóm tuổi, không bản nào khớp Nhóm tuổi ${nhomTuoiNum} của VĐV này — sửa lại nhóm tuổi hoặc tên nội dung cho khớp`);
-        continue;
-      }
-      eventIds.push((matched ?? candidates[0]).id);
+      if (!eventIds.includes(matches[0].id)) eventIds.push(matches[0].id);
     }
 
     return {
@@ -221,7 +217,7 @@ export function buildTemplateFile(): Blob {
     2,
     'Bình Dương',
     'Đối kháng nam - 54kg',
-    'https://example.com/uploads/nguyen-van-a.jpg',
+    '',
   ];
   const ws = XLSX.utils.aoa_to_sheet([headers, example]);
   const wb = XLSX.utils.book_new();

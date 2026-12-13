@@ -1,8 +1,7 @@
 /** @format */
 
-import { useMemo } from "react";
 import type { Athlete, CompetitionEvent, Match } from "../../../types";
-import { computeDoiKhangMedals } from "../../../lib/domain/medals";
+import type { DoiKhangMedals } from "../../../lib/domain/medals";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import BracketView from "../../../components/BracketView/BracketView";
 import MedalBox from "../MedalBox";
@@ -11,6 +10,7 @@ import styles from "../KetQua.module.scss";
 export default function DoiKhangResultView({
   event,
   matches,
+  medals,
   athletes,
   teams,
   soByMatchId,
@@ -19,16 +19,22 @@ export default function DoiKhangResultView({
 }: {
   event: CompetitionEvent;
   matches: Match[];
+  medals: DoiKhangMedals | undefined;
   athletes: Athlete[];
   teams: { id: string; ten: string }[];
   soByMatchId: Map<string, number>;
   athleteTeamName: (id: string | null) => string;
   athleteName: (id: string | null) => string;
 }) {
-  const medals = useMemo(() => computeDoiKhangMedals(matches), [matches]);
-  const completed = matches.filter((m) => m.trangThai === "da_hoan_thanh").length;
+  const completed = matches.filter(
+    (m) => m.trangThai === "da_hoan_thanh",
+  ).length;
   const gioiTinhLabel =
-    event.gioiTinh === "nam" ? "Nam" : event.gioiTinh === "nu" ? "Nữ" : "Hỗn hợp";
+    event.gioiTinh === "nam"
+      ? "Nam"
+      : event.gioiTinh === "nu"
+        ? "Nữ"
+        : "Hỗn hợp";
 
   return (
     <>
@@ -43,7 +49,9 @@ export default function DoiKhangResultView({
           </div>
         </div>
         <div className={styles.progressSummary}>
-          <strong>{completed}/{matches.length}</strong>
+          <strong>
+            {completed}/{matches.length}
+          </strong>
           <span>trận đã hoàn tất</span>
           <div className={styles.progressTrack}>
             <span

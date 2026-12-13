@@ -4,7 +4,7 @@ import { watchHubData } from './watchHubData';
 // Có thể giữ dữ liệu đã xác nhận để hiển thị trong khi đọc lại.
 // isCurrent cho biết khi nào có thể dùng dữ liệu để tự xếp lượt tiếp theo.
 export function useHubData<T>(
-  event: string,
+  event: string | string[],
   read: () => Promise<T>,
   initial: T,
   accepts?: (payload: unknown) => boolean,
@@ -14,7 +14,7 @@ export function useHubData<T>(
   const [isCurrent, setCurrent] = useState(false);
   const subscription = useRef<ReturnType<typeof watchHubData> | null>(null);
   useEffect(() => {
-    const stop = watchHubData([event], read, data => {
+    const stop = watchHubData(typeof event === 'string' ? [event] : event, read, data => {
       setValue(data);
       setCurrent(true);
       setStatus('ready');

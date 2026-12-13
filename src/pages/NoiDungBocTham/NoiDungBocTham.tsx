@@ -122,9 +122,7 @@ function PeopleTable({
                         {squadIndex + 1}
                       </td>
                     )}
-                    <td className={styles.nameCell}>
-                      {member?.hoTen ?? "—"}
-                    </td>
+                    <td className={styles.nameCell}>{member?.hoTen ?? "—"}</td>
                     {memberIndex === 0 && (
                       <td
                         className={`${styles.teamCell} ${styles.mergedTeamCell}`}
@@ -202,10 +200,7 @@ function BocThamButton({
         <Shuffle size={16} /> {hasResult ? "Bốc thăm lại" : "Bốc thăm"}
       </button>
       {hasResult && (
-        <button
-          className={styles.btnReset}
-          onClick={onReset}
-          disabled={busy}>
+        <button className={styles.btnReset} onClick={onReset} disabled={busy}>
           <RotateCcw size={16} />
           {resetting ? "Đang reset..." : "Reset bốc thăm"}
         </button>
@@ -324,10 +319,9 @@ export default function NoiDungBocTham() {
         .sort((a, b) => compareNhomTuoi(a.nhomTuoi, b.nhomTuoi)),
     [events, tab],
   );
-  const selected = eventsInTab.find((ev) => ev.id === selectedId) ?? eventsInTab[0];
-  const nhomTuoiLabel = selected
-    ? formatEventNhomTuoi(selected.nhomTuoi)
-    : "";
+  const selected =
+    eventsInTab.find((ev) => ev.id === selectedId) ?? eventsInTab[0];
+  const nhomTuoiLabel = selected ? formatEventNhomTuoi(selected.nhomTuoi) : "";
   const athletesOfSelected = selected
     ? getAthletesForEvent(athletes, selected.id, selected.ten)
     : [];
@@ -359,9 +353,11 @@ export default function NoiDungBocTham() {
     try {
       await apiPut(`/matches/by-event/${selected.id}`, matches);
       setBracketsByEvent((prev) => ({ ...prev, [selected.id]: matches }));
-    } catch {
+    } catch (error) {
       window.alert(
-        "Chưa xác nhận được kết quả bốc thăm. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
+        error instanceof Error
+          ? error.message
+          : "Chưa xác nhận được kết quả bốc thăm. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
       );
     } finally {
       setSavingDraw(false);
@@ -374,13 +370,15 @@ export default function NoiDungBocTham() {
     setSavingDraw(true);
     try {
       await apiPut(
-        `/performance-orders/by-event/${selected.id}`,
+        `/performance-orders/by-event/${selected.id}?confirmReset=${!!order}`,
         shuffled.map((a, i) => ({ athleteId: a.id, teamId: null, thuTu: i })),
       );
       setOrderByEvent((prev) => ({ ...prev, [selected.id]: shuffled }));
-    } catch {
+    } catch (error) {
       window.alert(
-        "Chưa xác nhận được thứ tự thi diễn. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
+        error instanceof Error
+          ? error.message
+          : "Chưa xác nhận được thứ tự thi diễn. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
       );
     } finally {
       setSavingDraw(false);
@@ -393,7 +391,7 @@ export default function NoiDungBocTham() {
     setSavingDraw(true);
     try {
       await apiPut(
-        `/performance-orders/by-event/${selected.id}`,
+        `/performance-orders/by-event/${selected.id}?confirmReset=${!!squadOrder}`,
         shuffled.map((s, i) => ({
           athleteId: null,
           teamId: s.teamId,
@@ -401,9 +399,11 @@ export default function NoiDungBocTham() {
         })),
       );
       setSquadOrderByEvent((prev) => ({ ...prev, [selected.id]: shuffled }));
-    } catch {
+    } catch (error) {
       window.alert(
-        "Chưa xác nhận được thứ tự thi diễn. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
+        error instanceof Error
+          ? error.message
+          : "Chưa xác nhận được thứ tự thi diễn. Tải lại trang để kiểm tra trước khi bốc thăm lại.",
       );
     } finally {
       setSavingDraw(false);
@@ -416,7 +416,7 @@ export default function NoiDungBocTham() {
     const loaiDuLieu =
       selected.loai === "doi_khang"
         ? "toàn bộ sơ đồ và các trận đối kháng"
-        : "toàn bộ thứ tự thi diễn";
+        : "thứ tự thi, điểm, khóa điểm, danh sách đã chốt và kết quả quyền";
 
     const confirmed = window.confirm(
       `Reset bốc thăm nội dung “${selected.ten}”?\n\nThao tác này sẽ xóa ${loaiDuLieu} của nội dung này. Danh sách VĐV/đội đăng ký vẫn được giữ nguyên.`,
@@ -433,7 +433,10 @@ export default function NoiDungBocTham() {
           return next;
         });
       } else {
-        await apiPut(`/performance-orders/by-event/${selected.id}`, []);
+        await apiPut(
+          `/performance-orders/by-event/${selected.id}?confirmReset=true`,
+          [],
+        );
 
         if (selected.hinhThucThi === "doi") {
           setSquadOrderByEvent((prev) => {
@@ -492,7 +495,8 @@ export default function NoiDungBocTham() {
           <span className={styles.pageEyebrow}>Quản lý nội dung thi đấu</span>
           <h1 className={styles.pageTitle}>Nội dung & bốc thăm</h1>
           <p className={styles.pageSubtitle}>
-            Kiểm tra danh sách đăng ký, bốc thăm đối kháng và xếp thứ tự thi quyền theo từng nội dung.
+            Kiểm tra danh sách đăng ký, bốc thăm đối kháng và xếp thứ tự thi
+            quyền theo từng nội dung.
           </p>
         </div>
       </header>
@@ -514,7 +518,9 @@ export default function NoiDungBocTham() {
       <div className={styles.exportBar}>
         <button
           className={styles.exportBtn}
-          onClick={() => window.open("/dashboard/in-lich-thi-dau-quyen", "_blank")}>
+          onClick={() =>
+            window.open("/dashboard/in-lich-thi-dau-quyen", "_blank")
+          }>
           <FileDown size={14} /> Xuất lịch thi đấu quyền (PDF)
         </button>
         <button
@@ -526,7 +532,9 @@ export default function NoiDungBocTham() {
         </button>
         <button
           className={styles.exportBtn}
-          onClick={() => window.open("/dashboard/in-so-do-doi-khang", "_blank")}>
+          onClick={() =>
+            window.open("/dashboard/in-so-do-doi-khang", "_blank")
+          }>
           <FileDown size={14} /> Xuất sơ đồ đối kháng (PDF)
         </button>
       </div>
@@ -534,39 +542,39 @@ export default function NoiDungBocTham() {
       <div className={styles.body}>
         <aside className={styles.sidebar}>
           <div className={styles.eventList}>
-              {eventsInTab.map((ev) => {
-                const drawn = isEventDrawn(
-                  ev,
-                  bracketsByEvent,
-                  orderByEvent,
-                  squadOrderByEvent,
-                );
-                return (
-                  <button
-                    key={ev.id}
-                    className={
-                      ev.id === selected?.id
-                        ? styles.eventItemActive
-                        : drawn
-                          ? styles.eventItemDrawn
-                          : styles.eventItem
-                    }
-                    onClick={() => setSelectedId(ev.id)}>
-                    <span className={styles.eventName}>
-                      {ev.ten}
-                      {drawn && (
-                        <CheckCircle2 size={13} className={styles.drawnIcon} />
-                      )}
-                    </span>
-                    <span className={styles.eventMeta}>
-                      {formatEventNhomTuoi(ev.nhomTuoi)}
-                    </span>
-                  </button>
-                );
-              })}
-              {eventsInTab.length === 0 && (
-                <p className={styles.emptyList}>Chưa có nội dung nào</p>
-              )}
+            {eventsInTab.map((ev) => {
+              const drawn = isEventDrawn(
+                ev,
+                bracketsByEvent,
+                orderByEvent,
+                squadOrderByEvent,
+              );
+              return (
+                <button
+                  key={ev.id}
+                  className={
+                    ev.id === selected?.id
+                      ? styles.eventItemActive
+                      : drawn
+                        ? styles.eventItemDrawn
+                        : styles.eventItem
+                  }
+                  onClick={() => setSelectedId(ev.id)}>
+                  <span className={styles.eventName}>
+                    {ev.ten}
+                    {drawn && (
+                      <CheckCircle2 size={13} className={styles.drawnIcon} />
+                    )}
+                  </span>
+                  <span className={styles.eventMeta}>
+                    {formatEventNhomTuoi(ev.nhomTuoi)}
+                  </span>
+                </button>
+              );
+            })}
+            {eventsInTab.length === 0 && (
+              <p className={styles.emptyList}>Chưa có nội dung nào</p>
+            )}
           </div>
         </aside>
 

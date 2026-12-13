@@ -5,7 +5,7 @@ import type { CompetitionEvent } from "../../../types";
 import type { LockedQuyenScore } from "../../../lib/api/quyenJudgeScoreApi";
 import type { QuyenLuotHoanThanhWire } from "../../../lib/api/quyenLuotApi";
 import type { LyDoKetThucQuyen } from "../../../types/liveQuyen";
-import { computeQuyenRanking } from "../../../lib/domain/medals";
+import type { RankingResult } from "../../../lib/domain/medals";
 import { tinhDiemQuyenTongHop } from "../../../lib/domain/quyenScoring";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import MedalBox from "../MedalBox";
@@ -22,7 +22,7 @@ export default function QuyenResultView({
   athleteTeamName,
   teamName,
   thanhVienCuaDoi,
-  choPhepDongHang,
+  result,
 }: {
   event: CompetitionEvent;
   orders: PerformanceOrderWire[];
@@ -32,7 +32,7 @@ export default function QuyenResultView({
   athleteTeamName: (id: string | null) => string;
   teamName: (id: string) => string;
   thanhVienCuaDoi: (teamId: string, eventId: string) => string[];
-  choPhepDongHang: boolean;
+  result: RankingResult | undefined;
 }) {
   const items = useMemo(
     () =>
@@ -42,18 +42,11 @@ export default function QuyenResultView({
     [orders],
   );
 
-  const hoanThanhRecords = useMemo(
-    () =>
-      quyenLuotHoanThanh
-        .filter((h) => h.eventId === event.id)
-        ,
-    [quyenLuotHoanThanh, event.id],
-  );
-
-  const { hoanThanh, choPhanHang, ranking } = useMemo(
-    () => computeQuyenRanking(items, scores, hoanThanhRecords, choPhepDongHang),
-    [items, scores, hoanThanhRecords, choPhepDongHang],
-  );
+  const { hoanThanh, choPhanHang, ranking } = result ?? {
+    hoanThanh: false,
+    choPhanHang: false,
+    ranking: [],
+  };
 
   const membersFor = (teamId: string | null) =>
     teamId ? thanhVienCuaDoi(teamId, event.id) : [];
@@ -124,7 +117,11 @@ export default function QuyenResultView({
         </div>
       </div>
 
-      {choPhanHang && <p role="status">Hòa cả tổng điểm và điểm phụ. Nội dung đang chờ BTC phân hạng.</p>}
+      {choPhanHang && (
+        <p role="status">
+          Hòa cả tổng điểm và điểm phụ. Nội dung đang chờ BTC phân hạng.
+        </p>
+      )}
       {hoanThanh && medalItems.length > 0 && <MedalBox items={medalItems} />}
 
       <div className={styles.sectionHeader}>
@@ -205,7 +202,8 @@ export default function QuyenResultView({
                       {r.huyChuong ? `Hạng ${r.hang}` : "Đã xếp hạng"}
                     </small>
                   </span>
-                ) : diemRieng !== null && (!hoanThanhRow || hoanThanhRow.lyDo === "hoan_thanh") ? (
+                ) : diemRieng !== null &&
+                  (!hoanThanhRow || hoanThanhRow.lyDo === "hoan_thanh") ? (
                   <span className={styles.quyenDone}>
                     <strong>✓ {diemRieng.toFixed(2)}</strong>
                     <small>Đã đủ 5 điểm</small>

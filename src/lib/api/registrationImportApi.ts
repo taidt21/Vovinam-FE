@@ -7,6 +7,7 @@ export interface RegistrationImportResult {
   canBo: number;
   anhCanBo: number;
   vdv: number;
+  vdvCapNhat: number;
   anhVdv: number;
   dangKyNoiDung: number;
   boQua: number;
@@ -14,8 +15,8 @@ export interface RegistrationImportResult {
   canhBao: string[];
 }
 
-export function importRegistrationExcel(file: File): Promise<RegistrationImportResult> {
+export function importRegistrationExcel(file: File, updateExisting: boolean): Promise<RegistrationImportResult> {
   const form = new FormData();
   form.append("file", file);
-  return apiUpload<RegistrationImportResult>("/import/registration", form);
+  return apiUpload<RegistrationImportResult>("/import/registration?updateExisting=" + updateExisting, form);
 }

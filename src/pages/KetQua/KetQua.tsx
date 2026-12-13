@@ -3,25 +3,12 @@
 import { useHubData } from "../../lib/realtime/useHubData";
 import { useMemo, useState } from "react";
 import { FileDown, FileText } from "lucide-react";
-import type {
-  AthleteRecord,
-  Match,
-  Tournament,
-} from "../../types";
+import type { AthleteRecord, Match, Tournament } from "../../types";
 import { fetchEvents } from "../../lib/api/eventsApi";
 import { apiGet } from "../../lib/api/api";
-import { fetchMatches } from "../../lib/api/matchesApi";
-import {
-  fetchLockedQuyenScores,
-} from "../../lib/api/quyenJudgeScoreApi";
-import {
-  fetchQuyenLuotHoanThanh,
-} from "../../lib/api/quyenLuotApi";
 import { numberDoiKhangMatches } from "../../lib/domain/bracket";
 import { compareNhomTuoi, formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
-import { computeMedalTally } from "../../lib/domain/medals";
-
-import type { PerformanceOrderWire } from "./types";
+import { fetchStandings, type Standings } from "../../lib/domain/medals";
 import { toAthleteArray } from "./helpers";
 import TongSapTab from "./tabs/TongSapTab";
 import DoiKhangResultView from "./tabs/DoiKhangResultView";
@@ -44,10 +31,27 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 const readAthletes = () => apiGet<AthleteRecord[]>("/dashboard/athletes");
-const readTeams = () => apiGet<{ id: string; ten: string }[]>("/dashboard/teams");
-const readOrders = () => apiGet<PerformanceOrderWire[]>("/performance-orders");
+const readTeams = () =>
+  apiGet<{ id: string; ten: string }[]>("/dashboard/teams");
+const standingsEvents = [
+  "MatchesChanged",
+  "PerformanceOrdersChanged",
+  "QuyenScoresChanged",
+  "QuyenTurnsChanged",
+  "AthletesChanged",
+  "EventsChanged",
+  "TournamentChanged",
+];
+const emptyStandings: Standings = {
+  matches: [],
+  orders: [],
+  scores: [],
+  turns: [],
+  doiKhang: {},
+  quyen: {},
+  medalTally: [],
+};
 const readTournament = () => apiGet<Tournament>("/tournament");
-
 
 // Sửa một phiếu chưa khóa chưa làm thay đổi danh sách điểm đã khóa.
 function lockedResultsChanged(payload: unknown) {
@@ -59,23 +63,40 @@ export default function KetQua() {
   const eventsData = useHubData("EventsChanged", fetchEvents, []);
   const athletesData = useHubData("AthletesChanged", readAthletes, []);
   const teamsData = useHubData("TeamsChanged", readTeams, []);
-  const matchesData = useHubData("MatchesChanged", fetchMatches, []);
-  const ordersData = useHubData("PerformanceOrdersChanged", readOrders, []);
-  const scoresData = useHubData("QuyenScoresChanged", fetchLockedQuyenScores, [], lockedResultsChanged);
-  const turnsData = useHubData("QuyenTurnsChanged", fetchQuyenLuotHoanThanh, []);
-  const tournamentData = useHubData<Tournament | null>("TournamentChanged", readTournament, null);
+  const results = useHubData(
+    standingsEvents,
+    fetchStandings,
+    emptyStandings,
+    lockedResultsChanged,
+  );
+  const tournamentData = useHubData<Tournament | null>(
+    "TournamentChanged",
+    readTournament,
+    null,
+  );
   const events = eventsData.value;
   const athletes = athletesData.value;
   const teams = teamsData.value;
-  const matches = matchesData.value;
-  const orders = ordersData.value;
   const tournament = tournamentData.value;
-  const quyenScores = scoresData.value;
-  const quyenLuotHoanThanh = turnsData.value;
-  const sources = [eventsData, athletesData, teamsData, matchesData, ordersData, scoresData, turnsData, tournamentData];
-  const loading = sources.some(source => source.status !== "ready");
-  const failed = sources.some(source => source.status === "error");
-  const canExport = sources.every(source => source.isCurrent);
+  const {
+    matches,
+    orders,
+    scores: quyenScores,
+    turns: quyenLuotHoanThanh,
+    medalTally,
+    doiKhang,
+    quyen,
+  } = results.value;
+  const sources = [
+    eventsData,
+    athletesData,
+    teamsData,
+    results,
+    tournamentData,
+  ];
+  const loading = sources.some((source) => source.status !== "ready");
+  const failed = sources.some((source) => source.status === "error");
+  const canExport = sources.every((source) => source.isCurrent);
   const [tab, setTab] = useState<"tong_sap" | "doi_khang" | "quyen">(
     "tong_sap",
   );
@@ -94,6 +115,9 @@ export default function KetQua() {
   };
 
   const thanhVienCuaDoi = (teamId: string, eventId: string): string[] =>
+    orders
+      .find((o) => o.eventId === eventId && o.teamId === teamId)
+      ?.roster?.map((m) => m.hoTen) ??
     athletes
       .filter((a) => a.teamId === teamId && a.eventIds.includes(eventId))
       .map((a) => a.hoTen);
@@ -145,41 +169,6 @@ export default function KetQua() {
     () => new Map(numbered.map((x) => [x.match.id, x.so])),
     [numbered],
   );
-  const medalTally = useMemo(
-    () =>
-      computeMedalTally(
-        doiKhangEvents.map((e) => matches.filter((m) => m.eventId === e.id)),
-        quyenEvents.map((e) => ({
-          items: orders
-            .filter((o) => o.eventId === e.id)
-            .sort((a, b) => a.thuTu - b.thuTu)
-            .map((o) => ({ athleteId: o.athleteId, teamId: o.teamId })),
-          scores: quyenScores.filter((s) => s.eventId === e.id),
-          hoanThanhRecords: quyenLuotHoanThanh
-            .filter((h) => h.eventId === e.id),
-        })),
-        athletes,
-        tournament
-          ? {
-              vang: tournament.heSoVang,
-              bac: tournament.heSoBac,
-              dong: tournament.heSoDong,
-            }
-          : undefined,
-        tournament?.choPhepDongHangBaQuyen ?? true,
-      ),
-    [
-      doiKhangEvents,
-      quyenEvents,
-      matches,
-      orders,
-      quyenScores,
-      quyenLuotHoanThanh,
-      athletes,
-      tournament,
-    ],
-  );
-
   const completedDoiKhang = matches.filter(
     (m) => m.trangThai === "da_hoan_thanh",
   ).length;
@@ -188,16 +177,7 @@ export default function KetQua() {
   const tenGiai = tournament?.ten ? `Giải ${tournament.ten}` : "Giải Vovinam";
 
   const buildReportData = () =>
-    buildReport({
-      events,
-      matches,
-      orders,
-      scores: quyenScores,
-      quyenLuotHoanThanh,
-      athletes,
-      teams,
-      tournament,
-    });
+    buildReport({ events, athletes, teams, doiKhang, quyen, orders });
 
   const handleExportWord = async () => {
     setExporting("word");
@@ -238,7 +218,11 @@ export default function KetQua() {
           <span className={styles.loadingDot} />
           <div>
             <strong>Đang cập nhật kết quả</strong>
-            <p>{failed ? "Chưa tải được dữ liệu. Đang thử kết nối lại…" : "Hệ thống đang tải dữ liệu thi đấu mới nhất."}</p>
+            <p>
+              {failed
+                ? "Chưa tải được dữ liệu. Đang thử kết nối lại…"
+                : "Hệ thống đang tải dữ liệu thi đấu mới nhất."}
+            </p>
           </div>
         </div>
       </div>
@@ -406,6 +390,7 @@ export default function KetQua() {
             ) : tab === "doi_khang" ? (
               <DoiKhangResultView
                 event={selected}
+                medals={doiKhang[selected.id]}
                 matches={matches.filter((m) => m.eventId === selected.id)}
                 athletes={toAthleteArray(athletes)}
                 teams={teams}
@@ -423,7 +408,7 @@ export default function KetQua() {
                 athleteTeamName={athleteTeamName}
                 teamName={teamName}
                 thanhVienCuaDoi={thanhVienCuaDoi}
-                choPhepDongHang={tournament?.choPhepDongHangBaQuyen ?? true}
+                result={quyen[selected.id]}
               />
             )}
           </section>
