@@ -1,0 +1,212 @@
+@use '../../../styles/variables' as *;
+
+/* ===== Quyền ===== */
+.scoreWrap {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+}
+
+.matchMeta {
+    font-size: 12px;
+    color: $color-text-muted;
+    text-align: left;
+}
+
+.performerCard {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding: $space-3;
+    background: $color-surface;
+    border: 1px solid $color-border;
+    border-radius: 12px;
+}
+
+// Cột chữ bên phải avatar — TRƯỚC ĐÂY performerName/performerSub tự
+// text-align:center trong 1 cột rộng-theo-nội-dung, khiến 2 dòng ngắn
+// hơn dòng dài nhất bị "trôi" lệch tâm thay vì thẳng hàng gọn gàng với
+// nhau — nhìn không cân đối. Left-align nhất quán cả cột thì mọi dòng
+// thẳng hàng bên trái, đúng kiểu bố cục avatar+thông tin chuẩn.
+.performerInfo {
+    text-align: left;
+    min-width: 0;
+}
+
+.performerName {
+    font-size: 20px;
+    font-weight: 800;
+    text-align: left;
+}
+
+.performerSub {
+    font-size: 12px;
+    color: $color-text-muted;
+    text-align: left;
+}
+
+.thanhVien {
+    font-size: 12px;
+    color: $color-text;
+    margin-top: 4px;
+}
+
+.btnPrimaryBig {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: $space-2;
+    padding: $space-4;
+    border: none;
+    border-radius: 12px;
+    background: $color-do;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.savedNote {
+    text-align: center;
+    font-size: 12px;
+    color: $color-text-muted;
+}
+
+.scoreDisplay {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: $space-4;
+    background: $color-surface;
+    border: 2px solid $color-border;
+    border-radius: 16px;
+}
+
+.scoreDisplayLabel {
+    font-size: 12px;
+    color: $color-text-muted;
+    font-weight: 600;
+}
+
+.scoreDisplayNum {
+    font-size: 40px;
+    font-weight: 800;
+    font-family: $font-mono;
+    color: $color-do;
+}
+
+.keypadGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+}
+
+.keypadBtn {
+    padding: $space-4 0;
+    border: 1px solid $color-border;
+    border-radius: 12px;
+    background: $color-surface;
+    font-size: 22px;
+    font-weight: 700;
+    font-family: $font-mono;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: $color-bg;
+    }
+
+    &:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+}
+
+// Trước đây hàng cuối bàn phím là [ô trống, 0, Xóa] — ô trống bên trái
+// tạo khoảng hở vô nghĩa, nhìn lệch hẳn so với 3 hàng số phía trên đều
+// đặn. Cho "0" chiếm 2 cột (thay ô trống) — vừa hết khoảng hở, vừa hợp
+// lý hơn vì "0" là số hay gõ nhất khi nhập điểm quyền (80, 90...).
+.keypadBtnZero {
+    grid-column: span 2;
+}
+
+// Thay hẳn khối "Điểm hiện tại" lúc đã bị khoá — không hiện số cũ nữa
+// (dễ hiểu lầm là còn sửa được), thay bằng thông báo rõ ràng lý do
+// không nhập được.
+.lockedNotice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: $space-4;
+    background: rgba($color-warning, 0.08);
+    border: 2px solid rgba($color-warning, 0.28);
+    border-radius: 16px;
+    color: $color-warning;
+    text-align: center;
+
+    strong {
+        font-size: 16px;
+    }
+
+    span {
+        font-size: 12px;
+        color: $color-text-muted;
+    }
+}
+
+// Trung tính (không cảnh báo, khác hẳn tông vàng của .lockedNotice) —
+// đây chỉ là 1 khoảng chờ bình thường, không phải sự cố gì cả.
+.waitingNotice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: $space-4;
+    background: $color-surface;
+    border: 2px solid $color-border;
+    border-radius: 16px;
+    color: $color-text;
+    text-align: center;
+
+    strong {
+        font-size: 16px;
+    }
+
+    span {
+        font-size: 12px;
+        color: $color-text-muted;
+    }
+}
+
+// Số VĐV/team của nội dung đang thi — dòng phụ nhỏ, mờ hơn hẳn tên nội
+// dung ngay phía trên để không cạnh tranh sự chú ý.
+.soLuongThamGia {
+    font-size: 11px;
+    color: $color-text-muted;
+}
+
+.keypadBtnXoa {
+    padding: $space-4 0;
+    border: 1px solid $color-border;
+    border-radius: 12px;
+    background: rgba($color-danger, 0.06);
+    color: $color-danger;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: rgba($color-danger, 0.12);
+    }
+
+    &:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+}

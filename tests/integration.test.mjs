@@ -1,0 +1,674 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { copyFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
+import * as XLSX from "xlsx";
+import { startTestApp } from "./backend.mjs";
+
+test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
+  const app = await startTestApp();
+  const hubs = [];
+  t.after(async () => {
+    try {
+      await Promise.all(hubs.map((c) => c.stop()));
+    } finally {
+      await app.close();
+    }
+  });
+  let token;
+  const api = async (method, path, data, expected, auth = token) => {
+    const headers = auth ? { Authorization: "Bearer " + auth } : {};
+    const form = data instanceof FormData;
+    if (!form && data !== undefined) headers["Content-Type"] = "application/json";
+    const r = await fetch(app.origin + "/api/" + path, {
+      method,
+      headers,
+      body: form ? data : JSON.stringify(data),
+      signal: AbortSignal.timeout(20000),
+    });
+    const text = await r.text();
+    if (expected === undefined ? !r.ok : r.status !== expected)
+      assert.fail([method, path, r.status, text.slice(0, 400)].join(" "));
+    return text && r.headers.get("content-type")?.includes("json")
+      ? JSON.parse(text)
+      : text;
+  };
+  const get = (path) => api("GET", path);
+  const login = (username, password) =>
+    api("POST", "admin-auth/login", { username, password }, 200, null);
+  const { username, password } = app;
+  token = (await login(username, password)).token;
+  assert.ok(token);
+  const tournament = {
+    ten: "Giải thử",
+    soSan: 2,
+    cuaSoDongThuanGiay: 5,
+    tieuDeThe: "Vovinam",
+  };
+  await api("PUT", "tournament", tournament, 401, null);
+  await api("PUT", "tournament", tournament);
+  assert.equal((await get("tournament")).soSan, 2);
+  const clerk = {
+    username: "thuky",
+    password: randomUUID(),
+    tenHienThi: "Thư ký thử",
+    courtId: "c1",
+  };
+  await api("POST", "ban-thu-ky-accounts", clerk);
+  const secretary = await login(clerk.username, clerk.password);
+  assert.equal(secretary.role, "BanThuKy");
+  await api("PUT", "tournament", tournament, 403, secretary.token);
+  await api("GET", "ban-thu-ky-accounts", undefined, 403, secretary.token);
+  t.diagnostic("Đăng nhập, phân quyền và cấu hình hai sân");
+
+  const makeEvent = (ten, loai, extra = {}) =>
+    api("POST", "events", {
+      ten,
+      loai,
+      gioiTinh: "nam",
+      nhomTuoi: 1,
+      hinhThucThi: "ca_nhan",
+      ...extra,
+    });
+  const dk = await makeEvent("Đối kháng Nam 45kg", "doi_khang", { hangCan: 45 });
+  const q = await makeEvent("Long hổ quyền", "quyen");
+  const teamEvent = await makeEvent("Đồng đội", "quyen", {
+    hinhThucThi: "doi",
+    nhomTuoi: 0,
+  });
+  const wb = XLSX.utils.book_new();
+  function sheet(name, rows) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+  }
+  sheet("Đơn vị", [["Tên đơn vị"], ["Khối A"], ["Khối B"]]);
+  sheet("Trưởng đoàn - HLV", [
+    ["Đơn vị", "Họ tên", "Vai trò"],
+    ["Khối A", "Nguyễn Hồng", "HLV"],
+    ["Khối B", "Trần Mai", "Trưởng đoàn"],
+  ]);
+  sheet("VĐV", [
+    ["Đơn vị", "Họ tên", "Năm sinh", "Giới tính", "Nhóm tuổi", "Nội dung"],
+    ...["An", "Bình", "Chi", "Dũng"].map((n, i) => [
+      i % 2 ? "Khối B" : "Khối A",
+      "Nguyễn " + n,
+      2006,
+      "Nam",
+      1,
+      [dk.ten, q.ten, teamEvent.ten].join(";"),
+    ]),
+  ]);
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })]),
+    "registration.xlsx",
+  );
+  const imported = await api("POST", "import/registration", form);
+  assert.deepEqual(
+    [imported.donViMoi, imported.canBo, imported.vdv, imported.dangKyNoiDung],
+    [2, 2, 4, 12],
+    JSON.stringify(imported),
+  );
+  assert.equal((await api("POST", "import/registration", form)).vdv, 0);
+  const athletes = (await get("dashboard/athletes")).sort((a, b) =>
+    a.hoTen.localeCompare(b.hoTen, "vi"),
+  );
+  const [a, b, c, d] = athletes.map((x) => x.id);
+  const teams = await get("dashboard/teams");
+  assert.deepEqual(
+    teams.map((team) => team.soVdv),
+    [2, 2],
+  );
+  await api("DELETE", "dashboard/teams/" + teams[0].id, undefined, 409);
+  const judges = [];
+  for (let i = 1; i <= 5; i++) {
+    const judge = await api("POST", "trong-tai", {
+      hoTen: "Giám định " + i,
+      thuTuGiamDinh: i,
+      courtId: "c1",
+    });
+    judges.push(judge.id);
+  }
+  const judgePath = "trong-tai/" + judges[0];
+  await api("POST", judgePath + "/chon", undefined, 204, null);
+  await api("POST", judgePath + "/chon", undefined, 409, null);
+  await api("POST", judgePath + "/bo-chon", undefined, 204, null);
+  t.diagnostic("Nhập Excel 3 sheet, bỏ qua dòng trùng và giữ đúng vị trí giám định");
+
+  const final = randomUUID(),
+    first = randomUUID(),
+    second = randomUUID();
+  const semi = (id, red, blue, slot) => ({
+    id,
+    athleteRedId: red,
+    athleteBlueId: blue,
+    nextMatchId: final,
+    nextMatchSlot: slot,
+    vong: "Bán kết",
+  });
+  const draw = [
+    semi(first, a, b, "do"),
+    semi(second, c, d, "xanh"),
+    { id: final, vong: "Chung kết" },
+  ];
+  const byEvent = "matches/by-event/" + dk.id;
+  await api("PUT", byEvent, draw);
+  for (const invalid of [
+    [draw[0], draw[0]],
+    [draw[0]],
+    [draw[0], { ...draw[1], nextMatchSlot: "do" }, draw[2]],
+    [{ ...draw[0], nextMatchSlot: null }, draw[2]],
+    [{ ...draw[0], nextMatchId: first }],
+  ])
+    await api("PUT", byEvent, invalid, 400);
+  assert.equal((await get("matches")).length, 3);
+
+  async function connect(jwt, courtId = "c1") {
+    const hub = new HubConnectionBuilder()
+      .withUrl(app.origin + "/hubs/match", jwt ? { accessTokenFactory: () => jwt } : {})
+      .configureLogging(LogLevel.None)
+      .build();
+    hubs.push(hub);
+    const state = {};
+    hub.on("CourtSnapshot", (court, s) => Object.assign(state, s));
+    hub.on("MatchStateUpdated", (court, s) => {
+      state.matchState = s;
+    });
+    hub.on("QuyenStateUpdated", (court, s) => {
+      state.quyenState = s;
+    });
+    await hub.start();
+    await hub.invoke("SyncTournament", null);
+    await hub.invoke("JoinCourt", courtId);
+    return { hub, state };
+  }
+  let { hub, state } = await connect(secretary.token);
+  let observer = await connect();
+  await hub.invoke("SwitchCourtMatch", "c1", null, null, first, a, b);
+  assert.equal(state.matchState.matchId, first);
+  const other = await connect(token, "c2");
+  await assert.rejects(observer.hub.invoke("ClearMatchState", "c1", true));
+  await assert.rejects(observer.hub.invoke("SetActiveMode", "c2", "quyen"));
+  await assert.rejects(hub.invoke("SetActiveMode", "c2", "quyen"));
+  await other.hub.invoke("SetActiveMode", "c2", "doi_khang");
+  await assert.rejects(hub.invoke("SwitchCourtMatch", "c2", null, null, second, c, d));
+  await other.hub.invoke("SwitchCourtMatch", "c2", null, null, second, c, d);
+  const viewers = await Promise.all(
+    Array.from({ length: 12 }, (_, i) => connect(null, i % 2 ? "c1" : "c2")),
+  );
+  viewers.forEach(({ state }, i) =>
+    assert.equal(state.matchState.matchId, i % 2 ? first : second),
+  );
+  await api("PUT", byEvent, [], 409);
+  await hub.invoke(
+    "PatchMatchState",
+    "c1",
+    first,
+    state.matchState.matchRunId,
+    { trangThai: "dang_thi", hiepHienTai: 1, capNhatDongHoLuc: Date.now() },
+    { trangThai: "cho_bat_dau" },
+    null,
+  );
+  const session = state.matchState.pressSessionId;
+  assert.ok(session);
+  const press = (i, score, id = session) =>
+    observer.hub.invoke(
+      "PressLightForRound",
+      "c1",
+      first,
+      1,
+      id,
+      judges[i],
+      "do",
+      score,
+      null,
+    );
+  const sqlite = process.getBuiltinModule("node:sqlite");
+  const screens = [hub, viewers[1].hub];
+  const seen = [[], []];
+  const scores = [[], []];
+  const otherCourt = [];
+  const sequence = [0, 0, 1, 2];
+  screens.forEach((screen, i) => {
+    screen.on("LightPressed", (court, judge, name, color, value) => {
+      seen[i].push([court, judge, color, value]);
+    });
+    screen.on("ConsensusScored", (court, color, value) => {
+      scores[i].push([court, color, value]);
+    });
+  });
+  other.hub.on("LightPressed", (court) => otherCourt.push(court));
+  other.hub.on("ConsensusScored", (court) => otherCourt.push(court));
+  assert.ok(await press(0, 1, "previous"));
+  assert.ok(await observer.hub.invoke(
+    "PressLightForRound", "c1", first, 1, session, randomUUID(), "do", 2, null,
+  ));
+  const syncScreens = () => Promise.all(screens.map((s) => s.invoke("JoinCourt", "c1")));
+  const checkScreens = async () => {
+    await syncScreens();
+    for (const list of seen)
+      assert.deepEqual(list, sequence.map((i) => ["c1", judges[i], "do", 2]));
+    for (const list of scores) assert.deepEqual(list, [["c1", "do", 2]]);
+    assert.equal(state.matchState.diemChinhThucDo, 2);
+    assert.equal(viewers[1].state.matchState.diemChinhThucDo, 2);
+    assert.deepEqual(otherCourt, []);
+  };
+  const sendRed = async () => {
+    assert.deepEqual(await Promise.all([press(0, 2), press(0, 2), press(1, 2)]),
+      [null, null, null]);
+    await syncScreens();
+    assert.equal(state.matchState.diemChinhThucDo, 0);
+    assert.equal(await press(2, 2), null);
+    await checkScreens();
+  };
+  if (sqlite) {
+    // Khóa ghi ngay từ phiếu thứ nhất. Cả điểm và đèn phải tới hai màn hình
+    // trước khi nhả khóa, kể cả khi cùng một máy bấm tiếp.
+    const writer = new sqlite.DatabaseSync(app.dbPath);
+    // Gây lỗi đúng giao dịch ghi điểm, kể cả sau khi đã nhả khóa.
+    writer.exec(`CREATE TRIGGER fail_score BEFORE INSERT ON MatchLogEntries
+      WHEN NEW.NoiDung LIKE '%GHI ĐIỂM%'
+      BEGIN SELECT RAISE(ABORT, 'test score write failure'); END;`);
+    writer.exec("BEGIN IMMEDIATE");
+    let timeout;
+    try {
+      await Promise.race([
+        sendRed(),
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(Error("Điểm vẫn chờ khóa SQLite")), 3000);
+        }),
+      ]);
+      const saved = await get("matches/" + first + "/xem-lai");
+      assert.equal(saved.matchState.diemChinhThucDo, 0);
+      assert.equal(saved.log.filter((r) => r.noiDung.includes("bấm Đỏ")).length, 0);
+    } finally {
+      clearTimeout(timeout);
+      writer.exec("ROLLBACK");
+      writer.close();
+    }
+    t.diagnostic("Hai màn hình đã nhận +2 trước khi nhả khóa ghi SQLite");
+  } else {
+    t.diagnostic("Dùng Node 22.13+ hoặc --experimental-sqlite để thử khóa ghi SQLite");
+    await sendRed();
+  }
+  if (sqlite) {
+    // Còn điểm chưa đồng bộ thì không được chốt trận hoặc đặt lại giải.
+    await api("PUT", "matches/" + first + "/finish",
+      { nguoiThangId: a, lyDoKetThuc: "điểm", courtId: "c1" }, 409);
+    await api("DELETE", "admin/reset-all", undefined, 409);
+    const saved = await get("matches/" + first + "/xem-lai");
+    assert.equal(saved.matchState.diemChinhThucDo, 0);
+    await checkScreens();
+  }
+  const before = state.matchState;
+  await observer.hub.stop();
+  observer = await connect();
+  assert.deepEqual(observer.state.matchState, before);
+  assert.equal(other.state.matchState.diemChinhThucDo, 0);
+  const savedLog = observer.state.log;
+  assert.ok(savedLog.length >= 5);
+  await app.restart(() => {
+    if (!sqlite) return;
+    // Mô phỏng cả trường hợp tệp vẫn còn sau khi giao dịch đầu tiên đã commit.
+    const journal = join(dirname(app.dbPath), "pending-presses");
+    const files = readdirSync(journal).filter((f) => f.endsWith(".press")).sort();
+    assert.ok(files.length > 0);
+    copyFileSync(join(journal, files.at(-1)), join(journal, "duplicate.press"));
+    const writer = new sqlite.DatabaseSync(app.dbPath);
+    try {
+      writer.exec("DROP TRIGGER fail_score");
+    } finally {
+      writer.close();
+    }
+  });
+  const red = await get("matches/" + first + "/xem-lai");
+  assert.equal(red.matchState.diemChinhThucDo, 2);
+  assert.equal(red.log.filter((r) => r.noiDung.includes("bấm Đỏ")).length, 4);
+  assert.equal(red.log.filter((r) => r.noiDung.includes("GHI ĐIỂM: Đỏ")).length, 1);
+  t.diagnostic("Khôi phục điểm chưa lưu sau khi dừng đột ngột, không nhân đôi nhật ký");
+  ({ hub, state } = await connect(secretary.token));
+  observer = await connect();
+  assert.deepEqual(
+    observer.state.log,
+    savedLog,
+    "Khôi phục nhật ký sân sau khi khởi động lại",
+  );
+
+  assert.deepEqual(state.matchState, {
+    ...before,
+    pressSessionId: state.matchState.pressSessionId,
+  });
+  assert.ok(state.matchState.pressSessionId && state.matchState.pressSessionId !== session);
+  assert.ok(await press(0, 2, session));
+  const recovered = await connect(token, "c2");
+  assert.equal(recovered.state.matchState.matchId, second);
+  assert.equal(recovered.state.matchState.diemChinhThucDo, 0);
+  await recovered.hub.invoke(
+    "SwitchCourtMatch",
+    "c2",
+    second,
+    recovered.state.matchState.matchRunId,
+    null,
+    null,
+    null,
+  );
+  t.diagnostic("Hai sân, 12 máy xem đồng thời, nối lại và khởi động lại máy chủ giữa hiệp");
+  const panels = await Promise.all(Array.from({ length: 5 }, () => connect()));
+  const signals = [];
+  const lights = [];
+  hub.on("ConsensusScored", (court, color, points) => signals.push([court, color, points]));
+  hub.on("LightPressed", (court, judge, name, color) => lights.push([court, judge, color]));
+  const vote = async (i, points = 1, color = "xanh") => {
+    const error = await panels[i].hub.invoke(
+      "PressLightForRound",
+      "c1",
+      first,
+      1,
+      state.matchState.pressSessionId,
+      judges[i],
+      color,
+      points,
+      null,
+    );
+    assert.equal(error, null);
+  };
+  const checkBlue = async (expected, label) => {
+    await hub.invoke("JoinCourt", "c1");
+    assert.equal(state.matchState.diemChinhThucDo, 2, "Điểm đỏ phải giữ nguyên");
+    assert.equal(state.matchState.diemChinhThucXanh, expected, label);
+  };
+
+  // Chốt ngay ở 3/5. Hai phiếu +2 đến sau vẫn sáng đèn, không làm đổi điểm.
+  const failOnce = sqlite && new sqlite.DatabaseSync(app.dbPath);
+  if (failOnce) failOnce.exec(`CREATE TRIGGER fail_blue BEFORE INSERT ON MatchLogEntries
+    BEGIN SELECT RAISE(ABORT, 'test retry'); END;`);
+  try {
+    await Promise.all([vote(0), vote(1), vote(2)]);
+    await checkBlue(1, "Đã hiển thị điểm dù SQLite chưa lưu được");
+    if (failOnce) {
+      for (let i = 0; i < 40 && !state.pressStorageDelayed; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await hub.invoke("JoinCourt", "c1");
+      }
+      assert.equal(state.pressStorageDelayed, true);
+      const saved = await get("matches/" + first + "/xem-lai");
+      assert.equal(saved.matchState.diemChinhThucXanh, 0);
+    }
+  } finally {
+    if (failOnce) {
+      failOnce.exec("DROP TRIGGER fail_blue");
+      failOnce.close();
+    }
+  }
+  await checkBlue(1, "Ba giám định cùng bấm +1");
+  await vote(3, 2);
+  await vote(4, 2);
+  await vote(0);
+  await checkBlue(1, "GĐ4 và GĐ5 không được ghép với lần bấm tiếp theo của GĐ1");
+  assert.deepEqual(signals, [["c1", "xanh", 1]]);
+  assert.equal(lights.length, 6);
+  assert.equal(new Set(lights.map((event) => event[1])).size, 5);
+
+  // Đòn thứ hai trong cùng khoảng thời gian vẫn đủ ba người riêng biệt.
+  await vote(3);
+  await checkBlue(1, "Đòn mới chỉ có hai phiếu");
+  await vote(4);
+  await checkBlue(2, "Đòn mới có đủ ba phiếu");
+  assert.deepEqual(signals, [
+    ["c1", "xanh", 1],
+    ["c1", "xanh", 1],
+  ]);
+  t.diagnostic("5/5 và một lượt bấm thêm chỉ ghi một lần, ba phiếu mới ghi đòn tiếp theo");
+  // Đòn vừa chốt có GĐ1, 4, 5. GĐ2 bổ sung thành 4/5 khi GĐ1 đã bấm lại.
+  await vote(0);
+  await vote(1, 2);
+  await vote(3);
+  await checkBlue(2, "Phiếu thứ tư không được ghép với hai phiếu mới");
+  await vote(4);
+  await checkBlue(3, "Ba giám định bấm lại vẫn chốt được đòn kế tiếp");
+  assert.equal(signals.length, 3);
+  assert.equal(lights.length, 12);
+
+  // GĐ2 và GĐ3 chưa bấm ở đòn vừa chốt. Qua cửa sổ cũ, họ được tính ngay.
+  await new Promise((resolve) =>
+    setTimeout(resolve, tournament.cuaSoDongThuanGiay * 1000 + 100),
+  );
+  if (sqlite) {
+    await hub.invoke("JoinCourt", "c1");
+    assert.equal(state.pressStorageDelayed, false);
+    const saved = await get("matches/" + first + "/xem-lai");
+    assert.equal(saved.matchState.diemChinhThucXanh, 3);
+    t.diagnostic("Tự lưu lại sau khi hết lỗi SQLite, không phát lại điểm");
+  }
+  await Promise.all([vote(1, 2), vote(2, 2), vote(0)]);
+  await checkBlue(5, "Hết cửa sổ cũ, ba phiếu mới đủ chốt +2");
+  assert.deepEqual(signals.at(-1), ["c1", "xanh", 2]);
+  assert.equal(signals.length, 4);
+  assert.equal(lights.length, 15);
+  const beforeFinish = await get("matches");
+  await api(
+    "PUT",
+    "matches/" + first + "/finish",
+    { nguoiThangId: a, lyDoKetThuc: "", courtId: "c1" },
+    400,
+  );
+  await api(
+    "PUT",
+    "matches/" + first + "/finish",
+    { nguoiThangId: c, lyDoKetThuc: "điểm", courtId: "c1" },
+    409,
+  );
+  await api(
+    "PUT",
+    "matches/" + first + "/finish",
+    { nguoiThangId: a, lyDoKetThuc: "điểm", courtId: "c2" },
+    409,
+  );
+  assert.deepEqual(await get("matches"), beforeFinish);
+  t.diagnostic(
+    "Bảo toàn nhánh cũ khi bốc thăm lỗi, đồng bộ điểm, loại phiếu trùng và phiếu cũ",
+  );
+
+  const finish = (id, nguoiThangId, courtId = null, code = 200) =>
+    api(
+      "PUT",
+      "matches/" + id + "/finish",
+      { nguoiThangId, lyDoKetThuc: "điểm", courtId },
+      code,
+    );
+  await finish(first, a, "c1");
+  await finish(first, a, "c1");
+  await finish(first, b, "c1", 409);
+  const replay = await get("matches/" + first + "/xem-lai");
+  assert.equal(replay.matchState.diemChinhThucDo, 2);
+  assert.equal(replay.matchState.diemChinhThucXanh, 5);
+  assert.equal(
+    replay.log.filter((row) => row.noiDung.includes("GHI ĐIỂM: Xanh")).length,
+    4,
+  );
+  assert.equal(replay.log.filter((row) => row.noiDung.includes("bấm Xanh")).length, 15);
+  const extra = replay.log.filter((row) => row.noiDung.includes("bổ sung cho đòn đã chốt"));
+  assert.equal(extra.filter((row) => row.noiDung.includes("4/5")).length, 2);
+  assert.equal(extra.filter((row) => row.noiDung.includes("5/5")).length, 1);
+  const edit = (before, after, code) =>
+    api(
+      "PUT",
+      "matches/" + first + "/result-revision",
+      {
+        action: "edit",
+        expectedWinnerId: before,
+        expectedReason: "điểm",
+        winnerId: after,
+        reason: "điểm",
+      },
+      code,
+    );
+  await edit(c, b, 409);
+  const redo = { action: "replay", expectedWinnerId: a, expectedReason: "điểm" };
+  const revisionPath = "matches/" + first + "/result-revision";
+  await api("PUT", revisionPath, { ...redo, winnerId: b }, 400);
+  await api("PUT", revisionPath, redo, 204);
+  await api("PUT", revisionPath, redo, 204);
+  assert.equal((await get("matches")).find((m) => m.id === final).athleteRedId, null);
+  await hub.invoke("SwitchCourtMatch", "c1", null, null, first, a, b);
+  await app.restart();
+  ({ hub, state } = await connect(secretary.token));
+  observer = await connect();
+  assert.equal(state.matchState.matchId, first);
+  assert.equal(state.matchState.diemChinhThucDo, 0);
+  assert.deepEqual(
+    state.log,
+    [],
+    "Không đưa nhật ký lần đấu cũ lên sân sau khi mở lại trận",
+  );
+  await finish(first, a, "c1");
+  await edit(a, b, 204);
+  assert.equal((await get("matches")).find((m) => m.id === final).athleteRedId, b);
+  await edit(b, a, 204);
+  await finish(second, c);
+  await finish(final, a);
+  await edit(a, b, 409);
+  const medals = (await get("results/standings")).doiKhang[dk.id];
+  assert.equal(medals.vang, a);
+  assert.equal(medals.bac, c);
+  assert.deepEqual(medals.dong.sort(), [b, d].sort());
+  t.diagnostic(
+    "Chốt, xem lại, sửa kết quả và kiểm tra người vào vòng sau, huy chương đối kháng",
+  );
+
+  const orderPath = "performance-orders/by-event/";
+  await api(
+    "PUT",
+    orderPath + teamEvent.id,
+    teams.map((team, thuTu) => ({ teamId: team.id, thuTu })),
+  );
+  const orders = await api(
+    "PUT",
+    orderPath + q.id,
+    [a, b].map((athleteId, thuTu) => ({ athleteId, thuTu })),
+  );
+  await api("PUT", orderPath + q.id, [], 409);
+  for (const order of orders) {
+    const entry = { eventId: q.id, athleteId: order.athleteId, teamId: null };
+    const turn = { ...entry, orderId: order.id, courtId: "c1" };
+    const waiting = { ...turn, trangThai: "cho_bat_dau" };
+    if (order === orders[0]) {
+      await assert.rejects(observer.hub.invoke("PublishQuyenState", "c1", waiting));
+      await assert.rejects(
+        hub.invoke("PublishQuyenState", "c2", { ...waiting, courtId: "c2" }),
+      );
+    }
+    await hub.invoke("PublishQuyenState", "c1", waiting);
+    const score = (i, diem, code) =>
+      api(
+        "PUT",
+        "quyen-judge-scores",
+        { ...turn, giamKhaoId: judges[i], tenGiamKhao: "Giám định " + (i + 1), diem },
+        code,
+        null,
+      );
+    await score(0, 8, 409);
+    await hub.invoke("PublishQuyenState", "c1", {
+      ...turn,
+      trangThai: "da_ket_thuc",
+      expected: state.quyenState,
+    });
+    if (order === orders[0]) {
+      const saved = state.quyenState;
+      await app.restart();
+      ({ hub, state } = await connect(secretary.token));
+      assert.deepEqual(state.quyenState, saved);
+      assert.equal(state.matchState, null);
+      assert.equal(state.activeMode, "quyen");
+    }
+    const done = {
+      ...entry,
+      courtId: "c1",
+      capNhatLuc: state.quyenState.capNhatLuc,
+      lyDo: "hoan_thanh",
+    };
+    await api("PUT", "quyen-judge-scores/lock", entry, 409);
+    for (const [i, value] of [7, 8.11, 8.14, 8.25, 9.9].entries())
+      await score(i, value, 200);
+    const query = new URLSearchParams({ eventId: q.id, athleteId: entry.athleteId });
+    const publicScores = () =>
+      api("GET", "quyen-judge-scores/public?" + query, undefined, 200, null);
+    await score(0, 7.1, 200);
+    const hidden = await publicScores();
+    assert.equal(hidden.locked, false);
+    assert.equal(hidden.scores.length, 5);
+    const mine = await api(
+      "GET",
+      "quyen-judge-scores/judge?" + query + "&giamKhaoId=" + judges[0],
+      undefined,
+      200,
+      null,
+    );
+    assert.equal(mine.locked, false);
+    assert.equal(mine.score.diem, 7.1);
+    assert.ok(hidden.scores.every((row) => row.diem === null));
+    await api("PUT", "quyen-judge-scores/lock", entry, 204);
+    assert.equal(
+      (await publicScores()).scores.find((row) => row.giamKhaoId === judges[0]).diem,
+      7.1,
+    );
+    await api("DELETE", "quyen-judge-scores/lock?" + query, undefined, 401, null);
+    await api("DELETE", "quyen-judge-scores/lock?" + query, undefined, 204);
+    await score(0, 7, 200);
+    await api("POST", "quyen-luot-hoan-thanh", done, 409);
+    await api("PUT", "quyen-judge-scores/lock", entry);
+    await score(0, 10, 409);
+    const published = await api(
+      "GET",
+      "quyen-judge-scores/locked-results",
+      undefined,
+      200,
+      null,
+    );
+    assert.equal(
+      published.filter((row) => row.eventId === q.id && row.athleteId === entry.athleteId)
+        .length,
+      5,
+    );
+    await api("POST", "quyen-luot-hoan-thanh", done);
+    await api("POST", "quyen-luot-hoan-thanh/release", done);
+  }
+  const standings = async () => (await get("results/standings")).quyen[q.id];
+  const pending = await standings();
+  assert.equal(pending.choPhanHang, true);
+  const tie = pending.ties[0];
+  assert.equal(tie.diem, 24.5);
+  const decide = "quyen-results/" + q.id + "/tie-break";
+  await api("POST", decide, { signature: tie.signature, orderIds: [orders[0].id] }, 400);
+  await api("POST", decide, {
+    signature: tie.signature,
+    orderIds: [orders[1].id, orders[0].id],
+  });
+  assert.deepEqual(
+    (await standings()).ranking.map((r) => [r.athleteId, r.huyChuong]),
+    [
+      [b, 1],
+      [a, 2],
+    ],
+  );
+  t.diagnostic("Khóa điểm quyền, xử lý hòa và xác nhận thứ hạng");
+  await api("DELETE", "admin/reset-all", undefined, 403, secretary.token);
+  await api("DELETE", "admin/reset-all");
+  for (const path of [
+    "matches",
+    "events",
+    "dashboard/athletes",
+    "dashboard/teams",
+    "trong-tai",
+    "performance-orders",
+  ])
+    assert.deepEqual(await get(path), []);
+  await assert.rejects(hub.invoke("JoinCourt", "c1"));
+  const clean = await connect();
+  assert.equal(clean.state.matchState, null);
+  assert.equal(clean.state.quyenState, null);
+  assert.equal((await login(clerk.username, clerk.password)).role, "BanThuKy");
+  t.diagnostic("Đặt lại giải thử vẫn giữ tài khoản thư ký");
+});

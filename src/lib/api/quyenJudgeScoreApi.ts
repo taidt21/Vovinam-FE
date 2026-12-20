@@ -25,6 +25,7 @@ export function fetchLockedQuyenScores(): Promise<LockedQuyenScore[]> {
 export function upsertQuyenJudgeScore(payload: {
   courtId: string;
   replayOf?: number;
+  orderId?: string;
   eventId: string;
   athleteId: string | null;
   teamId: string | null;

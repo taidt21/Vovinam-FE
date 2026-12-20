@@ -1,0 +1,203 @@
+@use '../../../styles/variables' as *;
+
+@media (max-width: 1050px) {
+    .pageHeader {
+        grid-template-columns: 1fr;
+    }
+
+    .headerTools,
+    .headerStats {
+        width: 100%;
+    }
+
+    .exportPanel {
+        width: 100%;
+    }
+
+    .body {
+        grid-template-columns: 280px minmax(0, 1fr);
+    }
+
+    .medalListRow {
+        grid-template-columns: 38px minmax(0, 1fr);
+    }
+
+    .medalListBadge {
+        grid-column: 2;
+        justify-self: start;
+    }
+}
+
+@media (max-width: 780px) {
+
+    .pageHeader,
+    .main,
+    .tallyHeader {
+        padding: 22px;
+    }
+
+    .headerStats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .exportPanel {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .exportPanelLabel span {
+        max-width: none;
+    }
+
+    .exportActions {
+        width: 100%;
+    }
+
+    .exportWordBtn,
+    .exportPdfBtn {
+        flex: 1;
+    }
+
+    .headerStat {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        strong {
+            margin: 0;
+            min-width: 34px;
+        }
+    }
+
+    .tabsBar {
+        width: 100%;
+    }
+
+    .body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar {
+        position: static;
+        width: 100%;
+        max-height: none;
+    }
+
+    .eventList {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-height: 300px;
+    }
+
+    .main {
+        width: 100%;
+    }
+
+    .resultHeader,
+    .tallyHeader {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .progressSummary,
+    .tallySummary {
+        width: 100%;
+        min-width: 0;
+        text-align: left;
+    }
+
+    .quyenRow {
+        grid-template-columns: 46px minmax(0, 1fr);
+    }
+
+    .quyenStatus {
+        grid-column: 2;
+        justify-content: flex-start;
+    }
+
+    .quyenDone,
+    .quyenEnded,
+    .quyenPending {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 520px) {
+
+    .pageHeader,
+    .main,
+    .tallyHeader {
+        padding: 17px;
+        border-radius: 14px;
+    }
+
+    .eventList {
+        grid-template-columns: 1fr;
+    }
+
+    .headerStats {
+        grid-template-columns: 1fr;
+    }
+
+    .exportActions {
+        flex-direction: column;
+    }
+
+    .exportWordBtn,
+    .exportPdfBtn {
+        width: 100%;
+    }
+
+    .tab,
+    .tabActive {
+        padding-inline: 13px;
+    }
+
+    .resultHeader {
+        margin-bottom: $space-4;
+        padding-bottom: $space-4;
+    }
+
+    .sectionHeader {
+        align-items: flex-start;
+    }
+
+    .quyenRow {
+        grid-template-columns: 40px minmax(0, 1fr);
+        gap: 11px;
+        padding: 12px;
+    }
+
+    .medalListRow {
+        grid-template-columns: 40px minmax(0, 1fr);
+        gap: 11px;
+        padding: 12px;
+    }
+
+    .medalListIcon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .quyenNo {
+        width: 36px;
+        height: 36px;
+    }
+
+    .quyenMember {
+        width: 100%;
+    }
+}
+
+
+/* Larger, distance-friendly result presentation */
+@media (min-width: 781px) {
+    .main {
+        box-shadow: 0 10px 30px rgba(15, 23, 42, .035);
+    }
+
+    .sidebar {
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .03);
+    }
+}

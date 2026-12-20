@@ -1,0 +1,122 @@
+@use '../../../styles/variables' as *;
+
+.quyenList {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.quyenRow {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    min-height: 92px;
+    padding: 15px 16px;
+    border: 1px solid $color-border;
+    border-radius: 13px;
+    background: $color-surface;
+    transition: border-color .16s ease, background .16s ease, transform .16s ease;
+
+    &:hover {
+        border-color: rgba($color-do, .2);
+        background: rgba($color-do, .018);
+    }
+}
+
+.quyenNo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: $color-bg;
+    color: $color-text-muted;
+    font-family: $font-mono;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.quyenInfo {
+    min-width: 0;
+}
+
+.quyenName {
+    font-size: 15.5px;
+    font-weight: 800;
+    line-height: 1.4;
+    color: $color-text;
+}
+
+.quyenSub {
+    margin-top: 4px;
+    font-size: 13px;
+    color: $color-text-muted;
+}
+
+.quyenMemberList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.quyenMember {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 5px 10px;
+    border: 1px solid rgba($color-do, .13);
+    border-radius: 7px;
+    background: rgba($color-do, .045);
+    color: $color-text;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.quyenMemberEmpty {
+    color: $color-text-muted;
+    font-size: 14px;
+}
+
+.quyenStatus {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 150px;
+}
+
+.quyenDone,
+.quyenEnded,
+.quyenPending {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    padding: 9px 11px;
+    border-radius: 8px;
+
+    strong {
+        font-size: 14px;
+        line-height: 1.2;
+    }
+
+    small {
+        font-size: 11px;
+        color: $color-text-muted;
+    }
+}
+
+.quyenDone {
+    background: rgba(30, 135, 82, .07);
+    color: rgb(29, 119, 73);
+}
+
+.quyenEnded {
+    background: rgba($color-do, .06);
+    color: $color-do;
+}
+
+.quyenPending {
+    background: $color-bg;
+    color: $color-text-muted;
+}

@@ -19,7 +19,9 @@ async function handle<T>(res: Response): Promise<T> {
     const text = await res.text().catch(() => '');
     try {
       const parsed = JSON.parse(text);
-      message = typeof parsed === 'string' ? parsed : message;
+      if (typeof parsed === 'string') message = parsed;
+      else if (typeof parsed?.message === 'string') message = parsed.message;
+      else if (typeof parsed?.title === 'string') message = parsed.title;
     } catch {
       message = text || message;
     }

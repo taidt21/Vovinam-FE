@@ -10,12 +10,11 @@ import {
   upsertQuyenJudgeScore,
   type QuyenJudgeScoreWire,
 } from "../../lib/api/quyenJudgeScoreApi";
-import {
-  fetchPerformanceOrders,
-} from "../../lib/api/performanceOrderApi";
+import { fetchPerformanceOrders } from "../../lib/api/performanceOrderApi";
 import type { LiveQuyenState } from "../../types/liveQuyen";
 import { formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
-import AthleteAvatar, { defaultPortrait } from "../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar from "../../components/AthleteAvatar/AthleteAvatar";
+import { defaultPortrait } from "../../lib/utils/portrait";
 import { useHubData } from "../../lib/realtime/useHubData";
 import type { Identity } from "./TrongTai";
 import styles from "./TrongTai.module.scss";
@@ -35,21 +34,21 @@ export default function QuyenView({
   const { trongTaiId, tenTrongTai } = identity;
 
   const { value: events } = useHubData("EventsChanged", fetchEvents, []);
-  const { value: orders } = useHubData("PerformanceOrdersChanged", fetchPerformanceOrders, []);
+  const { value: orders } = useHubData(
+    "PerformanceOrdersChanged",
+    fetchPerformanceOrders,
+    [],
+  );
 
   const nhomTuoiLabel = live
-    ? formatEventNhomTuoi(
-        events.find((e) => e.id === live.eventId)?.nhomTuoi ?? 1,
-      )
+    ? formatEventNhomTuoi(events.find((e) => e.id === live.eventId)?.nhomTuoi ?? 1)
     : "";
 
   // Đếm trực tiếp mỗi lần render — orders chỉ vài chục tới vài trăm dòng
   // cả giải, không cần tối ưu bằng useMemo. laDongDoi lấy từ dòng đầu
   // tìm được (1 nội dung chỉ thuộc đúng 1 loại — cá nhân hoặc đồng đội
   // — không lẫn lộn).
-  const cuaNoiDungNay = live
-    ? orders.filter((o) => o.eventId === live.eventId)
-    : [];
+  const cuaNoiDungNay = live ? orders.filter((o) => o.eventId === live.eventId) : [];
   const soLuongThamGia =
     cuaNoiDungNay.length > 0
       ? {
@@ -90,9 +89,7 @@ function QuyenScoringPanel({
   trongTaiId: string;
   tenTrongTai: string;
 }) {
-  const [existing, setExisting] = useState<QuyenJudgeScoreWire | undefined>(
-    undefined,
-  );
+  const [existing, setExisting] = useState<QuyenJudgeScoreWire | undefined>(undefined);
   const [diemNhap, setDiemNhap] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
@@ -110,28 +107,48 @@ function QuyenScoringPanel({
   const [locked, setLocked] = useState<boolean | null>(null);
   const dirty = useRef(false);
   const subscription = useRef<ReturnType<typeof watchHubData> | null>(null);
-  const eventId = live?.eventId, athleteId = live?.athleteId, teamId = live?.teamId;
+  const eventId = live?.eventId,
+    athleteId = live?.athleteId,
+    teamId = live?.teamId;
   useEffect(() => {
     if (!eventId) return;
     const query = new URLSearchParams({ eventId, giamKhaoId: trongTaiId });
     if (athleteId) query.set("athleteId", athleteId);
     if (teamId) query.set("teamId", teamId);
-    const stop = watchHubData(["QuyenScoresChanged"],
-      () => apiGet<{ locked: boolean; score: QuyenJudgeScoreWire | null }>(`/quyen-judge-scores/judge?${query}`),
-      data => {
+    const stop = watchHubData(
+      ["QuyenScoresChanged"],
+      () =>
+        apiGet<{ locked: boolean; score: QuyenJudgeScoreWire | null }>(
+          `/quyen-judge-scores/judge?${query}`,
+        ),
+      (data) => {
         setLocked(data.locked);
         setExisting(data.score ?? undefined);
         if (!dirty.current) setDiemNhap(data.score ? String(data.score.diem) : "");
-      }, {
-        accepts: payload => {
-          const turn = payload as { eventId: string; athleteId: string | null; teamId: string | null; giamKhaoId?: string } | null;
-          return turn?.eventId === eventId && turn.athleteId === athleteId && turn.teamId === teamId
-            && (!turn.giamKhaoId || turn.giamKhaoId === trongTaiId);
+      },
+      {
+        accepts: (payload) => {
+          const turn = payload as {
+            eventId: string;
+            athleteId: string | null;
+            teamId: string | null;
+            giamKhaoId?: string;
+          } | null;
+          return (
+            turn?.eventId === eventId &&
+            turn.athleteId === athleteId &&
+            turn.teamId === teamId &&
+            (!turn.giamKhaoId || turn.giamKhaoId === trongTaiId)
+          );
         },
         invalidate: () => setLocked(null),
-      });
+      },
+    );
     subscription.current = stop;
-    return () => { subscription.current = null; stop(); };
+    return () => {
+      subscription.current = null;
+      stop();
+    };
   }, [eventId, athleteId, teamId, trongTaiId]);
 
   const diemHienTai = diemNhap === "" ? 0 : Number(diemNhap);
@@ -157,15 +174,13 @@ function QuyenScoringPanel({
   // capNhatDongHoLuc lúc đang thi, đứng yên lúc tạm dừng/đã kết thúc).
   const daTroiGiay = live
     ? live.trangThai === "dang_thi"
-      ? live.thoiGianDaTroiGiay +
-        (serverNow() - live.capNhatDongHoLuc) / 1000
+      ? live.thoiGianDaTroiGiay + (serverNow() - live.capNhatDongHoLuc) / 1000
       : live.thoiGianDaTroiGiay
     : 0;
   // Đủ điều kiện gửi điểm: chạy đủ SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI giây
   // HOẶC Bàn thư ký đã bấm kết thúc sớm hơn mốc đó — tránh việc giám
   // định gửi điểm ngay khi vừa mới bắt đầu, chưa kịp xem đủ.
-  const duThoiGianDeGui =
-    daKetThuc || daTroiGiay >= SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI;
+  const duThoiGianDeGui = daKetThuc || daTroiGiay >= SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI;
 
   // Gộp thêm điều kiện khoá — dùng riêng cho các nút bấm/bàn phím, tách
   // khỏi chuaBatDau vì đây là 2 LÝ DO KHÁC NHAU khiến không nhập được
@@ -203,10 +218,7 @@ function QuyenScoringPanel({
         // trong QuyenJudgeScoresController.cs), hiện thẳng thông báo đó
         // thay vì lời chung chung "kiểm tra mạng", đồng thời tự cập nhật
         // lại dữ liệu khi nhận xung đột từ máy chủ.
-        if (
-          err instanceof Error &&
-          err.message.includes("đã bị Bàn thư ký khoá")
-        ) {
+        if (err instanceof Error && err.message.includes("đã bị Bàn thư ký khoá")) {
           setLocked(true);
           void subscription.current?.refresh();
           window.alert(err.message);
@@ -225,7 +237,10 @@ function QuyenScoringPanel({
         <AthleteAvatar
           name={live?.performerLabel ?? "—"}
           photoUrl={live?.photoUrl ?? null}
-          fallbackUrl={defaultPortrait(live?.gioiTinh, live?.athleteId ? `/api/portraits/athletes/${live.athleteId}` : undefined)}
+          fallbackUrl={defaultPortrait(
+            live?.gioiTinh,
+            live?.athleteId ? `/api/portraits/athletes/${live.athleteId}` : undefined,
+          )}
           size={72}
         />
         <div className={styles.performerInfo}>
@@ -241,9 +256,7 @@ function QuyenScoringPanel({
               trong nội dung này
             </div>
           )}
-          <div className={styles.performerName}>
-            {live?.performerLabel ?? "—"}
-          </div>
+          <div className={styles.performerName}>{live?.performerLabel ?? "—"}</div>
           <div className={styles.performerSub}>{live?.performerSub ?? ""}</div>
           {live?.thanhVien && live.thanhVien.length > 0 && (
             <div className={styles.thanhVien}>
@@ -264,12 +277,10 @@ function QuyenScoringPanel({
       ) : !chuaBatDau && !duThoiGianDeGui ? (
         <div className={styles.waitingNotice}>
           <Clock size={22} />
-          <strong>
-            Chờ đủ {SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI} giây mới gửi được điểm
-          </strong>
+          <strong>Chờ đủ {SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI} giây mới gửi được điểm</strong>
           <span>
-            Còn {Math.max(0, Math.ceil(SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI - daTroiGiay))}{" "}
-            giây — hoặc đợi Bàn thư ký bấm kết thúc.
+            Còn {Math.max(0, Math.ceil(SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI - daTroiGiay))} giây —
+            hoặc đợi Bàn thư ký bấm kết thúc.
           </span>
         </div>
       ) : (
@@ -286,7 +297,8 @@ function QuyenScoringPanel({
             type="button"
             className={styles.keypadBtn}
             disabled={khongChoNhap || submitting || diemNhap.length >= 2}
-            onClick={() => nhanSo(so)}>
+            onClick={() => nhanSo(so)}
+          >
             {so}
           </button>
         ))}
@@ -294,7 +306,8 @@ function QuyenScoringPanel({
           type="button"
           className={`${styles.keypadBtn} ${styles.keypadBtnZero}`}
           disabled={khongChoNhap || submitting || diemNhap.length >= 2}
-          onClick={() => nhanSo(0)}>
+          onClick={() => nhanSo(0)}
+        >
           0
         </button>
         <button
@@ -302,7 +315,8 @@ function QuyenScoringPanel({
           className={styles.keypadBtnXoa}
           disabled={khongChoNhap || submitting || diemNhap === ""}
           onClick={xoaSo}
-          aria-label="Xoá số vừa nhập">
+          aria-label="Xoá số vừa nhập"
+        >
           Xóa
         </button>
       </div>
@@ -310,20 +324,19 @@ function QuyenScoringPanel({
       <button
         className={styles.btnPrimaryBig}
         disabled={khongChoNhap || submitting || diemNhap === ""}
-        onClick={submit}>
+        onClick={submit}
+      >
         <Check size={18} /> {submitting ? "Đang gửi..." : "Gửi điểm"}
       </button>
 
       {existing && !locked && (
         <p className={styles.savedNote}>
-          Đã gửi lúc {new Date(existing.capNhatLuc).toLocaleTimeString("vi-VN")}{" "}
-          — gửi lại sẽ ghi đè điểm cũ.
+          Đã gửi lúc {new Date(existing.capNhatLuc).toLocaleTimeString("vi-VN")} — gửi lại sẽ
+          ghi đè điểm cũ.
         </p>
       )}
 
-      {savedFlash && (
-        <div className={styles.flashSuccess}>✓ Đã gửi điểm thành công</div>
-      )}
+      {savedFlash && <div className={styles.flashSuccess}>✓ Đã gửi điểm thành công</div>}
     </div>
   );
 }

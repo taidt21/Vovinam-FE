@@ -8,13 +8,15 @@ import { fetchEvents } from "../../lib/api/eventsApi";
 import { apiGet } from "../../lib/api/api";
 import { numberDoiKhangMatches } from "../../lib/domain/bracket";
 import { compareNhomTuoi, formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
-import { fetchStandings, type Standings } from "../../lib/domain/medals";
+import { fetchStandings } from "../../lib/api/standingsApi";
+import type { Standings } from "../../lib/domain/medals";
 import { toAthleteArray } from "./helpers";
 import TongSapTab from "./tabs/TongSapTab";
 import DoiKhangResultView from "./tabs/DoiKhangResultView";
 import QuyenResultView from "./tabs/QuyenResultView";
 import styles from "./KetQua.module.scss";
 import FullscreenButton from "../../components/FullscreenButton/FullscreenButton";
+import { reportTitle } from "../../lib/utils/printTitles";
 import { buildReport } from "./export/reportData";
 import { exportKetQuaWord } from "./export/exportWord";
 import { exportKetQuaPdf } from "./export/exportPdf";
@@ -174,7 +176,7 @@ export default function KetQua() {
   ).length;
   const completedQuyen = quyenLuotHoanThanh.length;
 
-  const tenGiai = tournament?.ten ? `Giải ${tournament.ten}` : "Giải Vovinam";
+  const tenGiai = reportTitle(tournament?.ten);
 
   const buildReportData = () =>
     buildReport({ events, athletes, teams, doiKhang, quyen, orders });

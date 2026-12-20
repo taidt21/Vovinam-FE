@@ -1,0 +1,204 @@
+@use '../../../styles/variables' as *;
+
+.teamsCard,
+.athleteSection {
+    border: 1px solid $color-border;
+    border-radius: 14px;
+    background: $color-surface;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .02);
+}
+
+.teamsCard {
+    padding: 18px;
+}
+
+.teamsHeader,
+.athleteSectionHead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.sectionTitleRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+
+    h2 {
+        margin: 0;
+        color: $color-text;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -.01em;
+    }
+}
+
+.teamsTitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.teamsCount,
+.resultBadge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 25px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: $color-bg;
+    color: $color-text-muted;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.resultBadge {
+    background: rgba($color-do, .08);
+    color: $color-do;
+}
+
+.sectionNote {
+    margin: 5px 0 0;
+    color: $color-text-muted;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.teamsList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.teamChip {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    min-height: 64px;
+    overflow: hidden;
+    border: 1px solid $color-border;
+    border-radius: 11px;
+    background: $color-surface;
+    transition: .16s ease;
+
+    &:hover {
+        border-color: rgba($color-do, .28);
+        box-shadow: 0 5px 18px rgba(0, 0, 0, .045);
+    }
+}
+
+.teamChipActive {
+    border-color: rgba($color-do, .55);
+    background: rgba($color-do, .045);
+    box-shadow: 0 0 0 2px rgba($color-do, .08);
+}
+
+.teamChipMain {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 0;
+    background: transparent;
+    color: $color-text;
+    text-align: left;
+    cursor: pointer;
+}
+
+.teamInitial {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: $color-bg;
+    color: $color-do;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.teamChipActive .teamInitial {
+    background: rgba($color-do, .12);
+}
+
+.teamLogo {
+    width: 100%;
+    height: 100%;
+    padding: 3px;
+    border-radius: inherit;
+    background: #fff;
+    object-fit: contain;
+}
+
+.teamChipText {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.teamChipName {
+    overflow: hidden;
+    color: $color-text;
+    font-size: 13px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.teamChipCount {
+    color: $color-text-muted;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.teamChipActions {
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid $color-border;
+}
+
+.teamChipEdit,
+.teamChipDelete {
+    width: 34px;
+    flex: 1;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: $color-text-muted;
+    cursor: pointer;
+}
+
+.teamChipEdit {
+    border-bottom: 1px solid $color-border;
+
+    &:hover {
+        background: $color-bg;
+        color: $color-text;
+    }
+}
+
+.teamChipDelete:hover {
+    background: rgba($color-danger, .08);
+    color: $color-danger;
+}
+
+.teamsEmpty {
+    grid-column: 1 / -1;
+    min-height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px dashed $color-border;
+    border-radius: 10px;
+    color: $color-text-muted;
+    font-size: 13px;
+}

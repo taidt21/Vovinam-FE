@@ -35,7 +35,7 @@ export function publishActiveMode(courtId: string, mode: ActiveMode): void {
   notify(courtId, mode);
   ensureStarted()
     .then((conn) => conn.invoke('SetActiveMode', courtId, mode))
-    .catch(() => {});
+    .catch(() => ensureJoinedCourt(courtId, true).catch(() => {}));
 }
 
 export function subscribeActiveMode(

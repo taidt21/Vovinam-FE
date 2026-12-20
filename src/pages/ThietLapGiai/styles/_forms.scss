@@ -1,0 +1,100 @@
+@use '../../../styles/variables' as *;
+
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(160px, 1fr);
+    gap: $space-4;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+    font-size: 13px;
+    font-weight: 500;
+    color: $color-text;
+
+    input,
+    select {
+        font: inherit;
+        padding: $space-2 $space-3;
+        border: 1px solid $color-border;
+        border-radius: 7px;
+        color: $color-text;
+        background: $color-surface;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:focus {
+            outline: none;
+            border-color: $color-do;
+            box-shadow: 0 0 0 3px rgba($color-do, 0.12);
+        }
+    }
+}
+
+.required {
+    color: $color-danger;
+}
+
+.checkGroup {
+    display: flex;
+    gap: $space-4;
+    padding: $space-2 0;
+}
+
+.checkOption {
+    display: flex;
+    align-items: center;
+    gap: $space-1;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.actions {
+    display: flex;
+    gap: $space-3;
+    margin-top: $space-5;
+    padding-top: $space-4;
+    border-top: 1px solid $color-border;
+}
+
+.btnPrimary,
+.btnGhost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $space-1;
+    min-height: 36px;
+    padding: $space-2 $space-4;
+    border-radius: 7px;
+    font-weight: 650;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+.btnPrimary {
+    background: $color-do;
+    color: white;
+    border: 1px solid $color-do;
+
+    &:hover:not(:disabled) {
+        opacity: 0.92;
+    }
+}
+
+.btnGhost {
+    background: $color-surface;
+    color: $color-text-muted;
+    border: 1px solid $color-border;
+
+    &:hover:not(:disabled) {
+        background: $color-bg;
+        color: $color-text;
+    }
+}

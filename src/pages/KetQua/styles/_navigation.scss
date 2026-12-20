@@ -1,0 +1,224 @@
+@use '../../../styles/variables' as *;
+
+.tabsBar {
+    display: flex;
+    gap: 7px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 6px;
+    border: 1px solid $color-border;
+    border-radius: 16px;
+    background: linear-gradient(180deg, $color-surface, rgba($color-bg, .34));
+    box-shadow: 0 4px 16px rgba(15, 23, 42, .025);
+    overflow-x: auto;
+}
+
+.tab,
+.tabActive {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: $color-text-muted;
+    font-size: 14.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+
+    &:hover {
+        background: $color-bg;
+        color: $color-text;
+    }
+}
+
+.tabActive {
+    background: rgba($color-do, .09);
+    color: $color-do;
+    box-shadow: inset 0 0 0 1px rgba($color-do, .13);
+}
+
+.tabCount {
+    min-width: 26px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba($color-text-muted, .1);
+    font-size: 12px;
+    text-align: center;
+}
+
+.tabActive .tabCount {
+    background: rgba($color-do, .12);
+}
+
+.body {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.sidebar {
+    position: sticky;
+    top: 12px;
+    width: 100%;
+    min-width: 0;
+    max-height: calc(100vh - 28px);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    border: 1px solid $color-border;
+    border-radius: 16px;
+    background: $color-surface;
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, .02),
+        0 9px 24px rgba(15, 23, 42, .04);
+}
+
+.sidebarHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 2px 2px 12px;
+    border-bottom: 1px solid $color-border;
+
+    strong {
+        display: block;
+        font-size: 16px;
+    }
+}
+
+.sidebarEyebrow {
+    margin-bottom: 2px;
+    font-size: 10px;
+    color: $color-text-muted;
+}
+
+.sidebarCount,
+.sectionCount {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: $color-bg;
+    color: $color-text-muted;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.searchBox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 0 12px;
+    border: 1px solid $color-border;
+    border-radius: 13px;
+    background: $color-bg;
+
+    &:focus-within {
+        border-color: rgba($color-do, .42);
+        background: $color-surface;
+        box-shadow: 0 0 0 3px rgba($color-do, .06);
+    }
+
+    input {
+        width: 100%;
+        min-width: 0;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: $color-text;
+        font: inherit;
+        font-size: 14px;
+
+        &::placeholder {
+            color: $color-text-muted;
+        }
+    }
+}
+
+.searchIcon {
+    font-size: 18px;
+    color: $color-text-muted;
+    line-height: 1;
+}
+
+.eventList {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.eventItem,
+.eventItemActive {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    background: transparent;
+    color: $color-text;
+    text-align: left;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+
+    &:hover {
+        background: $color-bg;
+        border-color: rgba($color-do, .18);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+    }
+}
+
+.eventItemActive {
+    padding-left: 18px;
+    background: linear-gradient(90deg, rgba($color-do, .09), rgba($color-do, .02));
+    border-color: rgba($color-do, .24);
+    box-shadow: inset 3px 0 0 rgba($color-do, .86);
+
+    &::before {
+        display: none;
+    }
+
+    .eventName {
+        color: $color-do;
+    }
+}
+
+.eventName {
+    font-size: 14.5px;
+    font-weight: 750;
+    line-height: 1.45;
+}
+
+.eventMeta {
+    font-size: 12px;
+    color: $color-text-muted;
+    font-weight: 500;
+}
+
+.emptySidebar {
+    margin: 4px 0 0;
+    padding: 14px 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: $color-text-muted;
+    text-align: center;
+}

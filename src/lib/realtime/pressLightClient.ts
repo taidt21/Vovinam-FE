@@ -1,5 +1,5 @@
 import type { LiveMatchState } from '../../types/live';
-import { ensureStarted, ensureJoinedCourt, getConnection } from './matchHubConnection';
+import { isReady, ensureStarted, ensureJoinedCourt, getConnection } from './matchHubConnection';
 
 export interface MatchLogEntry {
   id: string;
@@ -77,12 +77,12 @@ export function pressLight(
   const { courtId, matchId, hiepHienTai, pressSessionId } = live;
   const connectionId = getConnection().connectionId;
   const reject = (message: string) => rejectListeners.forEach(listener => listener(message));
-  if (!connectionId || !pressSessionId) {
+  if (!connectionId || !pressSessionId || !isReady(courtId)) {
     reject('Máy chưa kết nối với phiên chấm hiện tại.');
     return;
   }
   void ensureStarted().then(async conn => {
-    if (conn.connectionId !== connectionId) {
+    if (conn.connectionId !== connectionId || !isReady(courtId)) {
       reject('Kết nối vừa thay đổi. Lượt bấm cũ đã được bỏ qua.');
       return;
     }

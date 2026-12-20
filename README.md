@@ -1,83 +1,43 @@
-# Vovinam Tournament Management System — Frontend
+# Frontend Vovinam
 
-Giao diện web cho hệ thống quản lý giải đấu Vovinam — gồm 4 nhóm màn hình chạy trên cùng 1 mã nguồn: trang đăng nhập/quản trị (Admin, Bàn thư ký), trang vận hành tại từng sân (Trọng tài, Màn hình công khai), trang kết quả/báo cáo, và các trang in ấn (thẻ VĐV/trọng tài/trưởng đoàn/HLV, lịch thi đấu, sơ đồ nhánh đối kháng).
+Giao diện dùng React 19, TypeScript, Vite và SCSS Modules. Xem [hướng dẫn chạy chung](../README.md) để khởi động backend ở cổng 2004.
 
-## Công nghệ sử dụng
+## Lệnh trong thư mục này
 
-- **React 19 + TypeScript + Vite**
-- **SCSS Modules** — style theo từng component/trang, không đụng lẫn nhau
-- **@microsoft/signalr** — client realtime, đồng bộ với backend
-- **html2canvas + jsPDF + jspdf-autotable** — xuất thẻ/lịch thi đấu/kết quả thành PDF nhiều trang, kèm bảng biểu
-- **docx** — xuất kết quả ra file Word
-- **xlsx (SheetJS)** — import/export Excel (danh sách VĐV, cán bộ đoàn, nội dung thi đấu)
-- **lucide-react** — icon
-- **react-router v7** — điều hướng, kèm route guard theo vai trò
-
-## Cấu trúc thư mục
-
-```
-src/
-  pages/        Từng trang theo route (AdminLogin, ThietLapGiai, DoanVaVDV, NoiDungBocTham,
-                 BanThuKy, TrongTai, ManHinhCongKhai, KetQua, các trang In*...)
-  components/   Component dùng chung (AthleteAvatar, LightBoxes, Modal, FittedName,
-                 BracketView, LichThiDau, MatchLogPanel, LiveLightsPanel, SquadManager,
-                 RequireAdmin, RequireRole, ErrorBoundary...)
-  lib/
-    api/        Hàm gọi API theo từng domain (trongTaiApi, matchesApi, eventsApi...)
-    realtime/   Kết nối SignalR, store trạng thái trận sống (liveMatchStore, usePressedLights...)
-    audio/      Âm thanh thông báo (chuông báo hiệp)
-    domain/     Logic nghiệp vụ thuần (đánh số trận, tính điểm quyền...)
-    excel/      Đọc/ghi file Excel (import VĐV, cán bộ đoàn, nội dung thi đấu)
-    pdf/        Dựng layout PDF dùng chung (thẻ in, sơ đồ, lịch thi đấu)
-    utils/      Tiện ích chung
-  types/        Định nghĩa kiểu dữ liệu dùng chung với backend
-  styles/       Biến SCSS, style dùng chung giữa nhiều trang (theCard.module.scss...)
-```
-
-## Các trang chính
-
-| Trang | Vai trò |
+| Lệnh | Mục đích |
 |---|---|
-| Đăng nhập BTC | Đăng nhập Admin/Bàn thư ký, phát JWT dùng cho các trang quản trị |
-| Thiết lập giải | Cấu hình tên giải, số sân, logo/tiêu đề thẻ, tài khoản Bàn thư ký theo từng người |
-| Đoàn & VĐV | Quản lý đơn vị, vận động viên, cán bộ đoàn, import Excel, in thẻ |
-| Nội dung & bốc thăm | Tạo nội dung thi đấu, bốc thăm nhánh đối kháng/quyền |
-| Bàn thư ký | Trang vận hành chính ngày thi đấu — nhiều tab con: điều hành đối kháng, điều hành quyền, quản lý trọng tài, quản lý cán bộ đoàn... |
-| Trọng tài | Màn hình trên thiết bị của từng trọng tài — tự chọn danh tính, bấm chấm điểm |
-| Màn hình công khai | Bảng điểm hiển thị cho khán giả — tối giản, tương phản cao, tự scale theo mọi kích thước màn hình/máy chiếu |
-| Kết quả & báo cáo | Tổng hợp huy chương, sơ đồ nhánh, xuất PDF/Word |
-| In lịch thi đấu (đối kháng / quyền) | Xuất lịch thi đấu theo sân/nội dung ra PDF |
-| In sơ đồ đối kháng | Xuất sơ đồ nhánh đối kháng ra PDF |
-| In thẻ (VĐV / Trọng tài / Cán bộ đoàn) | Xuất PDF nhiều thẻ/trang theo đúng mẫu thiết kế |
+| `npm ci` | Cài các phiên bản trong package-lock.json |
+| `npm run dev` | Chạy giao diện Vite, mặc định ở cổng 5173 |
+| `npm run lint` | Kiểm tra mã bằng Oxlint |
+| `npm test` | Chạy các bài kiểm thử thuật toán và định dạng |
+| `npm run test:integration` | Dựng backend tạm rồi kiểm tra API, SQLite và SignalR |
+| `npm run build` | Kiểm tra kiểu và tạo giao diện trong `dist` |
+| `npm run check` | Chạy lint, kiểm thử nghiệp vụ, build và kiểm thử tích hợp |
 
-## Tính năng nổi bật
+Nên dùng Node.js 22.12 trở lên. Kiểm thử tích hợp cần .NET SDK 8. Vite chuyển tiếp `/api`, `/hubs`, `/uploads` và hai ảnh VĐV mặc định. Khi đổi cổng backend, đối chiếu `vite.config.ts`.
 
-- **Realtime hai chiều** — điểm số, đồng hồ, trạng thái hiệp, đèn giám định đồng bộ tức thời giữa Trọng tài ⇄ Bàn thư ký ⇄ Màn hình công khai qua SignalR, không cần tải lại trang.
-- **Đèn giám định đúng vị trí** — mỗi lượt bấm chỉ mang theo ID trọng tài; frontend tự khớp với danh sách phân công (sân + vị trí 1-5) để sáng đúng hàng, không suy đoán qua thứ tự bấm.
-- **Tự viết tắt tên khi tràn ô** (`FittedName`) — đo trực tiếp bằng trình duyệt (không đoán số ký tự), viết tắt dần từng từ đệm tới khi vừa khung in thẻ.
-- **Trọng tài tự nhận diện, chống trùng** — chọn tên 1 lần dùng cho cả giải, tự phát hiện khi bị đổi sân hoặc bị Bàn thư ký reset để chọn lại, không cần chọn lại khi chỉ đổi vị trí hoặc chuyển dự bị.
-- **Màn hình công khai chế độ kiosk** — tự vào toàn màn hình, tự co giãn theo mọi tỉ lệ khung hình, kèm chuông báo khi bắt đầu mỗi hiệp (ưu tiên file mp3 tự chọn, tự động chuyển sang âm thanh tổng hợp nếu thiếu file).
-- **In thẻ hàng loạt** — ghép nhiều thẻ/trang A4 theo đúng kích thước tuỳ chỉnh, tự tính số thẻ vừa mỗi trang.
-- **Phân quyền theo route** (`RequireAdmin`, `RequireRole`) — chặn thẳng ở phía frontend các trang quản trị nếu chưa đăng nhập đúng vai trò, song song với việc backend cũng tự kiểm tra lại.
-- **Tài khoản Bàn thư ký theo từng người** — Admin tạo/sửa/xoá tài khoản riêng cho mỗi Bàn thư ký ngay trong trang Thiết lập giải, không còn dùng chung 1 tài khoản.
+## Sửa theo màn hình
 
-## Cài đặt & chạy
+`src/App.tsx` khai báo đường dẫn và tải từng trang theo nhu cầu. `RequireAdmin` kiểm tra phiên đăng nhập, `RequireRole` giới hạn vai trò. Quyền truy cập API được thực thi ở backend.
 
-Yêu cầu: Node.js 18+.
+| Đường dẫn trong `src/pages` | Nơi bắt đầu |
+|---|---|
+| `ThietLapGiai` | `hooks/useTournamentSettings.ts` giữ cấu hình giải, `hooks/useEventCatalog.ts` xử lý danh mục. Biểu mẫu, tài khoản, logo và hộp thoại Excel nằm trong `components`. |
+| `DoanVaVDV` | `hooks` tách tải dữ liệu, lọc, sửa đoàn, sửa VĐV, chọn ảnh và nhập đăng ký. Bảng, hộp thoại và biểu mẫu nằm trong `components`. |
+| `NoiDungBocTham` | `participants.ts` chọn người tham dự, `useDraw.ts` xử lý bốc thăm. `components` chứa bảng và nút thao tác. |
+| `BanThuKy` | `hooks` xử lý sân và lịch. `tabs/doiKhang` và `tabs/quyen` chứa từng phần của màn hình điều hành. |
+| `TrongTai`, `ManHinhCongKhai` | Chọn thiết bị, chọn sân, theo dõi trận. `CourtScreen.tsx` điều phối màn hình từng sân. `useCourtFullscreen.ts` xử lý toàn màn hình. |
+| `KetQua` | `tabs` hiển thị bảng. `export/reportData.ts` chuẩn bị báo cáo cho Word và PDF. |
+| `InLichThiDauDoiKhang`, `InLichThiDauQuyen`, `InSoDoDoiKhang` | Tệp TSX cho bản xem trước, `exportSchedule.ts` hoặc `exportBrackets.ts` để tạo PDF. |
+| `InTheVDV`, `InTheTrongTai`, `InTheCanBoDoan` | Từng trang giữ mẫu thẻ riêng và dùng chung điều khiển, ảnh, logo và cách ghép trang. |
 
-```bash
-npm install
-npm run dev       # chạy dev server (HMR)
-npm run build     # build production ra thư mục dist/ (chạy tsc -b trước để kiểm tra kiểu dữ liệu)
-npm run lint      # kiểm tra bằng oxlint
-```
+## Phần dùng chung
 
-Khi phát triển, frontend cần trỏ đúng tới địa chỉ backend (API + SignalR) — cấu hình theo biến môi trường hoặc file cấu hình dùng chung trong `lib/api/`.
+- `src/lib/api` chứa các yêu cầu HTTP. `src/lib/realtime` giữ kết nối SignalR, dữ liệu trực tiếp, đồng hồ và đèn giám định.
+- `src/lib/domain` xử lý sơ đồ, thứ tự quyền, tính điểm và lấy tổng sắp. Bốc thăm và in lịch quyền cùng dùng `performanceOrders.ts`.
+- `src/lib/excel` xử lý tệp Excel phía trình duyệt. Workbook đăng ký ba sheet được chuyển tới `Features/Registration/Import` ở backend.
+- `src/components/CardPrinting` chứa điều khiển in, ảnh và logo. `src/lib/pdf/cards` tính kích thước và ghép thẻ A4. `src/lib/utils/printTitles.ts` định dạng tiêu đề sơ đồ và báo cáo.
+- `src/styles` giữ kiểu chung. Tệp `*.module.scss` của từng màn hình lớn nạp các phần trong `styles` theo thứ tự. Khi sửa một phần, kiểm tra cả hiển thị trên máy tính và thiết bị trọng tài.
+- `tests/fixtures/match.json` là tệp `match.json` từ dự án gốc, dùng để kiểm tra việc đánh số 330 trận. Dữ liệu này chỉ được đọc trong kiểm thử.
 
-## Xử lý lỗi mạng LAN
-
-Nếu máy chạy chương trình vào được nhưng điện thoại/máy khác trong cùng WiFi không vào được (thường gặp ngày thi đấu, do Windows Firewall, sai mạng WiFi, hoặc router bật "AP Isolation"), xem hướng dẫn chi tiết từng bước trong [`huong-dan-xu-ly-loi-mang-lan.md`](./huong-dan-xu-ly-loi-mang-lan.md).
-
-## Triển khai
-
-Sau `npm run build`, copy toàn bộ `dist/` vào `wwwroot/` của backend — backend ASP.NET Core sẽ phục vụ luôn giao diện này cùng lúc với API, chạy trên cùng 1 cổng, không cần server web riêng cho frontend. Nếu frontend nằm cùng thư mục cha với `vovinam-backend`, có thể dùng thẳng script `build-publish.bat` trong backend để tự làm bước này rồi publish luôn thành file `.exe`.
+Giữ đúng chữ hoa và thường khi đặt tên tệp. Các đường dẫn cũ viết sai đã được sửa thành `tabs/doiKhang/CombatCorner.tsx` và `tabs/quyen/QuyenTeamStrip.tsx`. Khi cập nhật từ ZIP, giải nén vào thư mục mới để tránh trộn tệp cũ.

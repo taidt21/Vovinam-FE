@@ -2,7 +2,6 @@ import type { Match } from '../../types';
 import type { LockedQuyenScore } from '../api/quyenJudgeScoreApi';
 import type { QuyenLuotHoanThanhWire } from '../api/quyenLuotApi';
 import type { PerformanceOrderWire } from '../api/performanceOrderApi';
-import { apiGet } from '../api/api';
 
 export interface DoiKhangMedals {
   vang: string;
@@ -44,9 +43,4 @@ export interface Standings {
   doiKhang: Partial<Record<string, DoiKhangMedals>>;
   quyen: Partial<Record<string, RankingResult>>;
   medalTally: MedalTally[];
-}
-
-export function fetchStandings(eventId?: string): Promise<Standings> {
-  const query = eventId ? '?eventId=' + encodeURIComponent(eventId) : '';
-  return apiGet<Standings>('/results/standings' + query);
 }

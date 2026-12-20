@@ -1,8 +1,7 @@
 import type { LiveQuyenState } from '../../types/liveQuyen';
-import { createCourtSnapshotGuard, ensureStarted, ensureJoinedCourt, getConnection } from './matchHubConnection';
+import { isReady, ensureJoinedCourt, getConnection } from './matchHubConnection';
 import { serverNow } from './serverClock';
 
-const snapshotGuard = createCourtSnapshotGuard();
 const cache = new Map<string, LiveQuyenState | null>();
 const listenersByCourtId = new Map<string, Set<(state: LiveQuyenState | null) => void>>();
 
@@ -18,9 +17,7 @@ function ensureHandlersRegistered() {
   const conn = getConnection();
 
   conn.on('CourtSnapshot', (courtId: string, snapshot: { quyenState: LiveQuyenState | null }) => {
-    if (snapshotGuard.accepts(courtId)) {
-      notify(courtId, snapshot.quyenState ?? null);
-    }
+    notify(courtId, snapshot.quyenState ?? null);
   });
   conn.on('QuyenStateUpdated', (courtId: string, state: LiveQuyenState) => {
     notify(courtId, state);
@@ -42,33 +39,36 @@ export function applyConfirmedQuyenState(previous: LiveQuyenState, next: LiveQuy
   const current = cache.get(previous.courtId);
   if (current?.eventId === previous.eventId && current.athleteId === previous.athleteId
       && current.teamId === previous.teamId && current.capNhatLuc === previous.capNhatLuc) {
-    snapshotGuard.changed(previous.courtId);
     notify(previous.courtId, next);
   }
 }
 
-export function publishQuyenState(state: LiveQuyenState): void {
+// Chỉ nhận trạng thái máy chủ đã lưu qua QuyenStateUpdated/QuyenStateCleared.
+// Không xếp hàng lệnh của phiên cũ để phát lại khi mạng phục hồi.
+async function sendTurnCommand(courtId: string, method: string, payload: unknown) {
   ensureHandlersRegistered();
-  const finishWrite = snapshotGuard.begin(state.courtId);
-  notify(state.courtId, state);
-  ensureStarted()
-    .then((conn) => conn.invoke('PublishQuyenState', state.courtId, state))
-    .then(finishWrite, () => {
-      finishWrite();
-      void ensureJoinedCourt(state.courtId, true).catch(() => {});
-    });
+  if (!isReady(courtId)) throw new Error('Đang đồng bộ sân.');
+  try {
+    await getConnection().invoke(method, courtId, payload);
+  } catch (error) {
+    if (isReady(courtId)) await ensureJoinedCourt(courtId, true).catch(() => {});
+    throw error;
+  }
 }
 
-export function clearQuyenState(courtId: string): void {
-  ensureHandlersRegistered();
-  const finishWrite = snapshotGuard.begin(courtId);
-  notify(courtId, null);
-  ensureStarted()
-    .then((conn) => conn.invoke('ClearQuyenState', courtId))
-    .then(finishWrite, () => {
-      finishWrite();
-      void ensureJoinedCourt(courtId, true).catch(() => {});
-    });
+function versionOf(state: LiveQuyenState) {
+  const { eventId, athleteId, teamId, orderId, capNhatLuc } = state;
+  return { eventId, athleteId, teamId, orderId, capNhatLuc };
+}
+
+export function publishQuyenState(state: LiveQuyenState, previous: LiveQuyenState | null) {
+  return sendTurnCommand(state.courtId, 'PublishQuyenState', {
+    ...state, expected: previous ? versionOf(previous) : null,
+  });
+}
+
+export function restWaitingQuyen(state: LiveQuyenState) {
+  return sendTurnCommand(state.courtId, 'RestWaitingQuyen', versionOf(state));
 }
 
 export function subscribeQuyenState(

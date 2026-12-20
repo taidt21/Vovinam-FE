@@ -1,0 +1,54 @@
+import { useEffect, useState, type FormEvent } from "react";
+import type { Tournament } from "../../../types";
+import { apiGet, apiPut } from "../../../lib/api/api";
+
+export function useTournamentSettings(setLoadError: (message: string) => void) {
+  const [tournament, setTournament] = useState<Tournament | null>(null);
+  const [form, setForm] = useState({
+    ten: "",
+    soSan: 1,
+    choPhepHiepPhu: false,
+    heSoVang: 50,
+    heSoBac: 20,
+    heSoDong: 10,
+    choPhepDongHangBaQuyen: true,
+    cuaSoDongThuanGiay: 1.5,
+    tieuDeThe: "",
+  });
+  const [savingTournament, setSavingTournament] = useState(false);
+  useEffect(() => {
+    apiGet<Tournament>("/tournament")
+      .then((t) => {
+        setTournament(t);
+        setForm({
+          ten: t.ten,
+          soSan: t.soSan,
+          choPhepHiepPhu: t.choPhepHiepPhu,
+          heSoVang: t.heSoVang,
+          heSoBac: t.heSoBac,
+          heSoDong: t.heSoDong,
+          choPhepDongHangBaQuyen: t.choPhepDongHangBaQuyen,
+          cuaSoDongThuanGiay: t.cuaSoDongThuanGiay,
+          tieuDeThe: t.tieuDeThe,
+        });
+      })
+      .catch(() =>
+        setLoadError("Không tải được thông tin giải — kiểm tra backend đã chạy chưa"),
+      );
+  }, [setLoadError]);
+  const handleSubmitTournament = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingTournament(true);
+    try {
+      const updated = await apiPut<Tournament>("/tournament", form);
+      setTournament(updated);
+    } catch {
+      setLoadError("Lưu thông tin giải thất bại — kiểm tra backend đã chạy chưa");
+    } finally {
+      setSavingTournament(false);
+    }
+  };
+  return { tournament, form, setForm, savingTournament, handleSubmitTournament };
+}
+
+export type TournamentSettings = ReturnType<typeof useTournamentSettings>;

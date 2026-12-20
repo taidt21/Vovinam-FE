@@ -1,16 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useHubData } from '../realtime/useHubData';
 import { fetchCourts, type CourtBasic } from './courts';
 
 export function useCourts(): { courts: CourtBasic[]; loadingCourts: boolean } {
-  const [courts, setCourts] = useState<CourtBasic[]>([]);
-  const [loadingCourts, setLoadingCourts] = useState(true);
-
-  useEffect(() => {
-    fetchCourts()
-      .then(setCourts)
-      .catch(() => {})
-      .finally(() => setLoadingCourts(false));
-  }, []);
-
+  const { value: courts, status } = useHubData('TournamentChanged', fetchCourts, []);
+  const loadingCourts = status !== 'ready';
   return { courts, loadingCourts };
 }

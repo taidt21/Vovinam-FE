@@ -1,26 +1,4 @@
-// File này ĐÃ ĐƯỢC TÁCH NHỎ (trước đây hơn 3400 dòng dồn hết vào 1
-// file, rất khó tìm/sửa) — toàn bộ CSS thật nằm trong thư mục
-// ./styles/, chia theo từng khu vực chức năng. File này chỉ còn việc
-// gộp lại tất cả các phần đó, để 7 component đang import
-// "BanThuKy.module.scss" (BanThuKy.tsx và các tab con) KHÔNG cần sửa
-// gì cả — vẫn cùng 1 đường dẫn import, cùng object `styles` như cũ.
-//
-// Muốn sửa CSS của màn nào, vào thẳng đúng file con tương ứng trong
-// ./styles/ — không cần mở lại file 3400 dòng này nữa:
-//   _layout.scss        khung trang chung (BanThuKy.tsx)
-//   _doi-khang.scss      tab Điều hành đối kháng
-//   _quyen.scss          tab Điều hành quyền
-//   _schedule.scss       2 tab lịch thi đấu (đối kháng + quyền)
-//   _trong-tai.scss      tab Trọng tài
-//   _recovery.scss       màn khôi phục trận đấu
-//   _shared.scss         class DÙNG CHUNG ≥2 màn — sửa ở đây ảnh
-//                        hưởng nhiều nơi, cân nhắc kỹ
-//   _unused-legacy.scss  class rà không thấy nơi nào còn dùng — xem
-//                        trước khi định dọn CSS chết
-//
-// @use (không phải @import kiểu cũ) để khớp đúng cách file gốc đã
-// dùng cho biến số (@use '../../styles/variables' as *) — mỗi file
-// con tự @use lại biến số riêng, không cần khai báo lại ở đây.
+// Giữ thứ tự nạp các phần dùng chung và kiểu của từng tab.
 @use './styles/layout';
 @use './styles/doi-khang';
 @use './styles/quyen';

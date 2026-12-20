@@ -1,6 +1,7 @@
 import { apiGet } from '../api/api';
 
 let offsetMs = 0;
+let measurement = 0;
 
 // Ước lượng độ lệch giữa đồng hồ máy này và đồng hồ server — bù trừ độ
 // trễ mạng bằng cách giả định đường đi/về mất thời gian bằng nhau (kiểu
@@ -9,10 +10,13 @@ let offsetMs = 0;
 // thi đấu.
 export async function calibrateServerClock(): Promise<void> {
   try {
+    const current = ++measurement;
     const t0 = Date.now();
     const serverMs = await apiGet<number>('/time');
     const t1 = Date.now();
     const roundTrip = t1 - t0;
+    // Bỏ mẫu trả về muộn sau một lần nối lại hoặc lúc điện thoại ngủ.
+    if (current !== measurement || roundTrip < 0 || roundTrip > 3000 || !Number.isFinite(serverMs)) return;
     const serverTimeAtT1 = serverMs + roundTrip / 2;
     offsetMs = serverTimeAtT1 - t1;
   } catch {

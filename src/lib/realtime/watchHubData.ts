@@ -1,4 +1,4 @@
-import { ensureStarted, getConnection, subscribeConnectionState } from './matchHubConnection';
+import { getConnection, subscribeConnectionState } from './matchHubConnection';
 
 // Đăng ký trước khi đọc. Nếu có thay đổi giữa hai thời điểm, bỏ kết quả
 // cũ và đọc lại một lần sau khi yêu cầu đang chạy kết thúc.
@@ -12,31 +12,34 @@ export function watchHubData<T>(
   let active = true;
   let connected: boolean | undefined;
   let revision = 0;
+  let session = 0;
   let pending: Promise<void> | undefined;
   let retry = 0;
 
   function refresh() {
+    if (!active) return Promise.resolve();
     revision++;
     clearTimeout(retry);
-    if (!pending) pending = Promise.resolve().then(load);
+    const current = session;
+    if (!pending) pending = Promise.resolve().then(() => load(current));
     return pending;
   }
 
-  async function load() {
-    while (active) {
+  async function load(current: number) {
+    while (active && current === session) {
       const requested = revision;
       try {
         const value = await read();
-        if (active && requested === revision) apply(value);
+        if (active && current === session && requested === revision) apply(value);
       } catch {
-        if (active && requested === revision) {
+        if (active && current === session && requested === revision) {
           options.onError?.();
           retry = window.setTimeout(refresh, 5000);
         }
       }
       if (requested === revision) break;
     }
-    pending = undefined;
+    if (current === session) pending = undefined;
   }
 
   function changed(payload: unknown) {
@@ -50,28 +53,24 @@ export function watchHubData<T>(
   function resume() {
     if (document.visibilityState === 'visible') {
       reset();
-      void ensureStarted().catch(() => {});
     }
   }
 
   events.forEach(event => hub.on(event, changed));
   hub.on('TournamentReset', reset);
   const unsubscribe = subscribeConnectionState(up => {
-    if (up === connected) return;
     const initial = connected === undefined;
     connected = up;
-    if (initial || up) reset();
-    else {
-      options.invalidate?.();
-      revision++;
-    }
+    // Không chờ request của phiên cũ bị treo mới đọc dữ liệu sau khi nối lại.
+    session++;
+    pending = undefined;
+    clearTimeout(retry);
+    options.invalidate?.();
+    if (up) void refresh();
+    else if (initial) retry = window.setTimeout(refresh, 250);
   });
-  void ensureStarted().catch(() => {});
   const fallback = window.setInterval(() => {
-    if (!connected) {
-      if (!pending) refresh();
-      void ensureStarted().catch(() => {});
-    }
+    if (!connected && !pending) void refresh();
   }, 15000);
   document.addEventListener('visibilitychange', resume);
   function unsubscribeAll() {

@@ -19,12 +19,7 @@ import { LY_DO_OPTIONS } from "../helpers";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import styles from "../BanThuKy.module.scss";
 
-type ScheduleFilter =
-  | "tat_ca"
-  | "san_sang"
-  | "dang_thi"
-  | "da_xong"
-  | "cho_xac_dinh";
+import { nhanVong, scheduleStatus, type ScheduleFilter } from "./doiKhang/scheduleStatus";
 
 const FILTERS: { value: ScheduleFilter; label: string }[] = [
   { value: "tat_ca", label: "Tất cả" },
@@ -33,12 +28,6 @@ const FILTERS: { value: ScheduleFilter; label: string }[] = [
   { value: "da_xong", label: "Đã xong" },
   { value: "cho_xac_dinh", label: "Chờ VĐV" },
 ];
-
-// Vòng 32 và Vòng 16 gộp chung nhãn "Vòng loại" khi hiện — đúng quy ước
-// đang dùng ở trang xuất PDF đối kháng, để mọi nơi khớp nhau.
-function nhanVong(vong: string): string {
-  return vong === "Vòng 32" || vong === "Vòng 16" ? "Vòng loại" : vong;
-}
 
 export default function DoiKhangScheduleTab({
   numbered,
@@ -114,27 +103,10 @@ export default function DoiKhangScheduleTab({
     return () => unsubs.forEach((unsub) => unsub());
   }, [courts]);
 
-  const currentCourtLive = liveStatesByCourtId[currentCourtId];
-  const trueCourtBusy =
-    currentCourtLive?.trangThai === "dang_thi" ||
-    currentCourtLive?.trangThai === "nghi_giua_hiep" ||
-    currentCourtLive?.trangThai === "tam_dung";
-  const courtHasPendingStart = currentCourtLive?.trangThai === "cho_bat_dau";
-
-  const rowStatus = (item: NumberedMatch): Exclude<ScheduleFilter, "tat_ca"> => {
-    const { match } = item;
-    const readyToPlay = !!match.athleteRedId && !!match.athleteBlueId;
-    const live = match.courtId ? liveStatesByCourtId[match.courtId] : null;
-    const isLive =
-      live?.trangThai === "dang_thi" ||
-      live?.trangThai === "nghi_giua_hiep" ||
-      live?.trangThai === "tam_dung" ||
-      live?.trangThai === "cho_bat_dau";
-    if (match.trangThai === "da_hoan_thanh") return "da_xong";
-    if (isLive || match.trangThai === "dang_thi") return "dang_thi";
-    if (readyToPlay) return "san_sang";
-    return "cho_xac_dinh";
-  };
+  const { rowStatus, trueCourtBusy, courtHasPendingStart } = useMemo(
+    () => scheduleStatus(liveStatesByCourtId, currentCourtId),
+    [liveStatesByCourtId, currentCourtId],
+  );
 
   const counts = useMemo(() => {
     const result = {
@@ -147,9 +119,7 @@ export default function DoiKhangScheduleTab({
       result[rowStatus(item)] += 1;
     });
     return result;
-    // rowStatus reads the current realtime snapshot map.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [numbered, liveStatesByCourtId]);
+  }, [numbered, rowStatus]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("vi");
@@ -169,9 +139,7 @@ export default function DoiKhangScheduleTab({
         .toLocaleLowerCase("vi");
       return searchable.includes(q);
     });
-    // rowStatus reads the current realtime snapshot map.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [numbered, query, filter, eventOf, athleteName, liveStatesByCourtId]);
+  }, [numbered, query, filter, eventOf, athleteName, rowStatus]);
 
   return (
     <section className={`${styles.listCard} ${styles.scheduleCard}`}>

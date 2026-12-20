@@ -1,7 +1,5 @@
-/** @format */
-
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Plus, Search, Trash2, Upload, FileSpreadsheet } from "lucide-react";
+import { Plus, Search, Trash2, Upload, FileSpreadsheet } from "lucide-react";
 import { apiGet, apiPost } from "../../lib/api/api";
 import { normalizeVi } from "../../lib/utils/text";
 import { parseStaffWorkbook } from "../../lib/excel/staffExcelImport";
@@ -14,25 +12,14 @@ import {
   uploadCanBoDoanAnh,
   type CanBoDoanWire,
 } from "../../lib/api/canBoDoanApi";
-import {
-  fetchTheVdvLogos,
-  type TheVdvLogoWire,
-} from "../../lib/api/theVdvLogosApi";
 import theTruongDoanBg from "../../assets/the-truong-doan.jpg";
 import theHuanLuyenVienBg from "../../assets/the-huan-luyen-vien.jpg";
 import FittedName from "../../components/FittedName/FittedName";
 import sharedStyles from "../../styles/theCard.module.scss";
 import styles from "./InTheCanBoDoan.module.scss";
-
-// Y hệt hằng số/hàm ghép trang ở InTheVDV.tsx/InTheTrongTai.tsx.
-const A4_RONG_MM = 210;
-const A4_CAO_MM = 297;
-const KHE_HO_MM = 5;
-const LE_TOI_THIEU_MM = 8;
-const THE_RONG_MAC_DINH = 94.5;
-const THE_CAO_MAC_DINH = 131;
-const THE_KICH_THUOC_MIN = 20;
-const TY_LE_THE_MAC_DINH = 3329 / 4616;
+import CardPrintControls from "../../components/CardPrinting/CardPrintControls";
+import { useCardBranding } from "../../components/CardPrinting/useCardBranding";
+import CardPhoto from "../../components/CardPrinting/CardPhoto";
 
 const VAI_TRO_OPTIONS: { value: string; label: string }[] = [
   { value: "truong_doan", label: "Trưởng đoàn" },
@@ -43,95 +30,15 @@ function nhanVaiTro(vaiTro: string): string {
   return VAI_TRO_OPTIONS.find((o) => o.value === vaiTro)?.label ?? vaiTro;
 }
 
-function clamp(v: number, lo: number, hi: number): number {
-  if (!Number.isFinite(v)) return lo;
-  return Math.min(hi, Math.max(lo, v));
-}
-
-function soLuongVua(
-  dodaiTrang: number,
-  dodaiThe: number,
-  khe: number,
-  leToiThieu: number,
-): number {
-  const n = Math.floor((dodaiTrang - 2 * leToiThieu + khe) / (dodaiThe + khe));
-  return Math.max(1, n);
-}
-
-function veKeCat(
-  doc: import("jspdf").jsPDF,
-  pageW: number,
-  pageH: number,
-  marginX: number,
-  marginY: number,
-  cardW: number,
-  cardH: number,
-  cols: number,
-  rows: number,
-) {
-  doc.setDrawColor(200);
-  doc.setLineWidth(0.15);
-  doc.setLineDashPattern([1, 1], 0);
-  for (let c = 1; c < cols; c++) {
-    const x = marginX + c * cardW + (c - 0.5) * KHE_HO_MM;
-    doc.line(x, 0, x, pageH);
-  }
-  for (let r = 1; r < rows; r++) {
-    const y = marginY + r * cardH + (r - 0.5) * KHE_HO_MM;
-    doc.line(0, y, pageW, y);
-  }
-  doc.setLineDashPattern([], 0);
-}
-
-function khoiTen(hoTen: string): string {
-  const parts = hoTen.trim().split(/\s+/).filter(Boolean);
-  const last = parts[parts.length - 1] ?? "";
-  return last.slice(0, 1).toUpperCase() || "?";
-}
-
-function CardPhoto({
-  name,
-  photoUrl,
-}: {
-  name: string;
-  photoUrl?: string | null;
-}) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [photoUrl]);
-
-  if (photoUrl && !failed) {
-    return (
-      <img
-        src={photoUrl}
-        alt={name}
-        className={sharedStyles.photoImg}
-        onError={() => setFailed(true)}
-        crossOrigin="anonymous"
-      />
-    );
-  }
-
-  return <div className={sharedStyles.photoFallback}>{khoiTen(name)}</div>;
-}
-
 export default function InTheCanBoDoan() {
   const [list, setList] = useState<CanBoDoanWire[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [exporting, setExporting] = useState(false);
-  const [exportTien, setExportTien] = useState<{ da: number; tong: number } | null>(
-    null,
-  );
-  const [exportLoi, setExportLoi] = useState<string | null>(null);
-  const [cardWmm, setCardWmm] = useState(THE_RONG_MAC_DINH);
-  const [cardHmm, setCardHmm] = useState(THE_CAO_MAC_DINH);
-  const [tieuDeThe, setTieuDeThe] = useState("");
-  const [logos, setLogos] = useState<TheVdvLogoWire[]>([]);
+
+  const { tieuDeThe, logos } = useCardBranding();
+
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [hoTenMoi, setHoTenMoi] = useState("");
   const [vaiTroMoi, setVaiTroMoi] = useState(VAI_TRO_OPTIONS[0].value);
@@ -142,43 +49,23 @@ export default function InTheCanBoDoan() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    apiGet<{ tieuDeThe: string }>("/tournament")
-      .then((t) => setTieuDeThe(t.tieuDeThe ?? ""))
-      .catch(() => {});
-    fetchTheVdvLogos()
-      .then(setLogos)
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
     Promise.all([fetchCanBoDoan(), apiGet<Team[]>("/dashboard/teams")])
       .then(([canBo, teamList]) => {
         setList(canBo);
         setTeams(teamList);
         if (teamList[0]) setTeamIdMoi(teamList[0].id);
       })
-      .catch(() =>
-        setLoadError("Không tải được dữ liệu — kiểm tra backend đã chạy chưa"),
-      )
+      .catch(() => setLoadError("Không tải được dữ liệu — kiểm tra backend đã chạy chưa"))
       .finally(() => setLoading(false));
   }, []);
 
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  const cardW = clamp(cardWmm, THE_KICH_THUOC_MIN, A4_RONG_MM - 2 * LE_TOI_THIEU_MM);
-  const cardH = clamp(cardHmm, THE_KICH_THUOC_MIN, A4_CAO_MM - 2 * LE_TOI_THIEU_MM);
-  const cols = soLuongVua(A4_RONG_MM, cardW, KHE_HO_MM, LE_TOI_THIEU_MM);
-  const rows = soLuongVua(A4_CAO_MM, cardH, KHE_HO_MM, LE_TOI_THIEU_MM);
-  const moiTrang = cols * rows;
-
   const sorted = useMemo(() => {
     const q = search.trim().toLowerCase();
     return [...list]
       .filter(
-        (c) =>
-          !q ||
-          c.hoTen.toLowerCase().includes(q) ||
-          c.teamTen.toLowerCase().includes(q),
+        (c) => !q || c.hoTen.toLowerCase().includes(q) || c.teamTen.toLowerCase().includes(q),
       )
       .sort((a, b) => a.hoTen.localeCompare(b.hoTen, "vi"));
   }, [list, search]);
@@ -250,9 +137,7 @@ export default function InTheCanBoDoan() {
         return;
       }
 
-      const idByTeamName = new Map(
-        teams.map((t) => [normalizeVi(t.ten), t.id] as const),
-      );
+      const idByTeamName = new Map(teams.map((t) => [normalizeVi(t.ten), t.id] as const));
       let listMoi = [...list];
       let soLoi = 0;
 
@@ -291,69 +176,9 @@ export default function InTheCanBoDoan() {
         );
       }
     } catch (err) {
-      setImportLoi(
-        err instanceof Error ? `Import lỗi: ${err.message}` : "Import thất bại.",
-      );
+      setImportLoi(err instanceof Error ? `Import lỗi: ${err.message}` : "Import thất bại.");
     } finally {
       setDangImport(false);
-    }
-  };
-
-  const xuatPDF = async () => {
-    setExportLoi(null);
-    setExporting(true);
-    setExportTien({ da: 0, tong: sorted.length });
-    try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import("html2canvas"),
-        import("jspdf"),
-      ]);
-      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const pageW = doc.internal.pageSize.getWidth();
-      const pageH = doc.internal.pageSize.getHeight();
-
-      const contentW = cols * cardW + (cols - 1) * KHE_HO_MM;
-      const marginX = (pageW - contentW) / 2;
-      const contentH = rows * cardH + (rows - 1) * KHE_HO_MM;
-      const marginY = (pageH - contentH) / 2;
-
-      for (let i = 0; i < sorted.length; i++) {
-        const c = sorted[i];
-        const el = cardRefs.current.get(c.id);
-        if (!el) continue;
-
-        const viTri = i % moiTrang;
-        if (viTri === 0) {
-          if (i > 0) doc.addPage();
-          veKeCat(doc, pageW, pageH, marginX, marginY, cardW, cardH, cols, rows);
-        }
-
-        const rongHienThiPx = el.getBoundingClientRect().width || 1;
-        const rongMucTieuPx = (cardW / 25.4) * 300;
-        const scale = Math.min(10, Math.max(1, rongMucTieuPx / rongHienThiPx));
-
-        const canvas = await html2canvas(el, {
-          scale,
-          backgroundColor: "#ffffff",
-          useCORS: true,
-        });
-        const imgData = canvas.toDataURL("image/png");
-
-        const cot = viTri % cols;
-        const hang = Math.floor(viTri / cols);
-        const oX = marginX + cot * (cardW + KHE_HO_MM);
-        const oY = marginY + hang * (cardH + KHE_HO_MM);
-        doc.addImage(imgData, "PNG", oX, oY, cardW, cardH, undefined, "FAST");
-
-        setExportTien({ da: i + 1, tong: sorted.length });
-      }
-
-      doc.save("the-truong-doan-hlv.pdf");
-    } catch {
-      setExportLoi("Xuất PDF thất bại — thử lại.");
-    } finally {
-      setExporting(false);
-      setExportTien(null);
     }
   };
 
@@ -396,7 +221,8 @@ export default function InTheCanBoDoan() {
           <button
             className={sharedStyles.btnPrimary}
             onClick={themMoi}
-            disabled={dangThem || !hoTenMoi.trim() || !teamIdMoi}>
+            disabled={dangThem || !hoTenMoi.trim() || !teamIdMoi}
+          >
             <Plus size={16} /> {dangThem ? "Đang thêm..." : "Thêm"}
           </button>
         </div>
@@ -404,7 +230,8 @@ export default function InTheCanBoDoan() {
         <button
           className={styles.importBtn}
           onClick={() => fileInputRef.current?.click()}
-          disabled={dangImport}>
+          disabled={dangImport}
+        >
           <FileSpreadsheet size={16} />
           {dangImport ? "Đang import..." : "Import Excel"}
           <input
@@ -429,49 +256,13 @@ export default function InTheCanBoDoan() {
           />
         </div>
 
-        <div className={sharedStyles.sizeBox}>
-          <span>Kích thước thẻ</span>
-          <input
-            type="number"
-            className={sharedStyles.sizeInput}
-            value={cardWmm}
-            min={THE_KICH_THUOC_MIN}
-            max={A4_RONG_MM - 2 * LE_TOI_THIEU_MM}
-            step={0.5}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setCardWmm(v);
-              setCardHmm(Math.round((v / TY_LE_THE_MAC_DINH) * 10) / 10);
-            }}
-          />
-          <span>×</span>
-          <input
-            type="number"
-            className={sharedStyles.sizeInput}
-            value={cardHmm}
-            min={THE_KICH_THUOC_MIN}
-            max={A4_CAO_MM - 2 * LE_TOI_THIEU_MM}
-            step={0.5}
-            onChange={(e) => setCardHmm(Number(e.target.value))}
-          />
-          <span>mm</span>
-          <span className={sharedStyles.sizeHint}>
-            → {cols}×{rows} = {moiTrang} thẻ/trang
-          </span>
-        </div>
+        <CardPrintControls
+          sorted={sorted}
+          cardRefs={cardRefs}
+          filename="the-truong-doan-hlv.pdf"
+          errorMessage="Xuất PDF thất bại — thử lại."
+        />
 
-        <button
-          className={sharedStyles.exportBtn}
-          onClick={xuatPDF}
-          disabled={exporting || sorted.length === 0}>
-          <Download size={16} />
-          {exporting
-            ? `Đang xuất... (${exportTien?.da ?? 0}/${exportTien?.tong ?? 0})`
-            : `Tải file PDF (${sorted.length} thẻ · ${Math.ceil(
-                sorted.length / moiTrang,
-              )} trang)`}
-        </button>
-        {exportLoi && <p className={sharedStyles.exportLoi}>{exportLoi}</p>}
         {importLoi && <p className={sharedStyles.exportLoi}>{importLoi}</p>}
       </div>
 
@@ -498,11 +289,10 @@ export default function InTheCanBoDoan() {
                 ref={(el) => {
                   if (el) cardRefs.current.set(c.id, el);
                 }}
-                className={sharedStyles.card}>
+                className={sharedStyles.card}
+              >
                 <img src={bg} alt="" className={sharedStyles.cardBg} />
-                {tieuDeThe.trim() && (
-                  <div className={sharedStyles.tieuDe}>{tieuDeThe}</div>
-                )}
+                {tieuDeThe.trim() && <div className={sharedStyles.tieuDe}>{tieuDeThe}</div>}
                 {logos.length > 0 && (
                   <div className={sharedStyles.logoRow}>
                     {logos.map((logo) => (
@@ -533,7 +323,8 @@ export default function InTheCanBoDoan() {
               <select
                 className={sharedStyles.textInput}
                 value={c.teamId}
-                onChange={(e) => doiTeam(c, e.target.value)}>
+                onChange={(e) => doiTeam(c, e.target.value)}
+              >
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.ten}
@@ -560,7 +351,8 @@ export default function InTheCanBoDoan() {
                   className={sharedStyles.deleteBtn}
                   onClick={() => xoa(c)}
                   aria-label={`Xoá ${c.hoTen}`}
-                  title={`Xoá ${c.hoTen}`}>
+                  title={`Xoá ${c.hoTen}`}
+                >
                   <Trash2 size={13} />
                 </button>
               </div>

@@ -1,0 +1,157 @@
+@use '../../../styles/variables' as *;
+
+.main {
+    position: relative;
+    min-width: 0;
+    padding: 28px;
+    border: 1px solid $color-border;
+    border-radius: 18px;
+    background: $color-surface;
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, .02),
+        0 10px 28px rgba(15, 23, 42, .045);
+
+    &::before {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 22px;
+        right: 22px;
+        height: 3px;
+        border-radius: 0 0 999px 999px;
+        background: linear-gradient(
+            90deg,
+            $color-do 0%,
+            rgba($color-do, .34) 62%,
+            transparent 100%
+        );
+        pointer-events: none;
+    }
+}
+
+.emptyMain,
+.emptyList {
+    padding: 54px 28px;
+    text-align: center;
+    border: 1px dashed $color-border;
+    border-radius: 16px;
+    background: $color-bg;
+
+    strong {
+        display: block;
+        margin-bottom: 7px;
+    }
+
+    p {
+        margin: 0;
+        font-size: 14px;
+        color: $color-text-muted;
+    }
+}
+
+.resultHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 22px;
+    margin: -2px -2px 26px;
+    padding: 2px 2px 24px;
+    border-bottom: 1px solid $color-border;
+}
+
+.resultType {
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.eventTitle {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 30px);
+    line-height: 1.25;
+    font-weight: 800;
+    color: $color-text;
+}
+
+.eventBadges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+
+    span {
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+        padding: 5px 10px;
+        border: 1px solid $color-border;
+        border-radius: 999px;
+        background: $color-bg;
+        color: $color-text-muted;
+        font-size: 12px;
+        font-weight: 700;
+    }
+}
+
+.progressSummary {
+    min-width: 180px;
+    padding: 16px 18px;
+    border: 1px solid $color-border;
+    border-radius: 13px;
+    background: $color-bg;
+
+    strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 24px;
+        color: $color-text;
+    }
+
+    >span {
+        display: block;
+        margin-bottom: 10px;
+        font-size: 12.5px;
+        color: $color-text-muted;
+    }
+}
+
+.progressTrack {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba($color-text-muted, .12);
+
+    span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: $color-do;
+        transition: width .25s ease;
+    }
+}
+
+.sectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 28px 0 14px;
+
+    strong {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 16px;
+    }
+
+    >div>span {
+        display: block;
+        font-size: 13px;
+        color: $color-text-muted;
+    }
+}
+
+.bracketShell {
+    overflow-x: auto;
+    padding: 2px;
+    border-radius: 10px;
+}

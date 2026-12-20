@@ -6,7 +6,9 @@ import type { Athlete, AthleteRecord, CompetitionEvent, Match } from "../../type
 import { fetchEvents } from "../../lib/api/eventsApi";
 import { apiGet } from "../../lib/api/api";
 import { numberDoiKhangMatches } from "../../lib/domain/bracket";
-import { compareNhomTuoi, formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
+import { compareNhomTuoi } from "../../lib/utils/nhomTuoi";
+import { bracketTitle } from "../../lib/utils/printTitles";
+import { exportBrackets } from "./exportBrackets";
 import BracketView from "../../components/BracketView/BracketView";
 import styles from "./InSoDoDoiKhang.module.scss";
 
@@ -18,9 +20,7 @@ export default function InSoDoDoiKhang() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [exportTien, setExportTien] = useState<{ da: number; tong: number } | null>(
-    null,
-  );
+  const [exportTien, setExportTien] = useState<{ da: number; tong: number } | null>(null);
   const [exportLoi, setExportLoi] = useState<string | null>(null);
 
   const pageRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -38,9 +38,7 @@ export default function InSoDoDoiKhang() {
         setTeams(teamsData);
         setMatches(matchesData);
       })
-      .catch(() =>
-        setLoadError("Không tải được dữ liệu — kiểm tra backend đã chạy chưa"),
-      )
+      .catch(() => setLoadError("Không tải được dữ liệu — kiểm tra backend đã chạy chưa"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -71,8 +69,7 @@ export default function InSoDoDoiKhang() {
         .filter((e) => e.loai === "doi_khang" && bracketsByEvent[e.id])
         .sort(
           (a, b) =>
-            compareNhomTuoi(a.nhomTuoi, b.nhomTuoi) ||
-            (a.hangCan ?? 0) - (b.hangCan ?? 0),
+            compareNhomTuoi(a.nhomTuoi, b.nhomTuoi) || (a.hangCan ?? 0) - (b.hangCan ?? 0),
         ),
     [events, bracketsByEvent],
   );
@@ -87,60 +84,7 @@ export default function InSoDoDoiKhang() {
     setExporting(true);
     setExportTien({ da: 0, tong: doiKhangEvents.length });
     try {
-      const [{ default: html2canvas }, { jsPDF }, { dangKyFontVN }] = await Promise.all([
-        import("html2canvas"),
-        import("jspdf"),
-        import("../../lib/pdf/robotoVietnamese"),
-      ]);
-      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-      dangKyFontVN(doc);
-      const pageW = doc.internal.pageSize.getWidth();
-      const pageH = doc.internal.pageSize.getHeight();
-      const margin = 10;
-      const titleSpace = 14;
-
-      for (let i = 0; i < doiKhangEvents.length; i++) {
-        const ev = doiKhangEvents[i];
-        const el = pageRefs.current.get(ev.id);
-        if (!el) continue;
-
-        const canvas = await html2canvas(el, {
-          scale: 2,
-          backgroundColor: "#ffffff",
-        });
-        const imgData = canvas.toDataURL("image/png");
-
-        if (i > 0) doc.addPage();
-
-        doc.setFontSize(13);
-        doc.setFont("RobotoVN", "bold");
-        const tieuDe = `${ev.ten} - ${formatEventNhomTuoi(ev.nhomTuoi)}${ev.hangCan ? ` - ${ev.hangCan}kg` : ""}`;
-        doc.text(tieuDe, margin, margin);
-
-        const availW = pageW - margin * 2;
-        const availH = pageH - margin - titleSpace;
-        const tiLe = canvas.width / canvas.height;
-        let w = availW;
-        let h = w / tiLe;
-        if (h > availH) {
-          h = availH;
-          w = h * tiLe;
-        }
-        doc.addImage(
-          imgData,
-          "PNG",
-          margin,
-          margin + titleSpace,
-          w,
-          h,
-          undefined,
-          "FAST",
-        );
-
-        setExportTien({ da: i + 1, tong: doiKhangEvents.length });
-      }
-
-      doc.save("so-do-doi-khang.pdf");
+      await exportBrackets(doiKhangEvents, pageRefs.current, setExportTien);
     } catch {
       setExportLoi("Xuất PDF thất bại — thử lại, hoặc báo lỗi này lại nếu vẫn không được.");
     } finally {
@@ -165,7 +109,11 @@ export default function InSoDoDoiKhang() {
   return (
     <div className={styles.page}>
       <div className={styles.toolbar}>
-        <button className={styles.exportBtn} onClick={xuatPDF} disabled={exporting}>
+        <button
+          className={styles.exportBtn}
+          onClick={xuatPDF}
+          disabled={exporting || !doiKhangEvents.length}
+        >
           <Download size={16} />
           {exporting
             ? `Đang xuất... (${exportTien?.da ?? 0}/${exportTien?.tong ?? 0})`
@@ -180,15 +128,13 @@ export default function InSoDoDoiKhang() {
 
       {doiKhangEvents.map((ev) => (
         <section key={ev.id} className={styles.bracketPage}>
-          <h1 className={styles.eventTitle}>
-            {ev.ten} · {formatEventNhomTuoi(ev.nhomTuoi)}
-            {ev.hangCan ? ` · ${ev.hangCan}kg` : ""}
-          </h1>
+          <h1 className={styles.eventTitle}>{bracketTitle(ev)}</h1>
           <div
             ref={(el) => {
               if (el) pageRefs.current.set(ev.id, el);
             }}
-            className={styles.captureArea}>
+            className={styles.captureArea}
+          >
             <BracketView
               matches={bracketsByEvent[ev.id] ?? []}
               athletes={athletesFor(ev.id)}

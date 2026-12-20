@@ -13,7 +13,8 @@ import {
 import { compareNhomTuoi } from "../../lib/utils/nhomTuoi";
 import { tinhDiemQuyenTongHop } from "../../lib/domain/quyenScoring";
 import type { CompetitionEvent } from "../../types";
-import AthleteAvatar, { defaultPortrait } from "../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar from "../../components/AthleteAvatar/AthleteAvatar";
+import { defaultPortrait } from "../../lib/utils/portrait";
 import styles from "./QuyenCongKhaiScreen.module.scss";
 
 interface PublicTeam {
@@ -26,10 +27,7 @@ function responsiveQuyenAvatarSize(): number {
   if (typeof window === "undefined") return 230;
 
   return Math.round(
-    Math.max(
-      180,
-      Math.min(320, window.innerWidth * 0.145, window.innerHeight * 0.29),
-    ),
+    Math.max(180, Math.min(320, window.innerWidth * 0.145, window.innerHeight * 0.29)),
   );
 }
 
@@ -112,38 +110,44 @@ export default function QuyenScreen({
   const daKetThuc = live.trangThai === "da_ket_thuc";
   const dangThi = live.trangThai === "dang_thi";
   const laDongDoi = Boolean(live.thanhVien && live.thanhVien.length > 0);
-  const currentTeam = live.teamId
-    ? teams.find((team) => team.id === live.teamId)
-    : undefined;
+  const currentTeam = live.teamId ? teams.find((team) => team.id === live.teamId) : undefined;
   const teamDisplayName =
     currentTeam?.ten ||
     live.performerLabel.replace(/^Đội\s+/i, "").trim() ||
     live.performerLabel;
   const teamInitial = teamDisplayName.trim().charAt(0).toUpperCase() || "Đ";
 
-  type PublicScores = { locked: boolean; scores: { giamKhaoId: string; diem: number | null }[] };
+  type PublicScores = {
+    locked: boolean;
+    scores: { giamKhaoId: string; diem: number | null }[];
+  };
   const [result, setResult] = useState<PublicScores | null>(null);
   const { eventId, athleteId, teamId } = live;
   useEffect(() => {
     const query = new URLSearchParams({ eventId });
     if (athleteId) query.set("athleteId", athleteId);
     if (teamId) query.set("teamId", teamId);
-    return watchHubData(["QuyenScoresChanged"],
+    return watchHubData(
+      ["QuyenScoresChanged"],
       () => apiGet<PublicScores>(`/quyen-judge-scores/public?${query}`),
       setResult,
       {
-        accepts: payload => {
+        accepts: (payload) => {
           const key = payload as QuyenScoreLockWire | null;
-          return key?.eventId === eventId && key.athleteId === athleteId && key.teamId === teamId;
+          return (
+            key?.eventId === eventId && key.athleteId === athleteId && key.teamId === teamId
+          );
         },
         invalidate: () => setResult(null),
-      });
+      },
+    );
   }, [eventId, athleteId, teamId]);
 
   const daKhoa = result?.locked ?? false;
   const slots = Array.from({ length: 5 }, (_, i) =>
-    result?.scores.find(s => judgePositions[s.giamKhaoId] === i + 1));
-  const oDiem = slots.map(score => score?.diem ?? null);
+    result?.scores.find((s) => judgePositions[s.giamKhaoId] === i + 1),
+  );
+  const oDiem = slots.map((score) => score?.diem ?? null);
 
   // getKeptJudgeScoreIndices chỉ nhận mảng ĐẶC (không có null) — nén
   // lại trước khi đưa vào, rồi ánh xạ chỉ số kết quả NGƯỢC LẠI đúng vị
@@ -164,28 +168,29 @@ export default function QuyenScreen({
     <div
       className={`${styles.screen} ${styles.quyenScreen} ${
         laDongDoi ? styles.quyenScreenTeam : ""
-      }`}>
+      }`}
+    >
       {header}
       <div className={styles.quyenEvent}>
-        {soThuTu && <span className={styles.quyenSoTag}>#{soThuTu}</span>}{" "}
-        {live.eventTen}
+        {soThuTu && <span className={styles.quyenSoTag}>#{soThuTu}</span>} {live.eventTen}
       </div>
       <div
         className={`${styles.quyenPerformerBig} ${
           laDongDoi ? styles.quyenPerformerBigTeam : ""
-        }`}>
+        }`}
+      >
         <div
           className={`${styles.quyenIdentity} ${
             daKetThuc ? styles.quyenIdentityFinished : ""
-          }`}>
+          }`}
+        >
           {laDongDoi ? (
             <div className={styles.quyenTeamPublicIdentity}>
               <div
                 className={styles.quyenTeamLogoPlaceholder}
-                aria-label={`Logo đơn vị ${teamDisplayName}`}>
-                <span className={styles.quyenTeamLogoFallback}>
-                  {teamInitial}
-                </span>
+                aria-label={`Logo đơn vị ${teamDisplayName}`}
+              >
+                <span className={styles.quyenTeamLogoFallback}>{teamInitial}</span>
                 {currentTeam?.logoUrl && (
                   <img
                     className={styles.quyenTeamLogo}
@@ -197,22 +202,24 @@ export default function QuyenScreen({
                   />
                 )}
               </div>
-              <div className={styles.quyenTeamUnitName}>
-                {teamDisplayName}
-              </div>
+              <div className={styles.quyenTeamUnitName}>{teamDisplayName}</div>
             </div>
           ) : (
             <>
               <AthleteAvatar
                 name={live.performerLabel}
                 photoUrl={live.photoUrl}
-                fallbackUrl={defaultPortrait(live.gioiTinh, live.athleteId ? `/api/portraits/athletes/${live.athleteId}` : undefined)}
+                fallbackUrl={defaultPortrait(
+                  live.gioiTinh,
+                  live.athleteId ? `/api/portraits/athletes/${live.athleteId}` : undefined,
+                )}
                 size={responsiveQuyenAvatarSize()}
               />
               <div
                 className={`${styles.quyenInfoBlock} ${
                   daKetThuc ? styles.quyenInfoBlockFinished : ""
-                }`}>
+                }`}
+              >
                 <div className={styles.quyenName}>{live.performerLabel}</div>
                 <div className={styles.quyenUnit}>{live.performerSub}</div>
               </div>
@@ -223,7 +230,8 @@ export default function QuyenScreen({
             <div
               className={`${styles.quyenScore} ${styles.quyenScoreFinished} ${
                 laDongDoi ? styles.quyenScoreTeamFinished : ""
-              }`}>
+              }`}
+            >
               {diemTongHop.toFixed(0)}
             </div>
           ) : (
@@ -238,9 +246,7 @@ export default function QuyenScreen({
                 <span className={styles.quyenStatus}>SẮP THI ĐẤU</span>
               )}
               {dangThi && <span className={styles.quyenLive}>TRỰC TIẾP</span>}
-              {daKetThuc && (
-                <span className={styles.quyenStatus}>ĐANG CHỜ KẾT QUẢ</span>
-              )}
+              {daKetThuc && <span className={styles.quyenStatus}>ĐANG CHỜ KẾT QUẢ</span>}
             </>
           )}
         </div>
@@ -266,9 +272,7 @@ export default function QuyenScreen({
             <tbody>
               {oDiem.map((diem, i) => {
                 const duocTinh =
-                  diemTongHop !== null &&
-                  diem !== null &&
-                  viTriGocDuocGiu.has(i);
+                  diemTongHop !== null && diem !== null && viTriGocDuocGiu.has(i);
                 const rowClass =
                   diem === null
                     ? styles.judgeRowPending

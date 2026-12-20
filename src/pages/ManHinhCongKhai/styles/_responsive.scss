@@ -1,0 +1,62 @@
+@media (max-aspect-ratio: 4 / 3) {
+    .combatScreen {
+        grid-template-columns: clamp(120px, 13vw, 175px) minmax(0, 1fr) clamp(120px, 13vw, 175px);
+        grid-template-rows: clamp(235px, 27vh, 295px) minmax(0, 1fr);
+        gap: 0 12px;
+        padding-inline: 12px;
+    }
+
+    .tournamentTitle {
+        width: 90vw;
+    }
+
+    .courtMeta {
+        margin-left: 26px;
+    }
+
+    .fighterSide {
+        grid-template-rows: minmax(0, 1fr) clamp(90px, 11.5vh, 122px);
+    }
+}
+
+@media (max-height: 720px) {
+    .combatScreen {
+        grid-template-rows: 245px minmax(0, 1fr);
+    }
+
+    .publicHeader {
+        grid-template-rows: minmax(54px, auto) minmax(0, 1fr);
+        padding-top: 6px;
+    }
+
+    .tournamentTitle {
+        width: 92vw;
+    }
+
+    .courtMeta {
+        margin-bottom: 18px;
+    }
+
+    .timerCard {
+        min-height: 128px;
+        margin-bottom: 10px;
+    }
+
+    .fighterSide {
+        grid-template-rows: minmax(0, 1fr) 88px;
+    }
+
+    .judgeTitle {
+        min-height: 22px;
+    }
+}
+.eventSummaryPublicShell {
+    width: 100%;
+    height: calc(100vh - 64px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(20px, 3vw, 48px);
+    box-sizing: border-box;
+    overflow: auto;
+}

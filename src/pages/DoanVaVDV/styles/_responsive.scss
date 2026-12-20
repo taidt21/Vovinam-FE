@@ -1,0 +1,91 @@
+@media (max-width: 1100px) {
+    .summaryGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .teamsList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .page {
+        gap: 16px;
+    }
+
+    .pageHeader,
+    .teamsHeader,
+    .athleteSectionHead {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .headerActions {
+        width: 100%;
+
+        button {
+            flex: 1;
+        }
+    }
+
+    .summaryGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .summaryCard {
+        min-height: 78px;
+        padding: 12px;
+
+        strong {
+            font-size: 20px;
+        }
+    }
+
+    .summaryIcon {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+    }
+
+    .teamsCard,
+    .athleteSection {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    .teamsList {
+        grid-template-columns: 1fr;
+    }
+
+    .filters {
+        grid-template-columns: 1fr;
+    }
+
+    .clearTeamBtn {
+        align-self: flex-start;
+    }
+
+    .pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .eventPicker {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 460px) {
+    .summaryGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .headerActions {
+        flex-direction: column;
+    }
+
+    .title {
+        font-size: 26px;
+    }
+}

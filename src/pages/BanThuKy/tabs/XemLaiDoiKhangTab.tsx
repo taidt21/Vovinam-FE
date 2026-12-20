@@ -4,7 +4,8 @@ import { Award, ArrowLeft, AlertTriangle, Siren } from "lucide-react";
 import type { Match } from "../../../types";
 import type { LiveMatchState } from "../../../types/live";
 import type { MatchLogEntry } from "../../../lib/realtime/pressLightClient";
-import AthleteAvatar, { defaultPortrait } from "../../../components/AthleteAvatar/AthleteAvatar";
+import AthleteAvatar from "../../../components/AthleteAvatar/AthleteAvatar";
+import { defaultPortrait } from "../../../lib/utils/portrait";
 import MatchLogPanel from "../../../components/MatchLogPanel/MatchLogPanel";
 import { LY_DO_OPTIONS } from "../helpers";
 import styles from "../BanThuKy.module.scss";
@@ -71,24 +72,22 @@ export default function XemLaiDoiKhangTab({
                 : "",
           ]
             .filter(Boolean)
-            .join(" ")}>
+            .join(" ")}
+        >
           <div className={styles.cornerMain}>
             <span className={styles.cornerLabelDo}>ĐỎ</span>
             <AthleteAvatar
               name={athleteName(match.athleteRedId) ?? "—"}
               photoUrl={matchState.anhDo}
-              fallbackUrl={defaultPortrait(matchState.gioiTinhDo, `/api/portraits/matches/${matchState.matchId}/do`)}
+              fallbackUrl={defaultPortrait(
+                matchState.gioiTinhDo,
+                `/api/portraits/matches/${matchState.matchId}/do`,
+              )}
               size={72}
             />
-            <div className={styles.athNameBig}>
-              {athleteName(match.athleteRedId)}
-            </div>
-            <div className={styles.athUnit}>
-              {athleteTeam(match.athleteRedId)}
-            </div>
-            <div className={styles.scoreNumDoBig}>
-              {matchState.diemChinhThucDo}
-            </div>
+            <div className={styles.athNameBig}>{athleteName(match.athleteRedId)}</div>
+            <div className={styles.athUnit}>{athleteTeam(match.athleteRedId)}</div>
+            <div className={styles.scoreNumDoBig}>{matchState.diemChinhThucDo}</div>
             {matchState.nguoiThang === "do" && (
               <div className={styles.winnerBadge}>
                 <Award size={16} /> Thắng
@@ -104,9 +103,7 @@ export default function XemLaiDoiKhangTab({
                       <span
                         key={i}
                         className={
-                          i < matchState.nhacNhoDo
-                            ? styles.miniDotOn
-                            : styles.miniDotOff
+                          i < matchState.nhacNhoDo ? styles.miniDotOn : styles.miniDotOff
                         }
                       />
                     ))}
@@ -178,18 +175,15 @@ export default function XemLaiDoiKhangTab({
             <AthleteAvatar
               name={athleteName(match.athleteBlueId) ?? "—"}
               photoUrl={matchState.anhXanh}
-              fallbackUrl={defaultPortrait(matchState.gioiTinhXanh, `/api/portraits/matches/${matchState.matchId}/xanh`)}
+              fallbackUrl={defaultPortrait(
+                matchState.gioiTinhXanh,
+                `/api/portraits/matches/${matchState.matchId}/xanh`,
+              )}
               size={72}
             />
-            <div className={styles.athNameBig}>
-              {athleteName(match.athleteBlueId)}
-            </div>
-            <div className={styles.athUnit}>
-              {athleteTeam(match.athleteBlueId)}
-            </div>
-            <div className={styles.scoreNumXanhBig}>
-              {matchState.diemChinhThucXanh}
-            </div>
+            <div className={styles.athNameBig}>{athleteName(match.athleteBlueId)}</div>
+            <div className={styles.athUnit}>{athleteTeam(match.athleteBlueId)}</div>
+            <div className={styles.scoreNumXanhBig}>{matchState.diemChinhThucXanh}</div>
             {matchState.nguoiThang === "xanh" && (
               <div className={styles.winnerBadge}>
                 <Award size={16} /> Thắng
@@ -205,9 +199,7 @@ export default function XemLaiDoiKhangTab({
                       <span
                         key={i}
                         className={
-                          i < matchState.nhacNhoXanh
-                            ? styles.miniDotOn
-                            : styles.miniDotOff
+                          i < matchState.nhacNhoXanh ? styles.miniDotOn : styles.miniDotOff
                         }
                       />
                     ))}

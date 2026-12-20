@@ -1,0 +1,85 @@
+@use './colors' as *;
+
+/* ---------- Sân chọn / trạng thái chờ ---------- */
+.chooser {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 32px;
+    box-sizing: border-box;
+}
+
+.chooserLogo {
+    width: min(260px, 34vw);
+    max-height: 100px;
+}
+
+.chooserHint {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(22px, 2vw, 36px);
+    font-weight: 700;
+}
+
+.chooserGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    width: min(900px, 90vw);
+    gap: 18px;
+}
+
+.chooserCard {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 88px;
+    padding: 20px 24px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    font-size: 25px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.compactHeader {
+    height: 90px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 0 40px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    box-sizing: border-box;
+}
+
+.compactTournament {
+    grid-column: 2;
+    color: $yellow;
+    font-size: clamp(25px, 2.2vw, 42px);
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.compactCourt {
+    grid-column: 3;
+    justify-self: end;
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.idleState {
+    height: calc(100vh - 90px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: clamp(28px, 2.4vw, 44px);
+    font-weight: 700;
+}

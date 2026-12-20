@@ -1,0 +1,263 @@
+@use '../../../styles/variables' as *;
+
+@media (max-width: 980px) {
+    .ruleGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .medalCoefficientGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .medalCoefficient {
+        min-height: 64px;
+    }
+
+    .eventToolbar {
+        grid-template-columns: minmax(220px, 1fr) 1fr 1fr;
+    }
+
+    .clearFiltersBtn {
+        grid-column: 1 / -1;
+        justify-self: start;
+        min-height: 30px;
+    }
+
+    .quyenTableHead,
+    .quyenRow {
+        grid-template-columns: minmax(180px, 1.6fr) 90px 90px 82px 68px;
+    }
+}
+
+@media (max-width: 720px) {
+    .pageHeader {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .pageSubtitle {
+        font-size: 13px;
+    }
+
+    .page {
+        gap: $space-4;
+    }
+
+    .tournamentHeader {
+        flex-direction: column;
+        gap: $space-3;
+        padding: 20px $space-4 18px;
+    }
+
+    .tournamentContent {
+        padding: $space-4;
+    }
+
+    .settingSection {
+        padding: 15px;
+    }
+
+    .basicInfoGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .ruleOption {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .ruleStatus {
+        margin-left: 50px;
+    }
+
+    .ruleFallback {
+        margin-left: 0;
+    }
+
+    .formulaPreview {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .tournamentFooter {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 14px $space-4;
+    }
+
+    .savedSummary span:last-child {
+        white-space: normal;
+    }
+
+    .saveTournamentBtn {
+        width: 100%;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .card {
+        padding: $space-4;
+    }
+
+    .eventsCard {
+        padding: 0;
+    }
+
+    .eventsHead {
+        flex-direction: column;
+        gap: $space-3;
+        padding: $space-4;
+    }
+
+    .eventsActions {
+        width: 100%;
+
+        .btnGhost,
+        .btnPrimary {
+            flex: 1;
+        }
+    }
+
+    .eventTabs {
+        padding: 0 $space-4;
+    }
+
+    .eventTab {
+        flex: 1;
+        justify-content: center;
+        margin-right: 0;
+    }
+
+    .eventToolbar {
+        grid-template-columns: 1fr 1fr;
+        padding: $space-3 $space-4 $space-2;
+    }
+
+    .searchBox {
+        grid-column: 1 / -1;
+    }
+
+    .resultSummary {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: $space-2 $space-4 $space-3;
+    }
+
+    .catalogList {
+        padding: 0 $space-4 $space-4;
+    }
+
+    .weightGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .quyenTableHead {
+        display: none;
+    }
+
+    .quyenRow {
+        grid-template-columns: 1fr auto;
+        gap: $space-2 $space-3;
+        padding: 12px 14px;
+
+        >div:not(.quyenNameCell):not(.eventRowActions) {
+            display: flex;
+            align-items: center;
+            gap: $space-2;
+            color: $color-text-muted;
+
+            &::before {
+                content: attr(data-label);
+                min-width: 58px;
+                color: $color-text-muted;
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+            }
+        }
+
+        >.eventRowActions {
+            grid-column: 2;
+            grid-row: 1;
+        }
+    }
+
+    .quyenNameCell {
+        grid-column: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    .title {
+        font-size: 21px;
+    }
+
+    .tournamentTitle {
+        font-size: 18px;
+    }
+
+    .tournamentHeader,
+    .tournamentContent {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .settingSection {
+        padding: 13px;
+    }
+
+    .settingSectionHead>div {
+        gap: 9px;
+    }
+
+    .medalCoefficient {
+        padding: 11px 12px;
+    }
+
+    .ruleOptionMain {
+        align-items: flex-start;
+    }
+
+    .ruleStatus {
+        margin-left: 0;
+    }
+
+    .tournamentFooter {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .eventsActions {
+        flex-direction: column-reverse;
+    }
+
+    .eventToolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .searchBox,
+    .clearFiltersBtn {
+        grid-column: auto;
+    }
+
+    .filterSelect {
+        min-height: 40px;
+    }
+
+    .weightGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .ageGroupHeader,
+    .genderGroup {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .quyenRow {
+        grid-template-columns: 1fr auto;
+    }
+}

@@ -1,0 +1,181 @@
+@use '../../../styles/variables' as *;
+
+.tallySection {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.tallyHeader {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 28px;
+    border: 1px solid $color-border;
+    border-radius: 18px;
+    background: $color-surface;
+
+    h2 {
+        margin: 0;
+        font-size: 26px;
+    }
+
+    p {
+        margin: 8px 0 0;
+        font-size: 14px;
+        line-height: 1.6;
+        color: $color-text-muted;
+    }
+}
+
+.tallySummary {
+    min-width: 170px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: rgba($color-vang, .07);
+    text-align: right;
+
+    strong {
+        display: block;
+        font-size: 26px;
+        color: $color-text;
+    }
+
+    span {
+        font-size: 12px;
+        color: $color-text-muted;
+    }
+}
+
+.sortToggle {
+    display: inline-flex;
+    gap: 5px;
+    padding: 5px;
+    margin-bottom: 16px;
+    border: 1px solid $color-border;
+    border-radius: 10px;
+    background: $color-bg;
+}
+
+.sortToggleBtn,
+.sortToggleActive {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sortToggleBtn {
+    background: transparent;
+    color: $color-text-muted;
+
+    &:hover {
+        background: rgba($color-text-muted, 0.08);
+    }
+}
+
+.sortToggleActive {
+    background: $color-surface;
+    color: $color-text;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.card {
+    overflow: hidden;
+    border: 1px solid $color-border;
+    border-radius: 16px;
+    background: $color-surface;
+}
+
+.tableScroll {
+    overflow-x: auto;
+}
+
+.medalTable {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 15px;
+
+    th,
+    td {
+        padding: 16px 18px;
+        border-bottom: 1px solid $color-border;
+        text-align: left;
+    }
+
+    th {
+        background: $color-bg;
+        color: $color-text-muted;
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+    }
+
+    tbody tr {
+        transition: background .15s ease;
+
+        &:hover {
+            background: rgba($color-do, .018);
+        }
+
+        &:last-child td {
+            border-bottom: none;
+        }
+    }
+}
+
+.topRankRow {
+    background: rgba($color-vang, .022);
+}
+
+.center {
+    text-align: center !important;
+}
+
+.rankBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 38px;
+    padding: 0 8px;
+    border-radius: 13px;
+    background: $color-bg;
+    font-weight: 800;
+}
+
+.teamCell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    strong {
+        font-size: 15px;
+    }
+
+    span {
+        font-size: 12px;
+        color: $color-text-muted;
+    }
+}
+
+.gold {
+    color: $color-vang;
+    font-weight: 800;
+}
+
+.total {
+    font-weight: 800;
+}
+
+.empty {
+    padding: $space-5 !important;
+    color: $color-text-muted;
+    text-align: center !important;
+}

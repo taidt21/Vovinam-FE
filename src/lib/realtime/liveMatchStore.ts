@@ -10,13 +10,34 @@ function notify(courtId: string, state: LiveMatchState | null) {
   listenersByCourtId.get(courtId)?.forEach((cb) => cb(state));
 }
 
+let pressStorageDelayed = false;
+const storageListeners = new Set<() => void>();
+function updatePressStorage(delayed: boolean) {
+  if (pressStorageDelayed === delayed) return;
+  pressStorageDelayed = delayed;
+  storageListeners.forEach(listener => listener());
+}
+export function isPressStorageDelayed() {
+  return pressStorageDelayed;
+}
+export function subscribePressStorage(listener: () => void) {
+  ensureHandlersRegistered();
+  storageListeners.add(listener);
+  return () => { storageListeners.delete(listener); };
+}
+
 let handlersRegistered = false;
 function ensureHandlersRegistered() {
   if (handlersRegistered) return;
   handlersRegistered = true;
   const conn = getConnection();
 
-  conn.on('CourtSnapshot', (courtId: string, snapshot: { matchState: LiveMatchState | null }) => {
+  conn.on('PressStorageDelayed', updatePressStorage);
+  conn.on('CourtSnapshot', (courtId: string, snapshot: {
+    matchState: LiveMatchState | null;
+    pressStorageDelayed?: boolean;
+  }) => {
+    updatePressStorage(snapshot.pressStorageDelayed === true);
     // Máy chủ gửi snapshot cả khi tham gia sân lẫn khi đổi trận đã commit.
     notify(courtId, snapshot.matchState ?? null);
   });
@@ -28,9 +49,17 @@ function ensureHandlersRegistered() {
   });
 }
 
-export function getMatchSnapshot(courtId: string): LiveMatchState | null {
+// Một thành phần khác có thể đã tham gia sân trước khi đăng ký nhận trận.
+// Chỉ xin lại nếu đã vào sân nhưng chưa từng nhận trạng thái (kể cả null).
+function ensureMatchSnapshot(courtId: string) {
   ensureHandlersRegistered();
-  ensureJoinedCourt(courtId).catch(() => {});
+  void ensureJoinedCourt(courtId).then(() => {
+    if (courtId && !cache.has(courtId)) return ensureJoinedCourt(courtId, true);
+  }).catch(() => {});
+}
+
+export function getMatchSnapshot(courtId: string): LiveMatchState | null {
+  ensureMatchSnapshot(courtId);
   return cache.get(courtId) ?? null;
 }
 
@@ -99,8 +128,7 @@ export function subscribeMatchState(
   courtId: string,
   onChange: (state: LiveMatchState | null) => void,
 ): () => void {
-  ensureHandlersRegistered();
-  ensureJoinedCourt(courtId).catch(() => {});
+  ensureMatchSnapshot(courtId);
   if (!listenersByCourtId.has(courtId)) listenersByCourtId.set(courtId, new Set());
   listenersByCourtId.get(courtId)!.add(onChange);
   return () => {

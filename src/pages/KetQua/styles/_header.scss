@@ -1,0 +1,262 @@
+@use '../../../styles/variables' as *;
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+    width: min(100%, 1560px);
+    margin-inline: auto;
+}
+
+.pageHeader {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(520px, auto);
+    align-items: stretch;
+    gap: 28px;
+    padding: 28px 30px;
+    border: 1px solid $color-border;
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 92% 12%, rgba($color-do, .09), transparent 30%),
+        linear-gradient(135deg, rgba($color-do, .04), $color-surface 54%);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, .045);
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 18px;
+        bottom: 18px;
+        left: 0;
+        width: 4px;
+        border-radius: 0 999px 999px 0;
+        background: $color-do;
+    }
+}
+
+.headerIntro {
+    align-self: center;
+    min-width: 0;
+}
+
+.eyebrow,
+.resultType,
+.sidebarEyebrow {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: $color-do;
+}
+
+.title {
+    margin: 0;
+    font-size: clamp(30px, 3.5vw, 40px);
+    line-height: 1.15;
+    font-weight: 800;
+    color: $color-text;
+}
+
+.pageDescription {
+    margin: 10px 0 0;
+    max-width: 650px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: $color-text-muted;
+}
+
+.headerTools {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.headerStats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+.headerStat {
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid $color-border;
+    border-radius: 14px;
+    background: rgba($color-surface, .9);
+
+    strong {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 24px;
+        line-height: 1;
+        color: $color-text;
+    }
+
+    span {
+        font-size: 12.5px;
+        line-height: 1.4;
+        color: $color-text-muted;
+    }
+}
+
+.exportPanel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 12px 11px 14px;
+    border: 1px solid $color-border;
+    border-radius: 14px;
+    background: rgba($color-surface, .92);
+}
+
+.exportPanelLabel {
+    min-width: 140px;
+
+    strong {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 13px;
+        color: $color-text;
+    }
+
+    span {
+        display: block;
+        max-width: 190px;
+        font-size: 11px;
+        line-height: 1.35;
+        color: $color-text-muted;
+    }
+}
+
+.exportActions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.exportWordBtn,
+.exportPdfBtn {
+    min-width: 142px;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+
+    &:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, .07);
+    }
+
+    &:disabled {
+        opacity: .58;
+        cursor: wait;
+    }
+}
+
+.exportWordBtn {
+    border: 1px solid rgba(37, 99, 235, .18);
+    background: rgba(37, 99, 235, .055);
+    color: rgb(29, 78, 216);
+
+    &:hover:not(:disabled) {
+        border-color: rgba(37, 99, 235, .32);
+        background: rgba(37, 99, 235, .085);
+    }
+}
+
+.exportPdfBtn {
+    border: 1px solid rgba($color-do, .2);
+    background: rgba($color-do, .06);
+    color: $color-do;
+
+    &:hover:not(:disabled) {
+        border-color: rgba($color-do, .35);
+        background: rgba($color-do, .095);
+    }
+}
+
+.exportBtnIcon {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .72);
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .045);
+}
+
+.exportBtnText {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong {
+        font-size: 12.5px;
+        font-weight: 800;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    small {
+        font-size: 10.5px;
+        line-height: 1.2;
+        color: $color-text-muted;
+        white-space: nowrap;
+    }
+}
+
+.hint {
+    font-size: 14px;
+    color: $color-text-muted;
+}
+
+.loadingCard {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 26px;
+    border: 1px solid $color-border;
+    border-radius: 16px;
+    background: $color-surface;
+
+    strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    p {
+        margin: 0;
+        font-size: 13.5px;
+        color: $color-text-muted;
+    }
+}
+
+.loadingDot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: $color-do;
+    box-shadow: 0 0 0 5px rgba($color-do, .1);
+    animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: .45;
+        transform: scale(.88);
+    }
+}

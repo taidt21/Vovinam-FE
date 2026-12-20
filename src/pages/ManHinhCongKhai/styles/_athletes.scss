@@ -1,0 +1,117 @@
+@use './colors' as *;
+
+.athleteBar {
+    min-width: 0;
+    display: grid;
+    align-items: center;
+    box-sizing: border-box;
+    border-top: 1px solid rgba(0, 0, 0, 0.34);
+}
+
+.athleteBarRed {
+    grid-template-columns: clamp(124px, 9.4vw, 178px) minmax(0, 1fr);
+    background: linear-gradient(90deg, #a60004 0%, #9c0003 100%);
+}
+
+.athleteBarBlue {
+    grid-template-columns: minmax(0, 1fr) clamp(124px, 9.4vw, 178px);
+    background: linear-gradient(90deg, #073d91 0%, #063983 100%);
+}
+
+.athleteAvatarWrap {
+    height: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-inline-end: 1px solid rgba(255, 255, 255, 0.55);
+
+    >* {
+        max-width: 86% !important;
+        max-height: 86% !important;
+    }
+
+    :global(img),
+    :global(svg) {
+        max-width: 100%;
+        max-height: 100%;
+    }
+}
+
+.athleteBarBlue .athleteAvatarWrap {
+    border-inline-end: 0;
+    border-inline-start: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.athleteInfo {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 clamp(18px, 1.6vw, 32px);
+    overflow: hidden;
+}
+
+.athleteBarBlue .athleteInfo {
+    text-align: right;
+}
+
+.athleteName {
+    max-width: 100%;
+    overflow: hidden;
+    color: #fff;
+    font-size: clamp(27px, 2.25vw, 44px);
+    font-weight: 800;
+    line-height: 1.08;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.athleteUnit {
+    margin-top: clamp(5px, 0.6vh, 10px);
+    max-width: 100%;
+    overflow: hidden;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: clamp(19px, 1.5vw, 29px);
+    font-weight: 400;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Đặt trong .fighterSide (đã position:relative sẵn cho canhBaoOverlay) —
+// góc TRÊN của khối điểm, không phải trong khối tên/đơn vị nữa (tên dài
+// không còn ảnh hưởng gì tới vị trí này). Trái cho Đỏ, phải cho Xanh —
+// đối xứng ra 2 mép ngoài, không đụng canhBaoOverlay (canh giữa).
+.winnerTag {
+    position: absolute;
+    top: clamp(8px, 1vh, 16px);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.4);
+    color: $yellow;
+    font-size: clamp(17px, 1.35vw, 26px);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+}
+
+.winnerTagLeft {
+    left: clamp(12px, 1.2vw, 24px);
+}
+
+.winnerTagRight {
+    right: clamp(12px, 1.2vw, 24px);
+}
+
+.sideWinner {
+    filter: saturate(1.05) brightness(1.02);
+}
+
+.sideLoser {
+    opacity: 0.62;
+    filter: saturate(0.6) brightness(0.82);
+}

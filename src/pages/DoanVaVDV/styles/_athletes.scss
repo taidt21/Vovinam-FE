@@ -1,0 +1,366 @@
+@use '../../../styles/variables' as *;
+
+.athleteSection {
+    padding: 18px;
+}
+
+.clearTeamBtn {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 10px;
+    border: 1px solid rgba($color-do, .18);
+    border-radius: 8px;
+    background: rgba($color-do, .055);
+    color: $color-do;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) 220px;
+    gap: 10px;
+    margin: 16px 0 12px;
+}
+
+.searchBox {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px;
+    border: 1px solid $color-border;
+    border-radius: 9px;
+    background: $color-surface;
+    color: $color-text-muted;
+
+    &:focus-within {
+        border-color: rgba($color-do, .5);
+        box-shadow: 0 0 0 3px rgba($color-do, .07);
+    }
+
+    input {
+        min-width: 0;
+        flex: 1;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: $color-text;
+        font: inherit;
+        font-size: 13px;
+    }
+}
+
+.searchClear {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: $color-text-muted;
+    cursor: pointer;
+
+    &:hover {
+        background: $color-bg;
+        color: $color-text;
+    }
+}
+
+.teamFilter {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid $color-border;
+    border-radius: 9px;
+    background: $color-surface;
+    color: $color-text;
+    font: inherit;
+    font-size: 13px;
+}
+
+.card {
+    overflow: hidden;
+    border: 1px solid $color-border;
+    border-radius: 11px;
+    background: $color-surface;
+}
+
+.tableScroll {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th,
+    td {
+        padding: 14px 16px;
+        border-bottom: 1px solid $color-border;
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    th {
+        background: $color-bg;
+        color: $color-text-muted;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .065em;
+        white-space: nowrap;
+    }
+
+    tbody tr {
+        transition: background .14s ease;
+    }
+
+    tbody tr:hover {
+        background: rgba($color-do, .018);
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+}
+
+.actionHead {
+    width: 128px;
+    text-align: right !important;
+}
+
+.athleteIdentity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 190px;
+
+    >div {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+}
+
+.athleteAvatar {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba($color-do, .08);
+    color: $color-do;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.athleteName {
+    color: $color-text;
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.25;
+}
+
+.athleteYear {
+    color: $color-text-muted;
+    font-size: 11px;
+}
+
+.metaBadges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.metaBadge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 25px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: $color-bg;
+    color: $color-text-muted;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.genderMale {
+    background: rgba(36, 105, 170, .09);
+    color: rgb(36, 105, 170);
+}
+
+.genderFemale {
+    background: rgba(170, 58, 111, .09);
+    color: rgb(150, 40, 91);
+}
+
+.teamLink {
+    max-width: 190px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: $color-text;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+        color: $color-do;
+        text-decoration: underline;
+    }
+}
+
+.noiDungList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 460px;
+}
+
+.noiDungChip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 25px;
+    padding: 3px 8px;
+    border: 1px solid rgba($color-do, .13);
+    border-radius: 7px;
+    background: rgba($color-do, .035);
+    color: $color-text;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.noEvent {
+    color: $color-text-muted;
+    font-size: 12px;
+    font-style: italic;
+}
+
+.rowActions {
+    text-align: right;
+    white-space: nowrap;
+
+    button {
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 8px;
+        border-radius: 7px;
+        background: transparent;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+}
+
+.editAction {
+    margin-right: 5px;
+    border: 1px solid $color-border;
+    color: $color-text;
+
+    &:hover {
+        border-color: rgba($color-do, .3);
+        background: rgba($color-do, .04);
+        color: $color-do;
+    }
+}
+
+.deleteAction {
+    border: 1px solid transparent;
+    color: $color-danger;
+
+    &:hover {
+        border-color: rgba($color-danger, .14);
+        background: rgba($color-danger, .06);
+    }
+}
+
+.readOnlyText {
+    color: $color-text-muted;
+    font-size: 11px;
+}
+
+.empty {
+    padding: 0 !important;
+    text-align: center;
+}
+
+.emptyState {
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: $color-text-muted;
+
+    strong {
+        color: $color-text;
+        font-size: 14px;
+    }
+
+    span {
+        font-size: 12px;
+    }
+}
+
+.pagination {
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 14px;
+    border-top: 1px solid $color-border;
+    color: $color-text-muted;
+    font-size: 12px;
+}
+
+.pageBtns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    button {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border: 1px solid $color-border;
+        border-radius: 8px;
+        background: $color-surface;
+        color: $color-text;
+        font-size: 18px;
+        cursor: pointer;
+
+        &:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+
+        &:hover:not(:disabled) {
+            border-color: rgba($color-do, .3);
+            background: rgba($color-do, .035);
+        }
+    }
+
+    strong {
+        color: $color-text;
+    }
+}
