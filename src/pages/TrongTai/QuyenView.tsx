@@ -1,5 +1,6 @@
 /** @format */
 
+import { ensureJoinedCourt } from "../../lib/realtime/matchHubConnection";
 import { serverNow } from "../../lib/realtime/serverClock";
 import { useEffect, useRef, useState } from "react";
 import { Check, Lock, Clock } from "lucide-react";
@@ -61,7 +62,7 @@ export default function QuyenView({
     <QuyenScoringPanel
       key={
         live
-          ? `${live.eventId}::${live.athleteId ?? ""}::${live.teamId ?? ""}::${live.replayOf ?? ""}`
+          ? `${trongTaiId}::${live.courtId}::${live.eventId}::${live.orderId ?? ""}::${live.athleteId ?? ""}::${live.teamId ?? ""}::${live.replayOf ?? ""}`
           : "trong"
       }
       live={live}
@@ -195,6 +196,7 @@ function QuyenScoringPanel({
     const diemLucGui = diemHienTai;
     upsertQuyenJudgeScore({
       courtId: live.courtId,
+      orderId: live.orderId,
       replayOf: live.replayOf,
       eventId: live.eventId,
       athleteId: live.athleteId,
@@ -212,15 +214,18 @@ function QuyenScoringPanel({
         setTimeout(() => setSavedFlash(false), 2000);
       })
       .catch((err) => {
+        // Phản hồi của lượt đã đóng không được tác động đến lượt mới.
+        if (!subscription.current) return;
         setSavedFlash(false);
-        // Trường hợp hiếm: BTK vừa khoá đúng lúc đang gửi (đụng độ thời
-        // điểm) — backend trả về thông báo rõ ràng sẵn (xem Conflict()
-        // trong QuyenJudgeScoresController.cs), hiện thẳng thông báo đó
-        // thay vì lời chung chung "kiểm tra mạng", đồng thời tự cập nhật
-        // lại dữ liệu khi nhận xung đột từ máy chủ.
+        // Đọc lại phiếu, không tự gửi lại nếu chưa nhận được xác nhận.
+        void subscription.current.refresh();
         if (err instanceof Error && err.message.includes("đã bị Bàn thư ký khoá")) {
           setLocked(true);
-          void subscription.current?.refresh();
+          window.alert(err.message);
+          return;
+        }
+        if (err instanceof Error && err.message.startsWith("Lượt thi ")) {
+          void ensureJoinedCourt(live.courtId, true).catch(() => {});
           window.alert(err.message);
           return;
         }
