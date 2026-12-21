@@ -174,7 +174,7 @@ export default function DieuHanhDoiKhangTab({
     <div className={styles.dieuHanh}>
       {storageDelayed && (
         <p role="alert">
-          Máy chủ đang thử lưu lại điểm vào SQLite. Giữ máy chủ chạy, không bấm lại
+          Máy chủ đang thử lưu lại điểm vào cơ sở dữ liệu. Giữ máy chủ chạy, không bấm lại
           đòn đã ghi điểm. Chờ thông báo này biến mất trước khi chốt trận.
         </p>
       )}
