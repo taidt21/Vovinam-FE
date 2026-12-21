@@ -10,15 +10,16 @@ function notify(courtId: string, state: LiveMatchState | null) {
   listenersByCourtId.get(courtId)?.forEach((cb) => cb(state));
 }
 
-let pressStorageDelayed = false;
+const delayedCourts = new Set<string>();
 const storageListeners = new Set<() => void>();
-function updatePressStorage(delayed: boolean) {
-  if (pressStorageDelayed === delayed) return;
-  pressStorageDelayed = delayed;
+function updatePressStorage(delayed: boolean, courtId: string) {
+  if (delayedCourts.has(courtId) === delayed) return;
+  if (delayed) delayedCourts.add(courtId);
+  else delayedCourts.delete(courtId);
   storageListeners.forEach(listener => listener());
 }
-export function isPressStorageDelayed() {
-  return pressStorageDelayed;
+export function isPressStorageDelayed(courtId: string) {
+  return delayedCourts.has(courtId);
 }
 export function subscribePressStorage(listener: () => void) {
   ensureHandlersRegistered();
@@ -37,7 +38,7 @@ function ensureHandlersRegistered() {
     matchState: LiveMatchState | null;
     pressStorageDelayed?: boolean;
   }) => {
-    updatePressStorage(snapshot.pressStorageDelayed === true);
+    updatePressStorage(snapshot.pressStorageDelayed === true, courtId);
     // Máy chủ gửi snapshot cả khi tham gia sân lẫn khi đổi trận đã commit.
     notify(courtId, snapshot.matchState ?? null);
   });

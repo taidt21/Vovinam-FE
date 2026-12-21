@@ -78,7 +78,10 @@ export default function DieuHanhDoiKhangTab({
     const state = getMatchSnapshot(courtId);
     return state?.matchId === match.id ? state : null;
   });
-  const storageDelayed = useSyncExternalStore(subscribePressStorage, isPressStorageDelayed);
+  const storageDelayed = useSyncExternalStore(
+    subscribePressStorage,
+    () => isPressStorageDelayed(courtId),
+  );
   const pressed = usePressedLights(courtId, cuaSoDongThuanGiay);
 
   // id -> thuTuGiamDinh (1-5) — xem đúng comment ở toPositionedPresses
