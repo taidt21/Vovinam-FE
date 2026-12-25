@@ -1,7 +1,8 @@
 /** @format */
 
 import { ensureJoinedCourt } from "../../lib/realtime/matchHubConnection";
-import { serverNow } from "../../lib/realtime/serverClock";
+import { tinhThoiGianDaTroi } from "../../lib/realtime/liveQuyenStore";
+import { useClockTick } from "../../lib/realtime/useClockTick";
 import { useEffect, useRef, useState } from "react";
 import { Check, Lock, Clock } from "lucide-react";
 import { apiGet } from "../../lib/api/api";
@@ -99,15 +100,10 @@ function QuyenScoringPanel({
   const [submitting, setSubmitting] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
 
-  // Đồng hồ đếm lên tick mỗi giây LÚC ĐANG THI — chỉ để ép render lại,
-  // cho mốc "đã chạy đủ 30 giây" bên dưới tự cập nhật đúng lúc, không
-  // cần đợi 1 thay đổi nào khác (VD giám định gõ số) mới tính lại.
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (live?.trangThai !== "dang_thi") return;
-    const id = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(id);
-  }, [live?.trangThai]);
+  // Vẽ lại đúng lúc số giây chờ gửi điểm đổi, không đợi giám định thao tác.
+  useClockTick(() =>
+    live ? Math.max(0, Math.ceil(SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI - tinhThoiGianDaTroi(live))) : 0,
+  );
 
   const [locked, setLocked] = useState<boolean | null>(null);
   const dirty = useRef(false);
@@ -175,14 +171,7 @@ function QuyenScoringPanel({
   const chuaBatDau = !live || live.trangThai === "cho_bat_dau";
   const daKetThuc = live?.trangThai === "da_ket_thuc";
 
-  // Thời gian ĐÃ chạy của lượt hiện tại — y hệt công thức dùng ở
-  // DieuHanhQuyenTab.tsx/QuyenCongKhaiScreen.tsx (tính từ
-  // capNhatDongHoLuc lúc đang thi, đứng yên lúc tạm dừng/đã kết thúc).
-  const daTroiGiay = live
-    ? live.trangThai === "dang_thi"
-      ? live.thoiGianDaTroiGiay + (serverNow() - live.capNhatDongHoLuc) / 1000
-      : live.thoiGianDaTroiGiay
-    : 0;
+  const daTroiGiay = live ? tinhThoiGianDaTroi(live) : 0;
   // Đủ điều kiện gửi điểm: chạy đủ SO_GIAY_TOI_THIEU_TRUOC_KHI_GUI giây
   // HOẶC Bàn thư ký đã bấm kết thúc sớm hơn mốc đó — tránh việc giám
   // định gửi điểm ngay khi vừa mới bắt đầu, chưa kịp xem đủ.

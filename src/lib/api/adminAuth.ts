@@ -25,9 +25,7 @@ export function getVaiTro(): VaiTro | null {
   }
 }
 
-// Sân được gán sẵn cho tài khoản Bàn thư ký này (do Admin gán ở Thiết lập
-// giải) — null nếu là Admin, hoặc tài khoản Bàn thư ký chưa được gán sân
-// cụ thể (vẫn tự chọn tay như trước).
+// Sân của tài khoản Bàn thư ký. Null nếu là Admin, khi đó phải tự chọn sân.
 export function getGanSan(): string | null {
   try {
     return localStorage.getItem(COURT_KEY);

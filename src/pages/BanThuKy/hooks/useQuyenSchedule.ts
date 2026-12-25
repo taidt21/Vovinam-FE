@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LiveQuyenState } from "../../../types/liveQuyen";
 import { serverNow } from "../../../lib/realtime/serverClock";
-import { getMatchSnapshot } from "../../../lib/realtime/liveMatchStore";
+import { getMatchSnapshot, hubMessage } from "../../../lib/realtime/liveMatchStore";
 import {
   getQuyenSnapshot,
   publishQuyenState,
@@ -110,9 +110,9 @@ export function useQuyenSchedule(
       await publishQuyenState(state, previous);
       failedQuyen.current = null;
       if (selectedCourt.current === currentCourtId) setTab("dieu_hanh_quyen");
-    } catch {
+    } catch (error) {
       failedQuyen.current = key;
-      window.alert("Chưa xác nhận mở lượt quyền. Hãy kiểm tra lịch, kết nối và lượt đang mở trên các sân.");
+      window.alert(hubMessage(error) ?? "Chưa xác nhận mở lượt quyền. Hãy kiểm tra lịch, kết nối và lượt đang mở trên các sân.");
     } finally {
       openingQuyen.current = false;
     }

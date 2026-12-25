@@ -173,8 +173,9 @@ export default function DieuHanhDoiKhangTab({
     <div className={styles.dieuHanh}>
       {storageDelayed && (
         <p role="alert">
-          Máy chủ đang thử lưu lại điểm vào cơ sở dữ liệu. Giữ máy chủ chạy, không bấm lại
-          đòn đã ghi điểm. Chờ thông báo này biến mất trước khi chốt trận.
+          Máy chủ đang thử lưu lại vào cơ sở dữ liệu. Giữ máy chủ chạy, không bấm lại đòn đã
+          ghi điểm. Vẫn tạm dừng được trận. Chờ thông báo này biến mất rồi mới bấm Tiếp tục
+          hoặc chốt trận.
         </p>
       )}
       {writeError && <p role="alert">{writeError}</p>}

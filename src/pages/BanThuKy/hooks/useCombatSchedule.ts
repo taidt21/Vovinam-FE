@@ -8,7 +8,7 @@ import {
   reviseMatchResult,
   type MatchRevision,
 } from "../../../lib/api/matchesApi";
-import { switchCourtMatch } from "../../../lib/realtime/liveMatchStore";
+import { hubMessage, switchCourtMatch } from "../../../lib/realtime/liveMatchStore";
 import { getQuyenSnapshot } from "../../../lib/realtime/liveQuyenStore";
 import { isReady } from "../../../lib/realtime/matchHubConnection";
 import { nextCourtMatch, type TabId } from "../helpers";
@@ -145,11 +145,11 @@ export function useCombatSchedule(
       failedAutoOpen.current = null;
       if (next && !automatic && selectedCourt.current === currentCourtId)
         setTab("dieu_hanh_dk");
-    } catch {
+    } catch (error) {
       // Tránh vòng lặp tự mở lại khi mạng yếu hoặc dữ liệu lịch vừa đổi.
       if (automatic) failedAutoOpen.current = requestKey;
       window.alert(
-        "Chưa xác nhận được thay đổi sân. Hãy kiểm tra lại lịch và trạng thái sân trước khi thao tác tiếp.",
+        hubMessage(error) ?? "Chưa xác nhận được thay đổi sân. Hãy kiểm tra lại lịch và trạng thái sân trước khi thao tác tiếp.",
       );
     } finally {
       await refreshMatches();
@@ -238,6 +238,17 @@ export function useCombatSchedule(
   const replayMatch = (match: Match, eventId: string) =>
     reviseFinishedMatch(match, eventId, { action: "replay" });
 
+  const next =
+    activeOnMyCourt || dangNghiDoiKhang
+      ? undefined
+      : nextCourtMatch(numbered, courts, currentCourtId, lastFinishedMatchNumber);
+  // Máy chủ cũng chặn. Ở đây chỉ để sân chờ và tự mở lại khi VĐV thi xong ở sân kia.
+  const busyAthlete = [next?.match.athleteRedId, next?.match.athleteBlueId].find((id) =>
+    id && allMatchesFlat.some((m) => m.trangThai === "dang_thi" && m.courtId !== currentCourtId
+      && (m.athleteRedId === id || m.athleteBlueId === id)));
+  const vdvDangThiSanKhac =
+    next && busyAthlete ? { so: next.so, athleteId: busyAthlete } : null;
+
   useEffect(() => {
     if (
       !courtReady ||
@@ -245,17 +256,10 @@ export function useCombatSchedule(
       !brackets.isCurrent ||
       tab !== "dieu_hanh_dk" ||
       isFinishing ||
-      activeOnMyCourt ||
-      dangNghiDoiKhang ||
-      dangBoTranDoiKhang
+      dangBoTranDoiKhang ||
+      busyAthlete
     )
       return;
-    const next = nextCourtMatch(
-      numbered,
-      courts,
-      currentCourtId,
-      lastFinishedMatchNumber,
-    );
     if (next) void changeCourtMatch(next.match, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -271,6 +275,7 @@ export function useCombatSchedule(
     courts,
     currentCourtId,
     lastFinishedMatchNumber,
+    busyAthlete,
   ]);
 
   const boTranChoBatDauDoiKhang = () => changeCourtMatch(null);
@@ -279,6 +284,7 @@ export function useCombatSchedule(
     numbered,
     activeOnMyCourt,
     activeEvent,
+    vdvDangThiSanKhac,
     finishMatch,
     openIntoCourt,
     quickFinish,

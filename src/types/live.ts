@@ -18,6 +18,8 @@ export type DieuHanhTrangThai =
 
 export interface LiveMatchState {
   pressSessionId?: string; // Máy chủ cấp mỗi khi đồng hồ bắt đầu hoặc chạy tiếp.
+  // Đòn vừa làm trận tự kết thúc: hạn nhận phiếu bổ sung (epoch ms). Tạm dừng hay hết giờ thì không có.
+  donVuaGhi?: { phien: string; do?: number; xanh?: number };
   matchRunId?: string; // Đổi khi đấu lại để bỏ các thao tác còn chờ của lượt trước.
   matchId: string;
   courtId: string;

@@ -11,6 +11,7 @@ export interface MatchLogEntry {
 export interface ConsensusEvent {
   mau: 'do' | 'xanh';
   diem: number;
+  diemCu?: number; // Có giá trị khi phiếu đến sau làm đổi mức điểm của đòn đã ghi.
   soLuong: number;
   luc: string;
 }
@@ -55,6 +56,12 @@ function ensureHandlersRegistered() {
     },
   );
   conn.on(
+    'ConsensusCorrected',
+    (courtId: string, mau: 'do' | 'xanh', diemCu: number, diem: number, soLuong: number, luc: string) => {
+      consensusListeners.get(courtId)?.forEach((cb) => cb({ mau, diem, diemCu, soLuong, luc }));
+    },
+  );
+  conn.on(
     'LightPressed',
     (courtId: string, giamDinhId: string, tenTrongTai: string, mau: 'do' | 'xanh', diem: number, luc: string) => {
       pressListeners.get(courtId)?.forEach((cb) => cb({ giamDinhId, tenTrongTai, mau, diem, luc }));
@@ -75,7 +82,9 @@ export function pressLight(
   deviceToken: string,
 ): void {
   ensureHandlersRegistered();
-  const { courtId, matchId, hiepHienTai, pressSessionId } = live;
+  const { courtId, matchId, hiepHienTai } = live;
+  // Trận vừa tự kết thúc thì chỉ còn phiên của đòn đó, máy chủ chỉ nhận phiếu bổ sung.
+  const pressSessionId = live.pressSessionId ?? live.donVuaGhi?.phien;
   const connectionId = getConnection().connectionId;
   const reject = (message: string) => rejectListeners.forEach(listener => listener(message));
   if (!connectionId || !pressSessionId || !isReady(courtId)) {

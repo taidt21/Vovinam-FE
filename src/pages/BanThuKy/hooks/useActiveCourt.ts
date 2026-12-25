@@ -24,10 +24,29 @@ import {
 } from "../../../lib/realtime/eventSummaryStore";
 import type { EventSummaryState } from "../../../types/eventSummary";
 
+// Admin không có sân riêng nên phải tự chọn. Nhớ theo từng tab để tải lại trang vẫn đúng sân,
+// và hai tab điều hành hai sân không đè lên nhau.
+const CHOSEN_COURT_KEY = "vovinam:ban-thu-ky:san";
+function readChosenCourt(): string {
+  try {
+    return sessionStorage.getItem(CHOSEN_COURT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export function useActiveCourt() {
   const { courts, loadingCourts } = useCourts();
   const ganSan = getGanSan();
-  const [currentCourtId, setCurrentCourtId] = useState(ganSan ?? "");
+  const [currentCourtId, setCourt] = useState(ganSan ?? readChosenCourt());
+  const setCurrentCourtId = (courtId: string) => {
+    setCourt(courtId);
+    try {
+      sessionStorage.setItem(CHOSEN_COURT_KEY, courtId);
+    } catch {
+      // Vẫn dùng được trong lần mở trang này.
+    }
+  };
   const selectedCourt = useRef(currentCourtId);
   const failedAutoOpen = useRef<string | null>(null);
   const failedQuyen = useRef<string | null>(null);
@@ -87,13 +106,14 @@ export function useActiveCourt() {
   }, [currentCourtId]);
 
   useEffect(() => {
-    // Tài khoản đã được gán sân cụ thể — luôn khoá đúng sân đó, không rơi
-    // về sân đầu tiên như tài khoản chưa gán.
+    // Thư ký luôn khóa đúng sân được gán. Không tự rơi về Sân 1.
     if (ganSan) {
-      if (currentCourtId !== ganSan) setCurrentCourtId(ganSan);
+      if (currentCourtId !== ganSan) setCourt(ganSan);
       return;
     }
-    if (!currentCourtId && courts.length > 0) setCurrentCourtId(courts[0].id);
+    if (courts.length === 0) return;
+    if (courts.length === 1) setCourt(courts[0].id);
+    else if (currentCourtId && !courts.some((c) => c.id === currentCourtId)) setCourt("");
   }, [courts, currentCourtId, ganSan]);
 
   // Theo dõi CỤC BỘ chế độ vừa xác nhận cho sân hiện tại — để lần gọi kế

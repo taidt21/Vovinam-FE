@@ -4,6 +4,7 @@ import {
   publishQuyenState,
   restWaitingQuyen,
 } from "../../../../lib/realtime/liveQuyenStore";
+import { hubMessage } from "../../../../lib/realtime/liveMatchStore";
 import { playBellSound } from "../../../../lib/audio/matchBell";
 import {
   markQuyenLuotHoanThanh,
@@ -59,9 +60,9 @@ export function turnActions({
     try {
       await publishQuyenState({ ...live, ...p }, live);
       if (live.trangThai === "cho_bat_dau" && p.trangThai === "dang_thi") playBellSound();
-    } catch {
+    } catch (error) {
       window.alert(
-        "Chưa xác nhận được thay đổi. Hãy kiểm tra lại lượt thi và đồng hồ trên sân.",
+        hubMessage(error) ?? "Chưa xác nhận được thay đổi. Hãy kiểm tra lại lượt thi và đồng hồ trên sân.",
       );
     } finally {
       setSavingTurn(false);

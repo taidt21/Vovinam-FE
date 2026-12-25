@@ -84,9 +84,17 @@ export function subscribeQuyenState(
   };
 }
 
+// Số giây hiện trên đồng hồ quyền: đếm ngược nếu bài có thời gian, còn lại đếm lên.
+export function tinhGiayHienThi(state: LiveQuyenState): number {
+  const daTroi = tinhThoiGianDaTroi(state);
+  return state.coGioiHan
+    ? Math.max(0, Math.ceil((state.thoiGianGioiHanGiay ?? 0) - daTroi))
+    : Math.floor(daTroi);
+}
+
 export function tinhThoiGianDaTroi(state: LiveQuyenState): number {
   const dangChay = state.trangThai === 'dang_thi';
   if (!dangChay) return state.thoiGianDaTroiGiay;
-  const elapsed = (serverNow() - state.capNhatDongHoLuc) / 1000;
+  const elapsed = Math.max(0, serverNow() - state.capNhatDongHoLuc) / 1000;
   return state.thoiGianDaTroiGiay + elapsed;
 }

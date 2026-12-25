@@ -6,12 +6,13 @@ import type { LiveQuyenState, LyDoKetThucQuyen } from "../../../types/liveQuyen"
 import {
   getQuyenSnapshot,
   subscribeQuyenState,
-  tinhThoiGianDaTroi,
+  tinhGiayHienThi,
 } from "../../../lib/realtime/liveQuyenStore";
 import {
   getCourtResting,
   subscribeCourtResting,
 } from "../../../lib/realtime/courtRestingStore";
+import { useClockTick } from "../../../lib/realtime/useClockTick";
 import { useHubData } from "../../../lib/realtime/useHubData";
 import { turnActions, type TurnCallbacks } from "./quyen/turnActions";
 import { tinhDiemQuyenTongHop } from "../../../lib/domain/quyenScoring";
@@ -53,7 +54,6 @@ export default function DieuHanhQuyenTab({
   const [live, setLive] = useState<LiveQuyenState | null>(() => getQuyenSnapshot(courtId));
   const [savingTurn, setSavingTurn] = useState(false);
   const [dangBoLuotChoBatDau, setDangBoLuotChoBatDau] = useState(false);
-  const [, setTick] = useState(0);
   const [lyDo, setLyDo] = useState<LyDoKetThucQuyen>("hoan_thanh");
   const [dangNghi, setDangNghiState] = useState(() => getCourtResting(courtId, "quyen"));
 
@@ -73,10 +73,7 @@ export default function DieuHanhQuyenTab({
     return subscribeCourtResting(courtId, "quyen", setDangNghiState);
   }, [courtId]);
 
-  useEffect(() => {
-    const id = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, []);
+  useClockTick(() => (live ? tinhGiayHienThi(live) : 0));
 
   if (!live) {
     return (
@@ -95,10 +92,7 @@ export default function DieuHanhQuyenTab({
     );
   }
 
-  const daTroi = tinhThoiGianDaTroi(live);
-  const hienThi = live.coGioiHan
-    ? Math.max(0, (live.thoiGianGioiHanGiay ?? 0) - daTroi)
-    : daTroi;
+  const hienThi = tinhGiayHienThi(live);
   const hetGio = live.coGioiHan && hienThi <= 0 && live.trangThai === "dang_thi";
   const dangThi = live.trangThai === "dang_thi";
   const dangTamDung = live.trangThai === "tam_dung";

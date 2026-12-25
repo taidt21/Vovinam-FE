@@ -1,7 +1,8 @@
 /** @format */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type PointerEvent, type MouseEvent } from "react";
 import {
+  conNhanPhieuBoSung,
   tinhThoiGianConLai,
   tinhNhanThoiGianTran,
   formatMmSs,
@@ -12,6 +13,7 @@ import {
   subscribeRejected,
   type ConsensusEvent,
 } from "../../lib/realtime/pressLightClient";
+import { useClockTick } from "../../lib/realtime/useClockTick";
 import type { LiveMatchState } from "../../types/live";
 import type { Identity } from "./TrongTai";
 import styles from "./TrongTai.module.scss";
@@ -24,17 +26,22 @@ export default function DoiKhangView({
   live: LiveMatchState | null;
 }) {
   const { trongTaiId, courtId, deviceToken } = identity;
-  const [, setTick] = useState(0);
   const [flash, setFlash] = useState<ConsensusEvent | null>(null);
   const [rejectMsg, setRejectMsg] = useState<string | null>(null);
   const [pressingKey, setPressingKey] = useState<string | null>(null);
 
   useEffect(() => {
-    return subscribeConsensus(courtId, (e) => {
+    // Thông báo sửa điểm có thể đến ngay sau thông báo ghi điểm, phải hiện đủ 2 giây.
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = subscribeConsensus(courtId, (e) => {
       setFlash(e);
-      const t = setTimeout(() => setFlash(null), 2000);
-      return () => clearTimeout(t);
+      clearTimeout(t);
+      t = setTimeout(() => setFlash(null), 2000);
     });
+    return () => {
+      unsubscribe();
+      clearTimeout(t);
+    };
   }, [courtId]);
 
   useEffect(() => {
@@ -44,18 +51,23 @@ export default function DoiKhangView({
     });
   }, []);
 
-  useEffect(() => {
-    const id = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, []);
+  // Khóa nút đúng lúc hết giờ hoặc hết cửa sổ đồng thuận.
+  useClockTick(() =>
+    live
+      ? `${tinhThoiGianConLai(live)}/${conNhanPhieuBoSung(live, "do")}/${conNhanPhieuBoSung(live, "xanh")}`
+      : "",
+  );
 
   const dangThi = live?.trangThai === "dang_thi";
   const remaining = live ? tinhThoiGianConLai(live) : 0;
   const hetGio = dangThi && remaining <= 0;
-  const coTheBamDen = dangThi && !hetGio && !!live?.pressSessionId;
+  const dangCham = dangThi && !hetGio && !!live?.pressSessionId;
+  // Tạm dừng hoặc hết giờ thì khóa ngay. Đòn vừa làm trận tự kết thúc thì giữ nút đến hết cửa sổ.
+  const coTheBamDen = (mau: "do" | "xanh") =>
+    dangCham || (!!live && conNhanPhieuBoSung(live, mau));
 
   const handlePress = (mau: "do" | "xanh", diem: 1 | 2) => {
-    if (!live || live.courtId !== courtId || !coTheBamDen) return;
+    if (!live || live.courtId !== courtId || !coTheBamDen(mau)) return;
     const key = `${mau}${diem}`;
     setPressingKey(key);
     setTimeout(() => setPressingKey(null), 200);
@@ -68,6 +80,19 @@ export default function DoiKhangView({
       deviceToken,
     );
   };
+
+  // Nhận ngay lúc chạm, không chờ nhấc ngón tay. Sự kiện click chỉ dùng cho bàn phím (detail = 0),
+  // nếu không mỗi lần chạm sẽ thành hai phiếu.
+  const pressProps = (mau: "do" | "xanh", diem: 1 | 2) => ({
+    disabled: !coTheBamDen(mau),
+    onPointerDown: (e: PointerEvent) => {
+      if (e.button === 0) handlePress(mau, diem);
+    },
+    onClick: (e: MouseEvent) => {
+      if (e.detail === 0) handlePress(mau, diem);
+    },
+    onContextMenu: (e: MouseEvent) => e.preventDefault(),
+  });
 
   // Dòng trạng thái ngắn gọn hiện trong dải thông tin — thay thế đủ 3
   // ghi chú dài trước đây (không đủ chỗ trong dải mỏng của layout mới).
@@ -106,28 +131,24 @@ export default function DoiKhangView({
           <div className={styles.doiKhangSideCol}>
             <button
               className={`${styles.doiKhangBtnDo} ${styles.doiKhangBtn1} ${pressingKey === "do1" ? styles.pressing : ""}`}
-              disabled={!coTheBamDen}
-              onClick={() => handlePress("do", 1)}>
+              {...pressProps("do", 1)}>
               ĐỎ +1
             </button>
             <button
               className={`${styles.doiKhangBtnDo} ${styles.doiKhangBtn2} ${pressingKey === "do2" ? styles.pressing : ""}`}
-              disabled={!coTheBamDen}
-              onClick={() => handlePress("do", 2)}>
+              {...pressProps("do", 2)}>
               ĐỎ +2
             </button>
           </div>
           <div className={styles.doiKhangSideCol}>
             <button
               className={`${styles.doiKhangBtnXanh} ${styles.doiKhangBtn1} ${pressingKey === "xanh1" ? styles.pressing : ""}`}
-              disabled={!coTheBamDen}
-              onClick={() => handlePress("xanh", 1)}>
+              {...pressProps("xanh", 1)}>
               XANH +1
             </button>
             <button
               className={`${styles.doiKhangBtnXanh} ${styles.doiKhangBtn2} ${pressingKey === "xanh2" ? styles.pressing : ""}`}
-              disabled={!coTheBamDen}
-              onClick={() => handlePress("xanh", 2)}>
+              {...pressProps("xanh", 2)}>
               XANH +2
             </button>
           </div>
@@ -136,8 +157,10 @@ export default function DoiKhangView({
 
       {flash && (
         <div className={flash.mau === "do" ? styles.flashDo : styles.flashXanh}>
-          {flash.mau === "do" ? "ĐỎ" : "XANH"} +{flash.diem} — đã ghi điểm (
-          {flash.soLuong}/5 đồng thuận)
+          {flash.mau === "do" ? "ĐỎ" : "XANH"}{" "}
+          {flash.diemCu === undefined
+            ? `+${flash.diem} — đã ghi điểm (${flash.soLuong}/5 đồng thuận)`
+            : `sửa +${flash.diemCu} thành +${flash.diem} (${flash.soLuong}/5 phiếu)`}
         </div>
       )}
       {rejectMsg && <div className={styles.rejectToast}>{rejectMsg}</div>}

@@ -1,27 +1,41 @@
 import { apiGet } from '../api/api';
 
 let offsetMs = 0;
-let measurement = 0;
+let bestRoundTrip = Infinity;
+let measuredAt = 0;
+let running: Promise<void> | null = null;
+const SAMPLES = 5;
+const KEEP_MS = 5 * 60_000;
 
-// Ước lượng độ lệch giữa đồng hồ máy này và đồng hồ server — bù trừ độ
-// trễ mạng bằng cách giả định đường đi/về mất thời gian bằng nhau (kiểu
-// NTP đơn giản hoá). Gọi định kỳ để bù dần nếu đồng hồ máy trôi theo thời
-// gian — máy không nối Internet để tự chỉnh giờ có thể lệch dần cả ngày
-// thi đấu.
-export async function calibrateServerClock(): Promise<void> {
-  try {
-    const current = ++measurement;
-    const t0 = Date.now();
-    const serverMs = await apiGet<number>('/time');
-    const t1 = Date.now();
-    const roundTrip = t1 - t0;
-    // Bỏ mẫu trả về muộn sau một lần nối lại hoặc lúc điện thoại ngủ.
-    if (current !== measurement || roundTrip < 0 || roundTrip > 3000 || !Number.isFinite(serverMs)) return;
-    const serverTimeAtT1 = serverMs + roundTrip / 2;
-    offsetMs = serverTimeAtT1 - t1;
-  } catch {
-    // Giữ nguyên offset cũ (hoặc 0 nếu chưa từng đo được) — không có
-    // server để so thì thà lệch hơn là crash.
+// Ước lượng độ lệch giữa đồng hồ máy này và máy chủ, giả định đường đi và về bằng nhau.
+// Sai số tối đa bằng nửa thời gian đi về, nên đo nhiều lần và chỉ giữ lần nhanh nhất:
+// một nhịp Wi-Fi chậm không làm đồng hồ của máy này lệch khỏi các màn hình khác.
+export function calibrateServerClock(): Promise<void> {
+  running ??= measure().finally(() => { running = null; });
+  return running;
+}
+
+async function measure(): Promise<void> {
+  // Đồng hồ máy có thể trôi dần, không giữ mãi một mẫu cũ.
+  if (Math.abs(Date.now() - measuredAt) > KEEP_MS) bestRoundTrip = Infinity;
+  for (let i = 0; i < SAMPLES; i++) {
+    try {
+      const t0 = Date.now();
+      const serverMs = await apiGet<number>('/time');
+      const t1 = Date.now();
+      const roundTrip = t1 - t0;
+      // Bỏ mẫu trả về muộn lúc điện thoại ngủ hoặc giờ máy vừa bị chỉnh.
+      if (roundTrip < 0 || roundTrip > 3000 || !Number.isFinite(serverMs)) continue;
+      const offset = serverMs + roundTrip / 2 - t1;
+      // Lệch quá sai số của cả hai lần đo nghĩa là giờ của máy vừa bị đổi.
+      const clockChanged = Math.abs(offset - offsetMs) > (roundTrip + bestRoundTrip) / 2 + 5;
+      if (roundTrip > bestRoundTrip && !clockChanged) continue;
+      offsetMs = offset;
+      bestRoundTrip = roundTrip;
+      measuredAt = t1;
+    } catch {
+      return; // Giữ độ lệch cũ, lần đo sau thử lại.
+    }
   }
 }
 

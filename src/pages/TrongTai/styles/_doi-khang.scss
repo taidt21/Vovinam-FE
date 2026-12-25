@@ -111,6 +111,11 @@
     font-weight: 900;
     cursor: pointer;
     transition: transform 0.1s;
+    // Chạm là tính phiếu, không để trình duyệt cuộn, phóng to hoặc bôi đen chữ.
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 
     &:disabled {
         opacity: 0.35;

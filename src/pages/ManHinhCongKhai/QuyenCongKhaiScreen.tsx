@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { LiveQuyenState } from "../../types/liveQuyen";
-import { tinhThoiGianDaTroi } from "../../lib/realtime/liveQuyenStore";
+import { tinhGiayHienThi } from "../../lib/realtime/liveQuyenStore";
+import { useClockTick } from "../../lib/realtime/useClockTick";
 import { watchHubData } from "../../lib/realtime/watchHubData";
 import type { QuyenScoreLockWire } from "../../lib/api/quyenJudgeScoreApi";
 import { apiGet } from "../../lib/api/api";
@@ -100,10 +101,8 @@ export default function QuyenScreen({
     return undefined;
   })();
 
-  const daTroi = tinhThoiGianDaTroi(live);
-  const hienThi = live.coGioiHan
-    ? Math.max(0, (live.thoiGianGioiHanGiay ?? 0) - daTroi)
-    : daTroi;
+  useClockTick(() => tinhGiayHienThi(live));
+  const hienThi = tinhGiayHienThi(live);
   const mm = Math.floor(hienThi / 60);
   const ss = Math.floor(hienThi % 60);
   const timeLabel = `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;

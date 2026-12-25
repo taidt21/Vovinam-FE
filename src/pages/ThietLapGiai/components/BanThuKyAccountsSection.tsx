@@ -57,7 +57,7 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
       if (editingId) {
         await updateBanThuKyAccount(editingId, {
           tenHienThi: form.tenHienThi,
-          courtId: form.courtId || null,
+          courtId: form.courtId,
           passwordMoi: form.password || undefined,
         });
       } else {
@@ -65,7 +65,7 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
           username: form.username,
           password: form.password,
           tenHienThi: form.tenHienThi,
-          courtId: form.courtId || null,
+          courtId: form.courtId,
         });
       }
       setShowModal(false);
@@ -104,8 +104,8 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
 
       <p className={styles.hint}>
         Gán sẵn đúng 1 sân cho mỗi tài khoản để Bàn thư ký đăng nhập vào là vào thẳng đúng sân
-        của mình, không cần tự chọn tay và không thao tác nhầm sang sân khác. Để trống "Gán
-        sân" nếu muốn tài khoản đó vẫn tự chọn sân như trước.
+        của mình, không cần tự chọn tay và không thao tác nhầm sang sân khác. Tài khoản
+        chưa gán sân không đăng nhập được.
       </p>
 
       {loading ? (
@@ -120,7 +120,7 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
                 <span className={styles.eventName}>{a.tenHienThi}</span>
                 <span className={styles.eventMeta}>
                   @{a.username} —{" "}
-                  {a.courtId ? tenSan(a.courtId) : "Chưa gán sân (tự chọn tay)"}
+                  {a.courtId ? tenSan(a.courtId) : "Chưa gán sân, không đăng nhập được"}
                 </span>
               </div>
               <div className={styles.eventRowActions}>
@@ -191,12 +191,15 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
               />
             </label>
             <label className={styles.field}>
-              <span>Gán sân</span>
+              <span>
+                Gán sân <span className={styles.required}>*</span>
+              </span>
               <select
+                required
                 value={form.courtId}
                 onChange={(e) => setForm({ ...form, courtId: e.target.value })}
               >
-                <option value="">— Chưa gán, tự chọn tay —</option>
+                <option value="">— Chọn sân —</option>
                 {courtOptions.map((id) => (
                   <option key={id} value={id}>
                     {tenSan(id)}

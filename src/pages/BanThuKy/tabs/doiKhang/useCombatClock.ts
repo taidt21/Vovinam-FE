@@ -1,12 +1,14 @@
 /** @format */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import type { LiveMatchState } from "../../../../types";
 import {
   subscribeRoundTimeUp,
   tinhThoiGianConLai,
+  tinhYTeConLai,
 } from "../../../../lib/realtime/liveMatchStore";
 import { serverNow } from "../../../../lib/realtime/serverClock";
+import { useClockTick } from "../../../../lib/realtime/useClockTick";
 import { playBellSound } from "../../../../lib/audio/matchBell";
 import type { CombatScore } from "./useCombatScore";
 
@@ -15,13 +17,7 @@ export function useCombatClock(
   choPhepHiepPhu: boolean,
   patch: CombatScore["patch"],
 ) {
-  const [, setTick] = useState(0);
-  const diemVangBaseline = useRef<{ do: number; xanh: number } | null>(null);
-
-  useEffect(() => {
-    const id = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, []);
+  useClockTick(() => (live ? `${tinhThoiGianConLai(live)}/${tinhYTeConLai(live)}` : ""));
 
   const remaining = live ? tinhThoiGianConLai(live) : 0;
   const dangChay = live?.trangThai === "dang_thi";
@@ -100,87 +96,11 @@ export function useCombatClock(
     });
   }, [courtId, matchId]);
 
-  // Cách biệt đủ 10 điểm -> xử thắng ngay lập tức, không cần chờ hết
-  // giờ hiệp.
-  //
-  // CHỈ áp dụng lúc ĐANG THI (dangChay) — KHÔNG áp dụng khi đã tạm dừng
-  // hay đã kết thúc. Lý do: nếu áp dụng cả lúc tạm dừng, sẽ tạo vòng
-  // lặp vô hạn với nút "Bấm nhầm, chọn lại" (huyKetThuc) — nút đó chỉ
-  // chuyển trangThai về "tam_dung", KHÔNG đụng gì tới điểm số. Nếu vẫn
-  // áp dụng lúc tạm dừng, effect này sẽ thấy điểm vẫn cách biệt ≥10
-  // ngay lập tức và tự kết thúc lại y hệt, khiến người dùng bấm "chọn
-  // lại" mà màn hình cứ nháy liên tục, không có gì thay đổi được (lỗi
-  // đã gặp thực tế, xác nhận qua ảnh chụp màn hình).
-  //
-  // Điều chỉnh tay lúc TẠM DỪNG (nút +/-) vẫn được xử lý riêng, ngay
-  // trong hàm adjustScore — xem đúng chỗ đó, không cần effect này lo.
-  //
-  // Dùng >= (không phải ==) vì 1 lượt ghi điểm có thể nhảy thẳng qua
-  // mốc 10 (VD đang cách 8, ghi thêm +3 thành 11).
-  useEffect(() => {
-    const cur = live;
-    if (!cur || !dangChay) return;
-    const chenhLech = Math.abs(cur.diemChinhThucDo - cur.diemChinhThucXanh);
-    if (chenhLech < 10) return;
-    const benThang = cur.diemChinhThucDo > cur.diemChinhThucXanh ? "do" : "xanh";
-    patch({
-      trangThai: "da_ket_thuc",
-      nguoiThang: benThang,
-      lyDoKetThuc: "cach_biet_10_diem",
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live?.diemChinhThucDo, live?.diemChinhThucXanh, dangChay]);
-
-  // Y tế can thiệp — đếm ngược 60s kể từ yTeBatDauLuc, tính lại mỗi giây
-  // nhờ "tick" (state đếm giây ở trên đã có sẵn, dùng chung luôn — xem
-  // đúng chỗ khai báo useState(0) phía trên cho đồng hồ chính) buộc
-  // component re-render để giá trị này luôn cập nhật đúng, không bị kẹt
-  // lại mốc cũ.
+  // Thắng cách biệt 10 điểm và điểm vàng do máy chủ xử (MatchHub.ApplyScoreWin), kể cả khi
+  // thư ký cộng điểm tay. Trang này chỉ hiển thị trạng thái máy chủ gửi về.
   const dangYTe = live?.trangThai === "y_te";
-  const yTeConLaiGiay = dangYTe
-    ? Math.max(0, 60 - (serverNow() - live.yTeBatDauLuc) / 1000)
-    : 0;
+  const yTeConLaiGiay = live ? tinhYTeConLai(live) : 0;
   const yTeHetGio = dangYTe && yTeConLaiGiay <= 0;
-
-  // Điểm vàng — ghi nhớ điểm số NGAY LÚC hiệp phụ bắt đầu, để biết chính
-  // xác bên nào ghi điểm ĐẦU TIÊN trong hiệp phụ (không phải tổng điểm
-  // cả trận, chỉ tính từ đây trở đi).
-  useEffect(() => {
-    if (!dangHiepPhu) {
-      diemVangBaseline.current = null;
-      return;
-    }
-    const cur = live;
-    if (diemVangBaseline.current === null && cur) {
-      diemVangBaseline.current = {
-        do: cur.diemChinhThucDo,
-        xanh: cur.diemChinhThucXanh,
-      };
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dangHiepPhu]);
-
-  // Ai ghi điểm trước trong hiệp phụ thắng ngay — không đợi hết giờ hiệp
-  // phụ. Dừng ở màn hình "Đã có người thắng" như mọi trường hợp khác,
-  // vẫn cần bấm "Xác nhận, qua trận tiếp theo" mới thật sự qua trận sau.
-  useEffect(() => {
-    const cur = live;
-    if (!cur || !dangHiepPhu || !dangChay || !diemVangBaseline.current) return;
-    if (cur.diemChinhThucDo > diemVangBaseline.current.do) {
-      patch({
-        trangThai: "da_ket_thuc",
-        nguoiThang: "do",
-        lyDoKetThuc: "diem_vang",
-      });
-    } else if (cur.diemChinhThucXanh > diemVangBaseline.current.xanh) {
-      patch({
-        trangThai: "da_ket_thuc",
-        nguoiThang: "xanh",
-        lyDoKetThuc: "diem_vang",
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dangHiepPhu, dangChay, live?.diemChinhThucDo, live?.diemChinhThucXanh]);
 
   return {
     remaining,

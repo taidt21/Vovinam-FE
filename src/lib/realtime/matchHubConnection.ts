@@ -95,7 +95,9 @@ function build(): signalR.HubConnection {
   }, 60_000);
   window.addEventListener('online', recover);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') recover();
+    if (document.visibilityState !== 'visible') return;
+    recover();
+    if (isReady()) void calibrateServerClock();
   });
   return conn;
 }

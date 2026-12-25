@@ -160,6 +160,25 @@ export default function BanThuKy() {
       </div>
     );
 
+  if (!currentCourtId)
+    return (
+      <div className={styles.page}>
+        <div className={styles.noMatch}>
+          <p>Chọn sân cần điều hành. Trang này sẽ nhớ sân khi tải lại.</p>
+          <div className={styles.controlBtns}>
+            {courts.map((c) => (
+              <button
+                key={c.id}
+                className={styles.btnPrimary}
+                onClick={() => court.setCurrentCourtId(c.id)}>
+                {c.ten}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+
   const courtName = courts.find((c) => c.id === currentCourtId)?.ten ?? "";
   const currentTabLabel = TABS.find((item) => item.id === tab)?.label ?? "";
 
@@ -297,7 +316,13 @@ export default function BanThuKy() {
           />
         ) : !activeOnMyCourt || !activeEvent ? (
           <div className={styles.noMatch}>
-            {court.dangNghiDoiKhang ? (
+            {combat.vdvDangThiSanKhac ? (
+              <p>
+                Trận #{combat.vdvDangThiSanKhac.so} đang chờ: VĐV{" "}
+                {data.athleteName(combat.vdvDangThiSanKhac.athleteId)} còn thi đấu ở sân khác.
+                Trận sẽ tự mở khi VĐV thi xong, hoặc chọn trận khác trong lịch.
+              </p>
+            ) : court.dangNghiDoiKhang ? (
               <p>
                 Sân đang được cho nghỉ — nên chọn 1 trận đấu trong danh sách nếu
                 muốn bắt đầu.

@@ -115,8 +115,13 @@ async function invokeMatchEdit<T>(state: LiveMatchState, method: string, ...args
   }
 }
 
+// Máy chủ tính nhắc nhở, cảnh cáo, trừ điểm và ghi nhật ký. Trừ khi đang 0 là hoàn tác cảnh cáo.
+export function changeReminder(state: LiveMatchState, side: 'do' | 'xanh', delta: 1 | -1): Promise<void> {
+  return invokeMatchEdit(state, 'ChangeReminder', side, delta);
+}
+
 export function patchMatchState(state: LiveMatchState, changes: Partial<LiveMatchState>,
-  scoreAction?: 'penaltyDo' | 'penaltyXanh' | 'restart'): Promise<void> {
+  scoreAction?: 'restart'): Promise<void> {
   const fields: Record<string, unknown> = {};
   const expected: Record<string, unknown> = { trangThai: state.trangThai, hiepHienTai: state.hiepHienTai };
   for (const key of Object.keys(changes) as (keyof LiveMatchState)[]) {
@@ -148,13 +153,28 @@ export function subscribeMatchState(
   };
 }
 
-// 2 hàm dưới thuần tính toán, không đụng gì tới mạng — giữ y nguyên.
+// Lời báo của máy chủ, bỏ phần đầu tiếng Anh do SignalR thêm vào.
+export function hubMessage(error: unknown): string | null {
+  return error instanceof Error ? (error.message.split('HubException: ')[1] ?? null) : null;
+}
+
+// Các hàm dưới thuần tính toán, không đụng gì tới mạng — giữ y nguyên.
 export function tinhThoiGianConLai(state: LiveMatchState): number {
   const dangChay = state.trangThai === 'dang_thi' || state.trangThai === 'nghi_giua_hiep';
   // Làm tròn lên: chỉ về 0 khi thật sự hết giờ, và không nhảy số lúc tạm dừng.
   if (!dangChay) return Math.ceil(state.thoiGianConLaiGiay);
   const daTroiQuaGiay = Math.max(0, serverNow() - state.capNhatDongHoLuc) / 1000;
   return Math.max(0, Math.ceil(state.thoiGianConLaiGiay - daTroiQuaGiay));
+}
+
+export function tinhYTeConLai(state: LiveMatchState): number {
+  if (state.trangThai !== 'y_te') return 0;
+  return Math.max(0, Math.ceil(60 - (serverNow() - state.yTeBatDauLuc) / 1000));
+}
+
+// Đòn vừa làm trận tự kết thúc còn trong cửa sổ đồng thuận, phiếu bổ sung có thể đổi mức điểm.
+export function conNhanPhieuBoSung(state: LiveMatchState, mau: 'do' | 'xanh'): boolean {
+  return state.trangThai === 'da_ket_thuc' && (state.donVuaGhi?.[mau] ?? 0) > serverNow();
 }
 
 export function formatMmSs(totalSeconds: number): string {

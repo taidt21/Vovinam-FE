@@ -115,7 +115,14 @@ export default function CombatCorner({
                   </div>
                 </div>
                 <div className={styles.stepBtnsMini}>
-                  <button onClick={() => score.adjustNhacNho(side, -1)}>
+                  <button
+                    onClick={() => score.adjustNhacNho(side, -1)}
+                    disabled={nhacNho === 0 && soCanhCaoHiep === 0}
+                    title={
+                      nhacNho > 0
+                        ? "Bỏ 1 nhắc nhở"
+                        : "Hoàn tác cảnh cáo vừa ghi: cộng lại 2 điểm, về 2 nhắc nhở"
+                    }>
                     <Minus size={12} />
                   </button>
                   <button onClick={() => score.adjustNhacNho(side, 1)}>

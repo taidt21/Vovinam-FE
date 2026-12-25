@@ -7,8 +7,9 @@ import {
   getMatchSnapshot,
   subscribeMatchState,
   tinhThoiGianConLai,
+  tinhYTeConLai,
 } from "../../lib/realtime/liveMatchStore";
-import { serverNow } from "../../lib/realtime/serverClock";
+import { useClockTick } from "../../lib/realtime/useClockTick";
 import {
   ensureJoinedCourt,
   subscribeConnectionState,
@@ -54,7 +55,6 @@ export default function CourtScreen({
   const [eventSummary, setEventSummary] = useState<EventSummaryState | null>(() =>
     getEventSummarySnapshot(court.id),
   );
-  const [, setTick] = useState(0);
   const [tournamentName, setTournamentName] = useState(DEFAULT_TOURNAMENT_NAME);
   const [cuaSoDongThuanGiay, setCuaSoDongThuanGiay] = useState(1.5);
   useEffect(() => {
@@ -94,10 +94,7 @@ export default function CourtScreen({
     return subscribeEventSummary(court.id, setEventSummary);
   }, [court.id]);
 
-  useEffect(() => {
-    const id = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, []);
+  useClockTick(() => (live ? `${tinhThoiGianConLai(live)}/${tinhYTeConLai(live)}` : ""));
 
   const [events, setEvents] = useState<CompetitionEvent[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -224,11 +221,7 @@ export default function CourtScreen({
   const daKetThuc = live.trangThai === "da_ket_thuc";
   const choBatDau = live.trangThai === "cho_bat_dau";
 
-  // Đếm ngược 60s riêng cho y tế — tính lại mỗi giây nhờ "tick" (state ở
-  // trên) buộc component re-render, y hệt cơ chế của DieuHanhDoiKhangTab.
-  const yTeConLaiGiay = dangYTe
-    ? Math.max(0, 60 - (serverNow() - live.yTeBatDauLuc) / 1000)
-    : 0;
+  const yTeConLaiGiay = tinhYTeConLai(live);
 
   const sideClass = (nguoiThang: "do" | "xanh") =>
     !daKetThuc ? "" : live.nguoiThang === nguoiThang ? styles.sideWinner : styles.sideLoser;

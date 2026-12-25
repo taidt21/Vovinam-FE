@@ -15,14 +15,14 @@ export function createBanThuKyAccount(payload: {
   username: string;
   password: string;
   tenHienThi: string;
-  courtId: string | null;
+  courtId: string;
 }): Promise<BanThuKyAccountWire> {
   return apiPost<BanThuKyAccountWire>('/ban-thu-ky-accounts', payload);
 }
 
 export function updateBanThuKyAccount(
   id: string,
-  payload: { tenHienThi: string; courtId: string | null; passwordMoi?: string },
+  payload: { tenHienThi: string; courtId: string; passwordMoi?: string },
 ): Promise<void> {
   return apiPut<void>(`/ban-thu-ky-accounts/${id}`, payload);
 }
