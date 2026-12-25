@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Modal from "../../../components/Modal/Modal";
+import DownloadDataButton from "./DownloadDataButton";
 import { apiDelete } from "../../../lib/api/api";
 import styles from "../ThietLapGiai.module.scss";
 
@@ -47,6 +48,8 @@ export default function ResetAllDangerZone() {
               dung/hạng cân/nhóm tuổi, toàn bộ đoàn và VĐV, toàn bộ đăng ký, toàn bộ kết quả
               bốc thăm và thứ tự thi diễn.
             </p>
+            <p>Nên tải dữ liệu về trước. Tệp này nhập lại được sau khi reset để xem lại giải.</p>
+            <DownloadDataButton />
             <p>
               Gõ đúng <strong>{RESET_CONFIRM_PHRASE}</strong> vào ô dưới để mở khóa nút xóa:
             </p>

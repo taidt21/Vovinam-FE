@@ -1,6 +1,6 @@
 # Frontend Vovinam
 
-Giao diện dùng React 19, TypeScript, Vite và SCSS Modules. Xem [hướng dẫn chạy chung](../README.md) để khởi động backend ở cổng 2004.
+Giao diện dùng React 19, TypeScript, Vite và SCSS Modules. Khởi động backend ở cổng 2004 theo README của `vovinam-backend`, hai thư mục đặt cạnh nhau.
 
 ## Lệnh trong thư mục này
 

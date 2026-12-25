@@ -340,6 +340,12 @@
     }
 }
 
+.dataActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .weightCardTop {
     display: flex;
     align-items: flex-start;

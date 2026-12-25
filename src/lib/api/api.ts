@@ -75,6 +75,20 @@ export function apiUpload<T>(path: string, formData: FormData): Promise<T> {
   }).then((r) => handle<T>(r));
 }
 
+// Tệp lớn: gửi và nhận nguyên tệp, không đọc thành chuỗi trong trình duyệt.
+export async function apiDownload(path: string): Promise<Blob> {
+  const res = await fetch(`${BASE}${path}`, { headers: authHeaders() });
+  return res.ok ? res.blob() : handle<Blob>(res);
+}
+
+export function apiSendFile(path: string, file: File): Promise<void> {
+  return fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: file,
+  }).then((r) => handle<void>(r));
+}
+
 export function apiDelete(path: string): Promise<void> {
   return fetch(`${BASE}${path}`, { method: 'DELETE', headers: authHeaders() }).then((r) => handle<void>(r));
 }

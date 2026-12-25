@@ -926,6 +926,27 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   await assert.rejects(stale.hub.invoke("SetActiveMode", "c1", "quyen"));
   t.diagnostic("Thu hồi token và kết nối của thư ký khi đổi sân hoặc xóa tài khoản");
   await api("DELETE", "admin/reset-all", undefined, 403, secretary.token);
+
+  // Xuất cả giải kèm ảnh. Chỉ nhập lại được khi phần mềm trống.
+  const archive = "admin/du-lieu";
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const logoForm = new FormData();
+  logoForm.append("file", new Blob([png]), "logo.png");
+  const logo = await api("POST", "the-vdv-logos", logoForm);
+  await api("GET", archive, undefined, 403, secretary.token);
+  await api("GET", archive, undefined, 401, null);
+  const exported = await get(archive);
+  const publicData = ["matches", "events", "dashboard/athletes", "dashboard/teams", "performance-orders",
+    "can-bo-doan", "the-vdv-logos", "quyen-judge-scores", "quyen-judge-scores/locks", "quyen-luot-hoan-thanh",
+    "results/standings", "tournament", "court-settings/c2", "matches/" + first + "/xem-lai"];
+  const readAll = async () => Object.fromEntries(
+    await Promise.all(publicData.map(async (path) => [path, await get(path)])));
+  const beforeReset = await readAll();
+  assert.ok(exported.duLieu.phieuQuyen.length >= 10 && exported.duLieu.nhatKyTran.length > 0);
+  assert.doesNotMatch(JSON.stringify(exported), /passwordHash|maThietBi/i);
+  assert.equal((await get(archive + "/trang-thai")).trong, false);
+  await api("POST", archive, exported, 409);
+
   await api("DELETE", "admin/reset-all");
   for (const path of [
     "matches",
@@ -942,4 +963,55 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   assert.equal(clean.state.quyenState, null);
   assert.equal((await login(clerk.username, clerk.password)).role, "BanThuKy");
   t.diagnostic("Đặt lại giải thử vẫn giữ tài khoản thư ký");
+
+  assert.equal((await get(archive + "/trang-thai")).trong, true);
+  await api("POST", archive, exported, 403, secretary.token);
+  const variant = (change) => {
+    const copy = structuredClone(exported);
+    change(copy);
+    return copy;
+  };
+  for (const bad of [
+    {},
+    [],
+    variant((f) => (f.phienBan = 99)),
+    variant((f) => delete f.duLieu.tran),
+    variant((f) => (f.duLieu.vdv[0].teamId = randomUUID())),
+    variant((f) => (f.duLieu.vdv[0].id = "sai")),
+    variant((f) => (f.duLieu.vdv[0] = null)),
+    variant((f) => (f.anh["../../ngoai.png"] = "AAAA")),
+    variant((f) => (f.anh["logos/a.exe"] = "AAAA")),
+    variant((f) => (f.anh["logos/a.png"] = "không phải ảnh")),
+  ]) {
+    await api("POST", archive, bad, 400);
+    assert.equal((await get(archive + "/trang-thai")).trong, true, "Nhập lỗi thì vẫn trống");
+  }
+  const logoFile = () => fetch(app.origin + logo.duongDan);
+  await api("POST", archive, exported, 204);
+  assert.deepEqual(await readAll(), beforeReset);
+  assert.deepEqual(Buffer.from(await (await logoFile()).arrayBuffer()), png);
+  const again2 = await get(archive);
+  const judgesFree = exported.duLieu.trongTai.map((j) => ({ ...j, daChonThietBi: false }));
+  assert.deepEqual(again2.duLieu, { ...exported.duLieu, trongTai: judgesFree });
+  assert.deepEqual(again2.anh, exported.anh);
+  await api("POST", archive, exported, 409);
+  assert.equal((await claim(0)).maThietBi.length, 64);
+  t.diagnostic("Xuất và nhập lại cả giải, giữ nguyên điểm, nhật ký, thứ hạng và ảnh");
+
+  // Tệp xuất giữa hiệp: trận tạm dừng tại lúc xuất, không trừ thời gian cho đến lúc nhập.
+  await api("DELETE", "admin/reset-all");
+  const at = Date.parse(exported.xuatLuc) - 3600_000;
+  await api("POST", archive, variant((f) => {
+    f.xuatLuc = new Date(at).toISOString();
+    const row = f.duLieu.trangThaiTran.find((s) => s.id.toLowerCase() === first);
+    const match = f.duLieu.tran.find((m) => m.id.toLowerCase() === first);
+    Object.assign(match, { trangThai: "dang_thi", courtId: "c1", nguoiThangId: null });
+    row.stateJson = JSON.stringify({ ...JSON.parse(row.stateJson), courtId: "c1", trangThai: "dang_thi", nguoiThang: null,
+      diemChinhThucDo: 2, diemChinhThucXanh: 1, thoiGianConLaiGiay: 50, capNhatDongHoLuc: at - 10000, capNhatLuc: at - 10000 });
+  }), 204);
+  const viewer = await connect(token);
+  assert.equal(viewer.state.matchState.trangThai, "tam_dung");
+  assert.equal(viewer.state.matchState.thoiGianConLaiGiay, 40);
+  assert.equal(viewer.state.matchState.diemChinhThucDo, 2);
+  t.diagnostic("Nhập tệp xuất giữa hiệp thì trận tạm dừng đúng thời gian còn lại");
 });

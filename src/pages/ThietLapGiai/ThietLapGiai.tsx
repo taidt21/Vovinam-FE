@@ -8,6 +8,7 @@ import { useEventCatalog } from "./hooks/useEventCatalog";
 import TournamentForm from "./components/TournamentForm";
 import EventCatalogSection from "./components/EventCatalogSection";
 import EventEditor from "./components/EventEditor";
+import TournamentDataSection from "./components/TournamentDataSection";
 import ResetAllDangerZone from "./components/ResetAllDangerZone";
 
 export default function ThietLapGiai() {
@@ -63,6 +64,8 @@ export default function ThietLapGiai() {
 
       <EventCatalogSection catalog={catalog} />
       {showEventModal && <EventEditor catalog={catalog} />}
+
+      <TournamentDataSection />
 
       <ResetAllDangerZone />
 
