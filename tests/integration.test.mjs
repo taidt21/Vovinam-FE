@@ -191,6 +191,38 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     await api("PUT", byEvent, invalid, 400);
   assert.equal((await get("matches")).length, 3);
 
+  // Tên trùng khác chữ hoa có dấu, loại sai, và khóa nội dung sau bốc thăm.
+  await api("POST", "dashboard/teams", { ten: "KHỐI  A" }, 409);
+  const accent = await api("POST", "dashboard/teams", { ten: "Đoàn Đà Nẵng" });
+  await api("POST", "dashboard/teams", { ten: "ĐOÀN ĐÀ NẴNG" }, 409);
+  await api("PUT", "dashboard/teams/" + accent.id, { ten: "đoàn đà nẵng" }, 204);
+  await api("DELETE", "dashboard/teams/" + accent.id, undefined, 204);
+  const eventBody = { ten: "Đối kháng Nam 45kg", loai: "doi_khang", gioiTinh: "nam", nhomTuoi: 1, hinhThucThi: "ca_nhan", hangCan: 45 };
+  await api("POST", "events", { ...eventBody, ten: "ĐỐI KHÁNG NAM 45KG" }, 409);
+  await api("POST", "events", { ...eventBody, ten: "Khác", loai: "sai" }, 400);
+  await api("PUT", "events/" + q.id, { ...eventBody, loai: "sai" }, 400);
+  await api("PUT", "events/" + dk.id, { ...eventBody, loai: "quyen" }, 409);
+  await api("PUT", "events/" + q.id, { ...eventBody, ten: q.ten, loai: "quyen", hangCan: null }, 204);
+  assert.match(await api("DELETE", "dashboard/athletes/" + a, undefined, 409), /đã bốc thăm: Đối kháng/);
+  const { id: _id, ...profile } = athletes[0];
+  await api("PUT", "dashboard/athletes/" + a, { ...profile, eventIds: [q.id, teamEvent.id] }, 409);
+  await api("PUT", "dashboard/athletes/" + a, profile, 204);
+  await api("POST", "dashboard/athletes", { ...profile, hoTen: "Người mới", eventIds: [dk.id] }, 409);
+  const spareAthlete = await api("POST", "dashboard/athletes", { ...profile, hoTen: "Người mới", eventIds: [q.id] });
+  await api("DELETE", "dashboard/athletes/" + spareAthlete.id, undefined, 204);
+  const flags = async (id) => {
+    const event = (await get("events")).find((e) => e.id === id);
+    return [event.daBocTham, event.daThi];
+  };
+  assert.deepEqual([await flags(dk.id), await flags(q.id)], [[true, false], [false, false]]);
+  // Chưa thi thì reset để sửa rồi bốc thăm lại được. Kết quả gửi kèm bị bỏ qua.
+  await api("PUT", byEvent, []);
+  await api("PUT", "events/" + dk.id, eventBody, 204);
+  await api("PUT", byEvent, draw.map((m) => ({ ...m, trangThai: "da_hoan_thanh", nguoiThangId: a })));
+  assert.ok((await get("matches")).every((m) => m.trangThai === "cho_thi" && m.nguoiThangId === null));
+  await api("PUT", "matches/by-event/" + q.id, draw, 400);
+  t.diagnostic("Chặn tên trùng có dấu, khóa nội dung và đăng ký sau bốc thăm, reset khi chưa thi");
+
   async function connect(jwt, courtId = "c1") {
     const hub = new HubConnectionBuilder()
       .withUrl(app.origin + "/hubs/match", jwt ? { accessTokenFactory: () => jwt } : {})
@@ -655,6 +687,10 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   await finish(second, c);
   await finish(final, a);
   await edit(a, b, 409);
+  assert.match(await api("PUT", byEvent, draw, 409), /đang hoặc đã thi đấu/);
+  await api("PUT", byEvent, [], 409);
+  assert.deepEqual(await flags(dk.id), [true, true]);
+  assert.equal((await get("matches")).filter((m) => m.nguoiThangId).length, 3);
   const medals = (await get("results/standings")).doiKhang[dk.id];
   assert.equal(medals.vang, a);
   assert.equal(medals.bac, c);
@@ -675,6 +711,7 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     [a, b].map((athleteId, thuTu) => ({ athleteId, thuTu })),
   );
   await api("PUT", orderPath + q.id, [], 409);
+  await api("DELETE", "dashboard/athletes/" + a, undefined, 409);
   for (const order of orders) {
     const entry = { eventId: q.id, athleteId: order.athleteId, teamId: null };
     const turn = { ...entry, orderId: order.id, courtId: "c1" };
@@ -839,6 +876,8 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
       [a, 2],
     ],
   );
+  await api("PUT", orderPath + q.id + "?confirmReset=true", [], 409);
+  assert.equal((await get("quyen-judge-scores/locked-results")).length, 10);
   t.diagnostic("Khóa điểm quyền, xử lý hòa và xác nhận thứ hạng");
 
   // Đổi tên hiển thị không đăng xuất. Đổi sân hoặc xóa tài khoản thì thu hồi ngay.

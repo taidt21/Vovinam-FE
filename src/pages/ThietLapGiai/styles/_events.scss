@@ -382,7 +382,12 @@
         color: $color-text-muted;
         cursor: pointer;
 
-        &:hover {
+        &:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        &:hover:not(:disabled) {
             background: $color-bg;
             border-color: $color-border;
             color: $color-text;

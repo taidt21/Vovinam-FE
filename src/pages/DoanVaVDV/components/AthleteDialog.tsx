@@ -141,11 +141,13 @@ export default function AthleteDialog({
                 <input
                   type="checkbox"
                   checked={athleteForm.eventIds.includes(ev.id)}
+                  disabled={ev.daBocTham}
                   onChange={() => toggleEventIdInForm(ev.id)}
                 />
                 <span>{ev.ten}</span>
                 <span className={styles.eventCheckMeta}>
                   {formatEventNhomTuoi(ev.nhomTuoi)}
+                  {ev.daBocTham && " · đã bốc thăm"}
                 </span>
               </label>
             ))}

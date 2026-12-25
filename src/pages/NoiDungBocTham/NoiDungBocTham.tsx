@@ -214,6 +214,7 @@ export default function NoiDungBocTham() {
                     itemLabel="VĐV đăng ký"
                     busy={savingDraw || resettingEventId !== null}
                     resetting={resettingEventId === selected.id}
+                    started={selected.daThi}
                   />
                   <BracketView
                     matches={bracket ?? []}
@@ -232,6 +233,7 @@ export default function NoiDungBocTham() {
                     itemLabel="đội"
                     busy={savingDraw || resettingEventId !== null}
                     resetting={resettingEventId === selected.id}
+                    started={selected.daThi}
                   />
                   {squadOrder && (
                     <div className={styles.registeredSection}>
@@ -257,6 +259,7 @@ export default function NoiDungBocTham() {
                     itemLabel="VĐV đăng ký"
                     busy={savingDraw || resettingEventId !== null}
                     resetting={resettingEventId === selected.id}
+                    started={selected.daThi}
                   />
                   {order && (
                     <div className={styles.registeredSection}>

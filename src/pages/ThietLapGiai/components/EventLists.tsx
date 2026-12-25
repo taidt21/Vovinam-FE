@@ -19,7 +19,12 @@ function EventActions({
         type="button"
         onClick={() => onEdit(event)}
         aria-label={`Sửa ${event.ten}`}
-        title="Chỉnh sửa"
+        disabled={event.daBocTham}
+        title={
+          event.daBocTham
+            ? "Đã bốc thăm nên không sửa được. Reset bốc thăm trước nếu nội dung chưa thi."
+            : "Chỉnh sửa"
+        }
       >
         <Pencil size={15} />
       </button>

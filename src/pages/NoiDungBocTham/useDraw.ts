@@ -158,7 +158,7 @@ export function useDraw() {
     const loaiDuLieu =
       selected.loai === "doi_khang"
         ? "toàn bộ sơ đồ và các trận đối kháng"
-        : "thứ tự thi, điểm, khóa điểm, danh sách đã chốt và kết quả quyền";
+        : "thứ tự thi";
 
     const confirmed = window.confirm(
       `Reset bốc thăm nội dung “${selected.ten}”?\n\nThao tác này sẽ xóa ${loaiDuLieu} của nội dung này. Danh sách VĐV/đội đăng ký vẫn được giữ nguyên.`,
