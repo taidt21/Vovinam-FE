@@ -218,3 +218,75 @@
         padding: $space-4;
     }
 }
+
+// Riêng Bàn thư ký trên máy cầm tay: nhường chỗ cho bảng điểm.
+// Máy tính bảng thu menu còn biểu tượng.
+@media (max-width: 1024px) {
+    .shell:has([data-ban-thu-ky]) {
+        .sidebar {
+            width: 68px;
+        }
+
+        .brand,
+        .navItem,
+        .logoutBtn {
+            justify-content: center;
+            padding-inline: $space-2;
+        }
+
+        .brandName,
+        .navItem span,
+        .logoutBtn span,
+        .collapseBtn {
+            display: none;
+        }
+
+        .content {
+            padding: $space-3;
+        }
+    }
+}
+
+// Điện thoại (dọc hoặc ngang): menu thành một hàng ở cuối trang.
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) {
+    .shell:has([data-ban-thu-ky]) {
+        flex-direction: column-reverse;
+        justify-content: flex-end;
+
+        .sidebar {
+            position: static;
+            flex-direction: row;
+            align-items: center;
+            width: 100%;
+            height: auto;
+            padding: $space-1 $space-2;
+            border-top: 1px solid $color-border;
+            border-right: 0;
+        }
+
+        .brand {
+            display: none;
+        }
+
+        .nav {
+            flex: 1;
+            flex-direction: row;
+            padding: 0;
+        }
+
+        .navItem {
+            flex: 1;
+            min-height: 44px;
+        }
+
+        .logoutBtn {
+            width: 52px;
+            margin: 0;
+            border: 0;
+        }
+
+        .content {
+            padding: $space-2;
+        }
+    }
+}

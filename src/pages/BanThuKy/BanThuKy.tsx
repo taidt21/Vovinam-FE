@@ -183,7 +183,7 @@ export default function BanThuKy() {
   const currentTabLabel = TABS.find((item) => item.id === tab)?.label ?? "";
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-ban-thu-ky>
       <FullscreenButton />
       <div className={styles.topbar}>
         <div className={styles.topbarIdentity}>
@@ -259,7 +259,18 @@ export default function BanThuKy() {
             aria-selected={tab === id}
             className={tab === id ? styles.tabActive : styles.tab}
             onClick={() => handleTabClick(id)}>
-            <Icon size={16} /> <span>{label}</span>
+            <Icon size={16} />{" "}
+            <span>
+              {/* Điện thoại hẹp thì bỏ chữ "thi đấu", xem _cam-tay.scss. */}
+              {label.startsWith("Lịch") ? (
+                <>
+                  Lịch <span className={styles.tabPhu}>thi đấu </span>
+                  {label.replace("Lịch thi đấu ", "")}
+                </>
+              ) : (
+                label
+              )}
+            </span>
             {id === "dieu_hanh_dk" && activeOnMyCourt && (
               <span
                 className={styles.tabDot}

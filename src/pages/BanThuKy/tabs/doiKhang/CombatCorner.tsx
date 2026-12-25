@@ -1,12 +1,13 @@
 /** @format */
 
-import { Minus, Plus, Undo2, Award, Siren, AlertTriangle } from "lucide-react";
+import type { ReactNode } from "react";
+import { Minus, Plus, Undo2, Award, Siren, AlertTriangle, Megaphone } from "lucide-react";
 import type { LiveMatchState } from "../../../../types";
 import AthleteAvatar from "../../../../components/AthleteAvatar/AthleteAvatar";
 import { defaultPortrait } from "../../../../lib/utils/portrait";
-import LightBoxes from "../../../../components/LightBoxes/LightBoxes";
-import styles from "../../BanThuKy.module.scss";
+import styles from "./DieuHanhDoiKhang.module.scss";
 import type { CombatScore } from "./useCombatScore";
+import JudgeLights from "./JudgeLights";
 
 type Side = "do" | "xanh";
 
@@ -15,171 +16,173 @@ type Props = {
   live: LiveMatchState;
   name: string | null;
   team: string;
-  presses: (number | undefined)[];
-  score: CombatScore;
-  coTheGoiYTe: boolean;
-  goiYTe: (side: Side) => void;
+  controls: {
+    presses: (number | undefined)[];
+    judges: (string | undefined)[];
+    score: CombatScore;
+    coTheGoiYTe: boolean;
+    goiYTe: (side: Side) => void;
+  };
 };
 
-export default function CombatCorner({
-  side,
-  live,
-  name,
-  team,
-  presses,
-  score,
-  coTheGoiYTe,
-  goiYTe,
-}: Props) {
+const NUT_DIEM = [1, 2, 3, -1, -2];
+
+export default function CombatCorner({ side, live, name, team, controls }: Props) {
   const red = side === "do";
   const daKetThuc = live.trangThai === "da_ket_thuc";
-  const lights = !daKetThuc && <LightBoxes side={side} presses={presses} />;
-  const anh = red ? live.anhDo : live.anhXanh;
-  const gioiTinh = red ? live.gioiTinhDo : live.gioiTinhXanh;
+  const thang = daKetThuc && live.nguoiThang === side;
+  const thua = daKetThuc && !!live.nguoiThang && !thang;
   const diemChinhThuc = red ? live.diemChinhThucDo : live.diemChinhThucXanh;
   const nhacNho = red ? live.nhacNhoDo : live.nhacNhoXanh;
   const soCanhCaoHiep = red ? live.soCanhCaoHiepDo : live.soCanhCaoHiepXanh;
   const soCanhCao = red ? live.soCanhCaoDo : live.soCanhCaoXanh;
   const soLanYTeHiep = red ? live.soLanYTeHiepDo : live.soLanYTeHiepXanh;
   const soLanYTe = red ? live.soLanYTeDo : live.soLanYTeXanh;
+  const tenGoc = red ? "Đỏ" : "Xanh";
+
+  const dong = (
+    icon: ReactNode,
+    label: string,
+    soLan: number,
+    title: string,
+    caTran?: string,
+    action?: ReactNode,
+    className = "",
+  ) => (
+    <div className={`${styles.statusRow} ${className}`} title={title}>
+      {icon}
+      <span className={styles.statusLabel}>{label}</span>
+      <span className={styles.miniDots} role="img" aria-label={`${soLan} trên 3`}>
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={i < soLan ? styles.miniDotOn : styles.miniDotOff} />
+        ))}
+      </span>
+      {caTran && (
+        <span className={styles.matchCount}>
+          {caTran}
+          <span className={styles.matchCountPhu}> cả trận</span>
+        </span>
+      )}
+      {action}
+    </div>
+  );
 
   return (
-    <div
+    <section
+      aria-label={`Góc ${tenGoc}`}
       className={[
+        styles.corner,
         red ? styles.cornerDo : styles.cornerXanh,
-        daKetThuc
-          ? live.nguoiThang === side
-            ? styles.cornerWinner
-            : styles.cornerLoser
-          : "",
+        thang ? styles.cornerWinner : thua ? styles.cornerLoser : "",
       ]
         .filter(Boolean)
-        .join(" ")}
-    >
-      {red && lights}
-      <div className={styles.cornerMain}>
-        <span className={red ? styles.cornerLabelDo : styles.cornerLabelXanh}>
-          {red ? "ĐỎ" : "XANH"}
-        </span>
+        .join(" ")}>
+      <div className={styles.cornerHead}>
         <AthleteAvatar
           name={name ?? "—"}
-          photoUrl={anh}
+          photoUrl={red ? live.anhDo : live.anhXanh}
           fallbackUrl={defaultPortrait(
-            gioiTinh,
+            red ? live.gioiTinhDo : live.gioiTinhXanh,
             `/api/portraits/matches/${live.matchId}/${side}`,
           )}
           size={72}
         />
-        <div className={styles.athNameBig}>{name}</div>
-        <div className={styles.athUnit}>{team}</div>
-        <div className={red ? styles.scoreNumDoBig : styles.scoreNumXanhBig}>
-          {diemChinhThuc}
+        <div className={styles.cornerIdentity}>
+          <span className={styles.cornerLabel}>{red ? "ĐỎ" : "XANH"}</span>
+          <div className={styles.athName}>{name}</div>
+          <div className={styles.athUnit}>{team}</div>
         </div>
-        {daKetThuc ? (
-          live.nguoiThang === side && (
-            <div className={styles.winnerBadge}>
-              <Award size={16} /> Thắng
-            </div>
-          )
-        ) : (
-          <>
-            <div className={styles.stepBtnsBig}>
-              <button onClick={() => score.adjustScore(side, -1)}>-1</button>
-              <button onClick={() => score.adjustScore(side, 1)}>+1</button>
-              <button onClick={() => score.adjustScore(side, -2)}>-2</button>
-              <button onClick={() => score.adjustScore(side, 2)}>+2</button>
-              <button onClick={() => score.adjustScore(side, 3)}>+3</button>
+        <div className={styles.scoreNum}>{diemChinhThuc}</div>
+      </div>
+
+      {daKetThuc ? (
+        // Bên thua vẫn giữ chỗ để hai góc thẳng hàng.
+        <div className={thang ? styles.winnerBadge : styles.winnerBadgeEmpty}>
+          {thang && (
+            <>
+              <Award size={18} /> Thắng
+            </>
+          )}
+        </div>
+      ) : (
+        <div className={styles.stepBtnsBig}>
+          {NUT_DIEM.map((delta) => (
+            <button
+              key={delta}
+              className={delta < 0 ? styles.stepMinus : undefined}
+              aria-label={`${delta > 0 ? "Cộng" : "Trừ"} ${Math.abs(delta)} điểm ${tenGoc}`}
+              onClick={() => controls.score.adjustScore(side, delta)}>
+              {delta > 0 ? `+${delta}` : `−${-delta}`}
+            </button>
+          ))}
+          <button
+            className={styles.undoBtnBig}
+            onClick={() => controls.score.hoanTac(side)}
+            disabled={!controls.score.canUndo[side]}
+            aria-label={`Hoàn tác điểm ${tenGoc}`}
+            title={`Hoàn tác lần cộng/trừ điểm gần nhất bên ${tenGoc}`}>
+            <Undo2 size={18} />
+          </button>
+        </div>
+      )}
+
+      {!daKetThuc && <JudgeLights presses={controls.presses} judges={controls.judges} />}
+
+      <div className={styles.statusPanel}>
+        {dong(
+          <Megaphone size={15} />,
+          "Nhắc nhở",
+          nhacNho,
+          "Đủ 3 nhắc nhở: trừ 2 điểm, thêm 1 cảnh cáo",
+          undefined,
+          !daKetThuc && (
+            <span className={styles.stepBtnsMini}>
               <button
-                className={styles.undoBtnBig}
-                onClick={() => score.hoanTac(side)}
-                disabled={!score.canUndo[side]}
-                title={`Hoàn tác thao tác cộng/trừ điểm gần nhất bên ${red ? "Đỏ" : "Xanh"}`}
-              >
-                <Undo2 size={18} />
+                onClick={() => controls.score.adjustNhacNho(side, -1)}
+                disabled={nhacNho === 0 && soCanhCaoHiep === 0}
+                aria-label={`Bớt nhắc nhở ${tenGoc}`}
+                title={
+                  nhacNho > 0
+                    ? "Bỏ 1 nhắc nhở"
+                    : "Hoàn tác cảnh cáo vừa ghi: cộng lại 2 điểm, về 2 nhắc nhở"
+                }>
+                <Minus size={16} />
               </button>
-            </div>
-            <div className={styles.statusPanel}>
-              <div className={styles.statusRow}>
-                <div className={styles.statusLeft}>
-                  <span className={styles.statusLabel}>Nhắc nhở</span>
-                  <div
-                    className={styles.miniDots}
-                    title="Đủ 3 lần → tự trừ 2 điểm, reset về 0"
-                  >
-                    {[0, 1, 2].map((i) => (
-                      <span
-                        key={i}
-                        className={i < nhacNho ? styles.miniDotOn : styles.miniDotOff}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <div className={styles.stepBtnsMini}>
-                  <button
-                    onClick={() => score.adjustNhacNho(side, -1)}
-                    disabled={nhacNho === 0 && soCanhCaoHiep === 0}
-                    title={
-                      nhacNho > 0
-                        ? "Bỏ 1 nhắc nhở"
-                        : "Hoàn tác cảnh cáo vừa ghi: cộng lại 2 điểm, về 2 nhắc nhở"
-                    }>
-                    <Minus size={12} />
-                  </button>
-                  <button onClick={() => score.adjustNhacNho(side, 1)}>
-                    <Plus size={12} />
-                  </button>
-                </div>
-              </div>
-              <div className={`${styles.statusRow} ${styles.rowCanhCao}`}>
-                <div className={styles.statusLeft}>
-                  <AlertTriangle size={13} />
-                  <span className={styles.statusLabel}>Cảnh cáo</span>
-                  <div
-                    className={styles.miniDots}
-                    title="Đủ 3 trong 1 hiệp, hoặc đủ 4 cả trận → xử thua ngay"
-                  >
-                    {[0, 1, 2].map((i) => (
-                      <span
-                        key={i}
-                        className={i < soCanhCaoHiep ? styles.miniDotOn : styles.miniDotOff}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <span className={styles.matchCount}>{soCanhCao} / 4 cả trận</span>
-              </div>
-              <div className={`${styles.statusRow} ${styles.rowYTe}`}>
-                <div className={styles.yTeTop}>
-                  <div className={styles.statusLeft}>
-                    <Siren size={13} />
-                    <span className={styles.statusLabel}>Y tế</span>
-                    <div
-                      className={styles.miniDots}
-                      title="Đủ 3 trong 1 hiệp, hoặc đủ 5 cả trận → xử thua ngay"
-                    >
-                      {[0, 1, 2].map((i) => (
-                        <span
-                          key={i}
-                          className={i < soLanYTeHiep ? styles.miniDotOn : styles.miniDotOff}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <span className={styles.matchCount}>{soLanYTe} / 5 cả trận</span>
-                </div>
-                <button
-                  className={styles.yTeCallBtnFull}
-                  disabled={!coTheGoiYTe}
-                  onClick={() => goiYTe(side)}
-                >
-                  <Siren size={15} /> Gọi y tế
-                </button>
-              </div>
-            </div>
-          </>
+              <button
+                onClick={() => controls.score.adjustNhacNho(side, 1)}
+                aria-label={`Thêm nhắc nhở ${tenGoc}`}
+                title="Thêm 1 nhắc nhở">
+                <Plus size={16} />
+              </button>
+            </span>
+          ),
+        )}
+        {dong(
+          <AlertTriangle size={15} />,
+          "Cảnh cáo",
+          soCanhCaoHiep,
+          "Đủ 3 trong một hiệp hoặc 4 cả trận: xử thua",
+          `${soCanhCao}/4`,
+          undefined,
+          styles.rowCanhCao,
+        )}
+        {dong(
+          <Siren size={15} />,
+          "Y tế",
+          soLanYTeHiep,
+          "Đủ 3 trong một hiệp hoặc 5 cả trận: xử thua",
+          `${soLanYTe}/5`,
+          !daKetThuc && (
+            <button
+              className={styles.yTeCallBtn}
+              disabled={!controls.coTheGoiYTe}
+              onClick={() => controls.goiYTe(side)}>
+              Gọi y tế
+            </button>
+          ),
+          styles.rowYTe,
         )}
       </div>
-      {!red && lights}
-    </div>
+    </section>
   );
 }

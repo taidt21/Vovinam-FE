@@ -6,3 +6,5 @@
 @use './styles/trong-tai';
 @use './styles/recovery';
 @use './styles/shared';
+// Luôn để cuối: ghi đè cho điện thoại, máy tính bảng.
+@use './styles/cam-tay';

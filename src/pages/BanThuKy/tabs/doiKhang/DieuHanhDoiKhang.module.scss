@@ -1,0 +1,1009 @@
+@use '../../../../styles/variables' as *;
+
+// Kiểu riêng của tab "Điều hành đối kháng", không trang nào khác dùng.
+// Mục tiêu: mọi nút của trận nằm gọn trong một màn hình laptop.
+
+.dieuHanh {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.matchMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 2px $space-3;
+    color: $color-text-muted;
+    font-size: 15px;
+
+    strong {
+        color: $color-text;
+        font-weight: 700;
+    }
+}
+
+.scoreBoardBig {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 252px minmax(0, 1fr);
+    gap: $space-3;
+}
+
+// Khóa hai góc trong lúc y tế can thiệp. Không đặt lên khối cha, vì cột giữa
+// chứa các nút để thoát khỏi trạng thái này.
+.scoreBoardKhoaYTe .corner {
+    pointer-events: none;
+    opacity: .4;
+}
+
+.corner {
+    container: goc / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px;
+    border: 3px solid transparent;
+    border-radius: $radius-lg;
+    background-clip: border-box;
+    color: white;
+    transition: opacity .25s ease;
+}
+
+.cornerDo {
+    background-color: #b32025;
+}
+
+.cornerXanh {
+    background-color: $color-xanh;
+}
+
+.cornerHead {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-height: 78px;
+}
+
+.cornerXanh .cornerHead {
+    flex-direction: row-reverse;
+    text-align: right;
+}
+
+.cornerIdentity {
+    flex: 1;
+    min-width: 0;
+}
+
+.cornerLabel {
+    color: rgba(255, 255, 255, .9);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .06em;
+}
+
+.athName {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 18px;
+    font-weight: 750;
+    line-height: 1.2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.athUnit {
+    overflow: hidden;
+    margin-top: 2px;
+    color: rgba(255, 255, 255, .88);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Điểm nằm sát đồng hồ để liếc một lần thấy cả hai bên.
+.scoreNum {
+    flex: 0 0 auto;
+    min-width: 56px;
+    color: #ffd75e;
+    font-family: $font-mono;
+    font-size: 80px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: .95;
+    text-align: center;
+}
+
+.stepBtnsBig {
+    display: grid;
+    grid-template-columns: repeat(3, 1.2fr) repeat(3, 1fr);
+    gap: 6px;
+
+    button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 48px;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: $radius-md;
+        background: white;
+        color: $color-text;
+        font-size: 18px;
+        font-weight: 800;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            background: #eceff3;
+        }
+
+        &:active:not(:disabled) {
+            transform: scale(.96);
+        }
+    }
+
+    // Trừ điểm và hoàn tác là thao tác sửa, không được trông giống nút ghi điểm.
+    .stepMinus,
+    .undoBtnBig {
+        border-color: rgba(255, 255, 255, .55);
+        background: transparent;
+        color: white;
+
+        &:hover:not(:disabled) {
+            background: rgba(255, 255, 255, .16);
+        }
+    }
+
+    .undoBtnBig:disabled {
+        opacity: .4;
+        cursor: not-allowed;
+    }
+}
+
+.corner button:focus-visible {
+    outline: 3px solid #ffd75e;
+    outline-offset: 1px;
+    box-shadow: none;
+}
+
+.judgeLights {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.judgeLight {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 50px;
+    padding: 0 3px;
+    border-radius: $radius-sm;
+    background: rgba(0, 0, 0, .3);
+    color: rgba(255, 255, 255, .85);
+    line-height: 1.15;
+
+    strong {
+        font-size: 17px;
+    }
+
+    span {
+        overflow: hidden;
+        max-width: 100%;
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.judgeLight1,
+.judgeLight2 {
+    color: #1c1600;
+
+    strong {
+        font-size: 22px;
+        font-weight: 900;
+    }
+}
+
+.judgeLight1 {
+    background: #ffd23f;
+}
+
+.judgeLight2 {
+    background: #5fe08a;
+}
+
+.judgeLightEmpty {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+}
+
+.statusPanel {
+    overflow: hidden;
+    border-radius: $radius-md;
+    background: rgba(0, 0, 0, .2);
+}
+
+.statusRow {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-height: 44px;
+    padding: 4px 4px 4px $space-3;
+    font-size: 14px;
+
+    + .statusRow {
+        border-top: 1px solid rgba(255, 255, 255, .14);
+    }
+
+    > svg {
+        flex: 0 0 auto;
+    }
+}
+
+.statusLabel {
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.miniDots {
+    display: flex;
+    gap: 4px;
+}
+
+.miniDotOn,
+.miniDotOff {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.miniDotOn {
+    background: white;
+}
+
+.miniDotOff {
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5);
+}
+
+.rowCanhCao .miniDotOn {
+    background: #ffd23f;
+}
+
+.rowYTe .miniDotOn {
+    background: #ffab85;
+}
+
+.matchCount {
+    margin-left: auto;
+    padding-right: $space-2;
+    color: rgba(255, 255, 255, .85);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.stepBtnsMini {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.stepBtnsMini button,
+.yTeCallBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 36px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: $radius-sm;
+    background: rgba(255, 255, 255, .12);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: rgba(255, 255, 255, .26);
+    }
+
+    &:disabled {
+        opacity: .4;
+        cursor: not-allowed;
+    }
+}
+
+.yTeCallBtn {
+    min-width: 94px;
+}
+
+// Nhịp chậm và chỉ lặp 3 lần, tránh nhấp nháy liên tục.
+@keyframes cornerWinnerPulse {
+    50% {
+        box-shadow: 0 0 0 10px rgba($color-vang, .25);
+    }
+}
+
+.cornerWinner {
+    border-color: #ffd23f;
+    animation: cornerWinnerPulse 1.6s ease-in-out 3;
+}
+
+.cornerLoser {
+    opacity: .55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cornerWinner {
+        animation: none;
+    }
+}
+
+.winnerBadgeEmpty {
+    min-height: 48px;
+}
+
+.winnerBadge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    border-radius: $radius-md;
+    background: #ffd23f;
+    color: #241c02;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.timerCol {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: $space-3;
+    padding: 14px;
+    border: 1px solid $color-border;
+    border-radius: $radius-lg;
+    background: $color-surface;
+
+    > .linkBtn {
+        margin-top: auto;
+    }
+}
+
+.hiepRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: $space-2;
+    min-height: 28px;
+}
+
+.hiep {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.hiepPhu {
+    color: #8a5a00;
+}
+
+.settingsBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid $color-border-strong;
+    border-radius: $radius-sm;
+    background: $color-surface;
+    color: $color-text;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:hover {
+        background: $color-bg;
+    }
+}
+
+.sideBtns {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    padding-top: $space-3;
+    border-top: 1px solid $color-border;
+}
+
+
+
+.alert {
+    margin: 0;
+    padding: 10px $space-4;
+    border: 1px solid #e3b341;
+    border-radius: $radius-md;
+    background: #fff7df;
+    color: #5f4100;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.hint {
+    margin: 0;
+    color: $color-text-muted;
+    font-size: 14px;
+}
+
+.matchNoTag {
+    color: $color-text;
+    font-family: $font-mono;
+    font-weight: 700;
+}
+
+%btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $space-2;
+    min-height: 42px;
+    padding: 0 $space-4;
+    border: 1px solid transparent;
+    border-radius: $radius-md;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+    }
+}
+
+.sideBtn {
+    @extend %btn;
+    border-color: $color-border-strong;
+    background: $color-surface;
+    color: $color-text;
+
+    &:hover:not(:disabled) {
+        background: $color-bg;
+    }
+}
+
+.sideBtnDanger {
+    @extend %btn;
+    border-color: rgba($color-do, .45);
+    background: $color-surface;
+    color: $color-do;
+
+    &:hover:not(:disabled) {
+        background: rgba($color-do, .07);
+    }
+}
+
+// Nút chính của đồng hồ: mỗi trạng thái chỉ có một nút như thế này.
+.mainBtnGo,
+.mainBtnPause {
+    @extend %btn;
+    width: 100%;
+    min-height: 56px;
+    padding: 0 $space-3;
+    background: #23713c;
+    color: white;
+    font-size: 17px;
+
+    &:hover:not(:disabled) {
+        background: #1b5a2f;
+    }
+}
+
+.mainBtnPause {
+    background: $color-text;
+
+    &:hover:not(:disabled) {
+        background: #111827;
+    }
+}
+
+.btnSummary {
+    @extend %btn;
+    width: 100%;
+    border-color: #b7791f;
+    background: #fff8e1;
+    color: #7a4b00;
+
+    &:hover:not(:disabled) {
+        background: #fff2bf;
+    }
+}
+
+.yTeSurrenderBtn {
+    @extend %btn;
+    border-color: #b93a08;
+    background: $color-surface;
+    color: #b93a08;
+
+    &:hover {
+        background: rgba($color-danger, .08);
+    }
+}
+
+.timerLow {
+    color: #b45309;
+}
+
+.timerDone {
+    color: $color-do;
+}
+
+.endedBox,
+.yTeBox {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-3;
+    text-align: center;
+}
+
+.endedBox > svg {
+    color: #b7861a;
+}
+
+.endedReason {
+    margin: 0;
+    color: $color-text-muted;
+    font-size: 14px;
+}
+
+.yTeBox > button,
+.endedBox > button {
+    width: 100%;
+}
+
+.sideTagDo,
+.sideTagXanh {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: $radius-pill;
+    color: white;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.sideTagDo {
+    background: $color-do;
+}
+
+.sideTagXanh {
+    background: $color-xanh;
+}
+
+.settingsForm {
+    display: flex;
+    flex-direction: column;
+    gap: $space-4;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+
+    input,
+    select {
+        width: 100%;
+        min-height: 42px;
+        padding: 0 $space-3;
+        border: 1px solid $color-border-strong;
+        border-radius: $radius-sm;
+        background: $color-surface;
+        color: $color-text;
+        font-size: 16px;
+        font-weight: 500;
+    }
+}
+
+.pickRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $space-3;
+}
+
+.pickDoBig,
+.pickXanhBig {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 92px;
+    padding: $space-3;
+    border: 0;
+    border-radius: $radius-md;
+    color: white;
+    font-size: 14px;
+    line-height: 1.25;
+    cursor: pointer;
+
+    small {
+        font-size: 13px;
+        font-weight: 600;
+        opacity: .9;
+    }
+
+    strong {
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    span {
+        font-family: $font-mono;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    &:disabled {
+        opacity: .4;
+        cursor: not-allowed;
+    }
+}
+
+.pickDoBig {
+    background: $color-do;
+
+    &:hover:not(:disabled) {
+        background: #a81d21;
+    }
+}
+
+.pickXanhBig {
+    background: $color-xanh;
+
+    &:hover:not(:disabled) {
+        background: #153d76;
+    }
+}
+
+.pausedTag {
+    background: #fdf0cc;
+    color: #7a4b00;
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.timerBig {
+    font-family: $font-mono;
+    font-size: 68px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-align: center;
+}
+
+.linkBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0 $space-2;
+    border: 0;
+    background: none;
+    color: $color-text-muted;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+
+    &:hover {
+        color: $color-text;
+    }
+}
+
+// Góc hẹp (cửa sổ nhỏ, máy tính bảng): bỏ phần chữ phụ để không nút nào bị cắt.
+@container goc (max-width: 335px) {
+    .matchCountPhu,
+    .statusRow > svg {
+        display: none;
+    }
+
+    .statusRow {
+        padding-left: $space-2;
+    }
+
+    .matchCount {
+        padding-right: 0;
+    }
+
+    .statusRow > .matchCount:last-child {
+        padding-right: $space-2;
+    }
+
+    .yTeCallBtn {
+        min-width: 70px;
+    }
+}
+
+@container goc (max-width: 270px) {
+    .stepBtnsBig {
+        grid-template-columns: repeat(3, 1fr);
+
+        button {
+            min-height: 44px;
+        }
+    }
+
+    .stepBtnsMini {
+        gap: 4px;
+
+        button {
+            min-width: 36px;
+        }
+    }
+}
+
+@media (max-width: 1180px) {
+    .timerCol .timerBig {
+        font-size: 56px;
+    }
+
+    .scoreBoardBig {
+        grid-template-columns: minmax(0, 1fr) 216px minmax(0, 1fr);
+    }
+}
+
+// Máy tính bảng dọc và điện thoại: đồng hồ nằm ngang phía trên, hai góc luôn cạnh nhau.
+@media (max-width: 860px) {
+    // Đủ chỗ cho tên hai dòng để hai góc luôn thẳng hàng.
+    .cornerHead {
+        min-height: 88px;
+    }
+
+    .scoreBoardBig {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: $space-2;
+    }
+
+    .timerCol {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        gap: $space-2 $space-3;
+        padding: 10px;
+
+        > .linkBtn {
+            grid-column: 1 / -1;
+            margin: 0;
+        }
+
+        .timerBig {
+            grid-column: 1;
+        }
+
+        .mainBtnGo,
+        .mainBtnPause {
+            grid-column: 2;
+            grid-row: 1 / 3;
+            height: 100%;
+        }
+    }
+
+    .hiepRow {
+        grid-column: 1;
+    }
+
+    .sideBtns {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        padding-top: $space-2;
+
+        > button {
+            flex: 1;
+            padding-inline: $space-2;
+        }
+    }
+
+    .yTeBox,
+    .endedBox {
+        grid-column: 1 / -1;
+        gap: $space-2;
+
+        .mainBtnGo {
+            height: auto;
+        }
+    }
+}
+
+// Góc rất hẹp (điện thoại dọc): xếp dọc tên và điểm, nút vẫn đủ to cho ngón tay.
+@container goc (max-width: 220px) {
+    .cornerHead,
+    .cornerXanh .cornerHead {
+        flex-direction: column;
+        gap: 4px;
+        text-align: center;
+
+        > :first-child {
+            display: none;
+        }
+    }
+
+    .cornerIdentity {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        min-height: 90px;
+    }
+
+    .athName {
+        font-size: 16px;
+    }
+
+    .scoreNum {
+        font-size: 64px;
+    }
+
+    .stepBtnsBig button {
+        min-height: 48px;
+    }
+
+    .judgeLights {
+        gap: 3px;
+    }
+
+    .judgeLight {
+        height: 38px;
+        padding: 0;
+
+        span {
+            display: none;
+        }
+    }
+
+    .judgeLight1 strong,
+    .judgeLight2 strong {
+        font-size: 17px;
+    }
+
+    .statusRow {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px;
+    }
+
+    .stepBtnsMini,
+    .yTeCallBtn {
+        width: 100%;
+    }
+
+    .stepBtnsMini button {
+        flex: 1;
+        min-height: 40px;
+    }
+
+    .yTeCallBtn {
+        min-height: 40px;
+    }
+
+    .statusRow > .matchCount,
+    .statusRow > .matchCount:last-child {
+        padding: 0;
+    }
+}
+
+@media (max-width: 560px) {
+    .corner {
+        gap: $space-2;
+        padding: 5px;
+    }
+
+    .timerCol .timerBig {
+        font-size: 50px;
+    }
+
+    .pickDoBig,
+    .pickXanhBig {
+        padding: $space-2;
+    }
+}
+
+// Điện thoại cầm ngang: ba cột như laptop nhưng thấp hơn.
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1024px) {
+    .dieuHanh {
+        gap: 4px;
+    }
+
+    .matchMeta {
+        font-size: 13px;
+    }
+
+    .scoreBoardBig {
+        grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    .corner {
+        gap: 6px;
+        padding: 5px;
+    }
+
+    .cornerHead {
+        min-height: 80px;
+
+        > :first-child {
+            display: none;
+        }
+    }
+
+    .scoreNum {
+        font-size: 56px;
+    }
+
+    .stepBtnsBig,
+    .stepBtnsBig button {
+        gap: 4px;
+        min-height: 42px;
+    }
+
+    .stepBtnsBig {
+        grid-template-columns: repeat(6, 1fr);
+    }
+
+    .judgeLight {
+        height: 34px;
+
+        span {
+            display: none;
+        }
+    }
+
+    .timerCol {
+        display: flex;
+        grid-column: auto;
+        grid-row: auto;
+        align-items: stretch;
+        gap: 6px;
+        padding: 6px;
+
+        .timerBig {
+            font-size: 48px;
+        }
+
+        .mainBtnGo,
+        .mainBtnPause {
+            min-height: 46px;
+            height: auto;
+            font-size: 15px;
+        }
+    }
+
+    .hiepRow {
+        min-height: 24px;
+        gap: 4px;
+    }
+
+    .sideBtns {
+        flex-direction: column;
+        gap: 6px;
+        padding-top: 6px;
+    }
+}

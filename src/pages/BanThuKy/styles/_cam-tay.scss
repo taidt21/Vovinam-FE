@@ -1,0 +1,472 @@
+@use '../../../styles/variables' as *;
+
+// Bàn thư ký trên máy tính bảng và điện thoại. Laptop không bị ảnh hưởng.
+// Riêng tab Điều hành đối kháng nằm ở tabs/doiKhang/DieuHanhDoiKhang.module.scss.
+
+@media (max-width: 1024px) {
+    .page {
+        position: relative;
+        gap: $space-3;
+
+        // Nút toàn màn hình nằm trên đầu trang, không nổi đè lên nút khác.
+        > button {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 2;
+            box-shadow: none;
+        }
+
+        button,
+        select {
+            touch-action: manipulation;
+        }
+
+        // Dưới 16px thì iPhone tự phóng to trang khi chạm vào ô nhập.
+        input,
+        select {
+            font-size: 16px;
+        }
+    }
+
+    .topbar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $space-2 $space-3;
+        min-height: 60px;
+        padding: 8px 60px 8px $space-4;
+
+        &::before {
+            display: none;
+        }
+    }
+
+    .title {
+        font-size: 20px;
+    }
+
+    .pageEyebrow,
+    .pageSubtitle,
+    .courtControlLabel {
+        display: none;
+    }
+
+    .topbarActions {
+        flex: 1;
+        flex-direction: row;
+        justify-content: flex-end;
+        width: auto;
+    }
+
+    .courtControl {
+        flex: 0 1 180px;
+        min-width: 0;
+        min-height: 44px;
+        padding: 0 $space-3;
+    }
+
+    .courtSelect {
+        min-height: 42px;
+    }
+
+    .publicScreenLink {
+        width: auto;
+        min-height: 44px;
+        font-size: 13px;
+        white-space: normal;
+    }
+
+    // Năm tab luôn thấy đủ, không phải vuốt ngang.
+    .tabsBar {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 2px;
+        margin: 0;
+        padding: 4px;
+        overflow: visible;
+    }
+
+    .tab,
+    .tabActive {
+        justify-content: center;
+        min-height: 44px;
+        padding: 4px;
+        font-size: 13px;
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal;
+
+        &:hover {
+            transform: none;
+        }
+    }
+
+    .tabDot {
+        flex: 0 0 auto;
+    }
+
+    // ---- Lịch thi đấu ----
+    .scheduleHeader {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: $space-3 $space-4;
+    }
+
+    .scheduleHeader .sectionEyebrow,
+    .scheduleDescription {
+        display: none;
+    }
+
+    .scheduleTitle {
+        font-size: 18px;
+    }
+
+    .scheduleStat {
+        min-width: 0;
+        padding: 4px 10px;
+
+        strong {
+            font-size: 16px;
+        }
+
+        span {
+            font-size: 12px;
+        }
+    }
+
+    .scheduleToolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .scheduleSearch {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .scheduleSearch input {
+        font-size: 16px;
+    }
+
+    .filterBtn,
+    .filterActive {
+        min-height: 40px;
+        padding: 0 12px;
+        font-size: 13px;
+    }
+
+    .filterCount {
+        font-size: 12px;
+    }
+
+    .busyBanner {
+        font-size: 13px;
+    }
+
+    // Cuộn theo trang, không lồng thêm một khung cuộn.
+    .scheduleList {
+        max-height: none;
+    }
+
+    .roundTag,
+    .metaPill,
+    .competitorSide,
+    .vsBadge,
+    .waitTag,
+    .playingTag,
+    .pausedTag,
+    .resultTag,
+    .quickResultActions > span,
+    .judgeProgress > span,
+    .judgeProgress > strong,
+    .scoreResultBox span {
+        font-size: 12px;
+    }
+
+    .eventNameStrong,
+    .competitorTeam,
+    .quyenSchedulePerformer span {
+        font-size: 13px;
+    }
+
+    .competitor strong {
+        font-size: 15px;
+    }
+
+    .competitor strong,
+    .competitorTeam {
+        white-space: normal;
+    }
+
+    .competitorInfo {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .quyenSchedulePerformer strong {
+        font-size: 16px;
+    }
+
+    .startBtn,
+    .scheduleActionArea .startBtn {
+        min-height: 44px;
+        padding-inline: $space-4;
+        font-size: 14px;
+    }
+
+    .quickBtnDo,
+    .quickBtnXanh,
+    .reviewBtn,
+    .editBtn,
+    .replayBtn {
+        min-height: 40px;
+        padding-inline: $space-3;
+        font-size: 13px;
+    }
+
+    .listActions {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    .tabPhu {
+        display: none;
+    }
+
+    // ---- Điều hành quyền ----
+    .operationSubline,
+    .operationStatus,
+    .judgeCountBadge,
+    .quyenJudgeLabel,
+    .quyenJudgeScorePending,
+    .judgeIndex,
+    .judgeProgressSummary span,
+    .quyenLockIncompleteNote,
+    .quyenWaitingLockNote,
+    .timerCaption,
+    .timerSupportText,
+    .panelEyebrow {
+        font-size: 13px;
+    }
+
+    .quyenControlPanel button,
+    .quyenJudgePanel button,
+    .quyenControlPanel select {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    // ---- Trọng tài ----
+    .trongTaiCourtIdentity span,
+    .trongTaiCoverageBadge,
+    .trongTaiPositionFilled,
+    .trongTaiPositionEmpty,
+    .trongTaiSectionHead span,
+    .trongTaiSectionHead small,
+    .trongTaiAvatar,
+    .trongTaiPersonInfo span,
+    .trongTaiStat span,
+    .trongTaiSectionEmpty,
+    .trongTaiCourtEmpty {
+        font-size: 12px;
+    }
+
+    .trongTaiPersonInfo strong {
+        font-size: 15px;
+        white-space: normal;
+    }
+
+    .trongTaiPersonControls label > span {
+        font-size: 12px;
+        text-transform: none;
+    }
+
+    .trongTaiPersonControls select {
+        max-width: 160px;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .trongTaiResetLuaChonBtn {
+        min-height: 44px;
+        font-size: 13px;
+    }
+
+    .trongTaiSearch {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 760px) {
+    .topbarIdentity:not(:has(strong)) {
+        display: none;
+    }
+
+    .title {
+        display: none;
+    }
+
+    // Không cắt tên thành viên đội.
+    .quyenTeamRoster {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .operationSubline {
+        display: none;
+    }
+
+    .topbar {
+        min-height: 0;
+        padding: 6px 58px 6px 6px;
+        border-radius: 12px;
+    }
+
+    .page > button {
+        top: 6px;
+        right: 6px;
+    }
+
+    .topbarActions {
+        gap: 6px;
+    }
+
+    .courtControl {
+        flex: 1 1 0;
+    }
+
+    .publicScreenLink {
+        flex: 1 1 0;
+        padding: 0 8px;
+        font-size: 12px;
+        line-height: 1.2;
+    }
+
+    .tab,
+    .tabActive {
+        flex-direction: column;
+        gap: 2px;
+        padding-inline: 1px;
+        font-size: 12px;
+
+        > svg {
+            display: none;
+        }
+    }
+
+    .tabDot {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+    }
+
+    .scheduleHeader {
+        padding: $space-3;
+    }
+
+    .scheduleStats {
+        display: flex;
+        width: auto;
+        gap: 4px;
+    }
+
+    .scheduleStat {
+        padding: 3px 7px;
+    }
+
+    .scheduleRow {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .matchNumberBlock {
+        flex-direction: row;
+        justify-content: flex-start;
+        padding: 0;
+        border: 0;
+    }
+
+    .roundTag {
+        max-width: none;
+    }
+
+    .scheduleActionArea,
+    .quyenProgressArea {
+        grid-column: 1;
+        padding-left: 0;
+    }
+
+    .quickResultActions > button {
+        flex: 1;
+    }
+
+    .quyenProgressArea .startBtn {
+        flex: 1;
+    }
+
+    .trongTaiPersonRow {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .trongTaiPersonControls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+
+    .trongTaiPersonControls select {
+        width: 100%;
+        max-width: none;
+    }
+
+    .trongTaiResetLuaChonBtn {
+        grid-column: 1 / -1;
+        order: 1;
+        min-height: 40px;
+    }
+}
+
+// Điện thoại cầm ngang: chiều cao rất ít, đầu trang và tab gộp thành hai hàng thấp.
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1024px) {
+    .page {
+        gap: 6px;
+    }
+
+    .topbarIdentity:not(:has(strong)),
+    .title {
+        display: none;
+    }
+
+    .topbar {
+        min-height: 0;
+        padding: 2px 56px 2px 4px;
+        box-shadow: none;
+    }
+
+    .page > button {
+        top: 3px;
+        right: 4px;
+    }
+
+    .courtControl,
+    .publicScreenLink {
+        min-height: 40px;
+    }
+
+    .courtSelect {
+        min-height: 36px;
+    }
+
+    .tab,
+    .tabActive {
+        flex-direction: row;
+        min-height: 36px;
+        font-size: 12px;
+
+        > svg {
+            display: none;
+        }
+    }
+}
