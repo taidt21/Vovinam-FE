@@ -10,7 +10,7 @@ Giao diện dùng React 19, TypeScript, Vite và SCSS Modules. Khởi động ba
 | `npm run dev` | Chạy giao diện Vite, mặc định ở cổng 5173 |
 | `npm run lint` | Kiểm tra mã bằng Oxlint |
 | `npm test` | Chạy các bài kiểm thử thuật toán và định dạng |
-| `npm run test:integration` | Dựng backend tạm rồi kiểm tra API, SQLite và SignalR |
+| `npm run test:integration` | Dựng backend tạm rồi kiểm tra API, Firebird và SignalR |
 | `npm run build` | Kiểm tra kiểu và tạo giao diện trong `dist` |
 | `npm run check` | Chạy lint, kiểm thử nghiệp vụ, build và kiểm thử tích hợp |
 

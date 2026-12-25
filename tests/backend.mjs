@@ -1,11 +1,12 @@
-import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
+import firebirdKit from "../../vovinam-backend/scripts/firebird-kit.cjs";
 
 // Luôn dùng bản sao độc lập. Không nhận địa chỉ máy chủ hoặc đường dẫn DB bên ngoài.
 export async function startTestApp() {
@@ -90,10 +91,26 @@ export async function startTestApp() {
       ["publish", project, "-c", "Release", "--no-self-contained", "-o", dir],
       { stdio: "inherit" },
     );
-    if (existsSync(join(dir, "vovinam.db"))) throw Error("Thư mục kiểm thử phải dùng DB mới.");
+    const dbPath = join(dir, "vovinam.fdb");
+    if (existsSync(dbPath)) throw Error("Thư mục kiểm thử phải dùng DB mới.");
+    const kit = join(dir, "firebird");
+    firebirdKit.unpackFirebird(kit);
+    // Cho phép isql mở cùng tệp khi máy chủ đang chạy. Bản phát hành vẫn giữ tệp riêng.
+    appendFileSync(join(kit, "firebird.conf"), "ServerMode = Classic\r\n");
     const app = {
       origin: await launch(),
-      dbPath: join(dir, "vovinam.db"),
+      dbPath,
+      // Chạy lệnh SQL thẳng trên DB tạm, trả về nội dung isql in ra. Lệnh lỗi thì ném lỗi.
+      sql(script) {
+        const result = spawnSync(
+          join(kit, process.platform === "win32" ? "isql.exe" : "bin/isql"),
+          ["-q", "-b", "-user", "SYSDBA", "-ch", "UTF8", dbPath],
+          { input: script + "\nCOMMIT;\n", encoding: "utf8", env: { ...process.env, FIREBIRD: kit }, timeout: 20000 },
+        );
+        if (result.error) throw result.error;
+        if (result.status !== 0 || result.stderr) throw Error("isql: " + result.stderr + result.stdout);
+        return result.stdout;
+      },
       close,
       username,
       password,

@@ -7,7 +7,7 @@ import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import * as XLSX from "xlsx";
 import { startTestApp } from "./backend.mjs";
 
-test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
+test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const until = async (done, label) => {
     for (let i = 0; i < 300 && !done(); i++) await sleep(50);
@@ -22,6 +22,21 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
       await app.close();
     }
   });
+  // Lỗi ghi giả lập: "all" chặn mọi dòng nhật ký, "score" chỉ chặn dòng ghi điểm.
+  // Tạo trigger khi máy chủ đã dừng để mọi kết nối sau đó đều thấy.
+  await app.restart(() => app.sql(`
+    CREATE TABLE TEST_FAIL (KIND VARCHAR(10));
+    CREATE EXCEPTION TEST_FAILURE 'test write failure';
+    COMMIT;
+    SET TERM ^ ;
+    CREATE TRIGGER FAIL_LOG FOR "MatchLogEntries" BEFORE INSERT AS
+    BEGIN
+      IF (EXISTS(SELECT 1 FROM TEST_FAIL WHERE KIND = 'all'
+          OR (KIND = 'score' AND NEW."NoiDung" LIKE '%GHI ĐIỂM%'))) THEN EXCEPTION TEST_FAILURE;
+    END^
+    SET TERM ; ^`));
+  const failWrites = (kind) =>
+    app.sql("DELETE FROM TEST_FAIL;" + (kind ? `INSERT INTO TEST_FAIL VALUES ('${kind}');` : ""));
   let token;
   const api = async (method, path, data, expected, auth = token, device) => {
     const headers = auth ? { Authorization: "Bearer " + auth } : {};
@@ -293,7 +308,6 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
       null,
       devices[i],
     );
-  const sqlite = process.getBuiltinModule("node:sqlite");
   const screens = [hub, viewers[1].hub];
   const seen = [[], []];
   const scores = [[], []];
@@ -339,45 +353,33 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     assert.equal(await press(2, 2), null);
     await checkScreens();
   };
-  if (sqlite) {
-    // Khóa ghi ngay từ phiếu thứ nhất. Cả điểm và đèn phải tới hai màn hình
-    // trước khi nhả khóa, kể cả khi cùng một máy bấm tiếp.
-    const writer = new sqlite.DatabaseSync(app.dbPath);
-    // Gây lỗi đúng giao dịch ghi điểm, kể cả sau khi đã nhả khóa.
-    writer.exec(`CREATE TRIGGER fail_score BEFORE INSERT ON MatchLogEntries
-      WHEN NEW.NoiDung LIKE '%GHI ĐIỂM%'
-      BEGIN SELECT RAISE(ABORT, 'test score write failure'); END;`);
-    writer.exec("BEGIN IMMEDIATE");
-    let timeout;
-    try {
-      await Promise.race([
-        sendRed(),
-        new Promise((_, reject) => {
-          timeout = setTimeout(() => reject(Error("Điểm vẫn chờ khóa SQLite")), 3000);
-        }),
-      ]);
-      const saved = await get("matches/" + first + "/xem-lai");
-      assert.equal(saved.matchState.diemChinhThucDo, 0);
-      assert.equal(saved.log.filter((r) => r.noiDung.includes("bấm Đỏ")).length, 0);
-    } finally {
-      clearTimeout(timeout);
-      writer.exec("ROLLBACK");
-      writer.close();
-    }
-    t.diagnostic("Hai màn hình đã nhận +2 trước khi nhả khóa ghi SQLite");
-  } else {
-    t.diagnostic("Dùng Node 22.13+ hoặc --experimental-sqlite để thử khóa ghi SQLite");
-    await sendRed();
-  }
-  if (sqlite) {
-    // Còn điểm chưa đồng bộ thì không được chốt trận hoặc đặt lại giải.
-    await api("PUT", "matches/" + first + "/finish",
-      { nguoiThangId: a, lyDoKetThuc: "điểm", courtId: "c1" }, 409);
-    await api("DELETE", "admin/reset-all", undefined, 409);
+  // Mọi lần ghi nhật ký đều lỗi từ phiếu thứ nhất. Cả điểm và đèn vẫn phải tới
+  // hai màn hình, kể cả khi cùng một máy bấm tiếp.
+  failWrites("all");
+  let timeout;
+  try {
+    await Promise.race([
+      sendRed(),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(Error("Điểm vẫn chờ ghi cơ sở dữ liệu")), 3000);
+      }),
+    ]);
     const saved = await get("matches/" + first + "/xem-lai");
     assert.equal(saved.matchState.diemChinhThucDo, 0);
-    await checkScreens();
+    assert.equal(saved.log.filter((r) => r.noiDung.includes("bấm Đỏ")).length, 0);
+  } finally {
+    clearTimeout(timeout);
+    // Sau đó chỉ còn giao dịch ghi điểm bị lỗi.
+    failWrites("score");
   }
+  t.diagnostic("Hai màn hình đã nhận +2 khi cơ sở dữ liệu chưa ghi được");
+  // Còn điểm chưa đồng bộ thì không được chốt trận hoặc đặt lại giải.
+  await api("PUT", "matches/" + first + "/finish",
+    { nguoiThangId: a, lyDoKetThuc: "điểm", courtId: "c1" }, 409);
+  await api("DELETE", "admin/reset-all", undefined, 409);
+  const unsaved = await get("matches/" + first + "/xem-lai");
+  assert.equal(unsaved.matchState.diemChinhThucDo, 0);
+  await checkScreens();
   const before = state.matchState;
   await observer.hub.stop();
   observer = await connect();
@@ -395,24 +397,20 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   const stoppedAt = Date.now();
   await app.restart(async () => {
     await sleep(4000); // Quãng máy chủ ngừng không được trừ vào giờ thi đấu.
-    if (!sqlite) return;
     // Mô phỏng cả trường hợp tệp vẫn còn sau khi giao dịch đầu tiên đã commit.
     const journal = join(dirname(app.dbPath), "pending-presses");
     const files = readdirSync(journal).filter((f) => f.endsWith(".press")).sort();
     assert.ok(files.length > 0);
     copyFileSync(join(journal, files.at(-1)), join(journal, "duplicate.press"));
-    const writer = new sqlite.DatabaseSync(app.dbPath);
-    try {
-      writer.exec("DROP TRIGGER fail_score");
-      // Đã dùng thêm 57 giây y tế trước khi dừng, không phải chờ thật.
-      const row = writer.prepare("SELECT rowid AS id, StateJson FROM MatchLiveSnapshots WHERE StateJson LIKE '%:_y_te_,%'").get();
-      const saved = JSON.parse(row.StateJson);
-      saved.yTeBatDauLuc -= 57000;
-      saved.thoiGianHiepGiay = 2; // Ngắn hơn mức cho phép để không phải chờ hết hiệp thật.
-      writer.prepare("UPDATE MatchLiveSnapshots SET StateJson = ? WHERE rowid = ?").run(JSON.stringify(saved), row.id);
-    } finally {
-      writer.close();
-    }
+    failWrites(null);
+    // Đã dùng thêm 57 giây y tế trước khi dừng, không phải chờ thật.
+    const medical = `FROM "MatchLiveSnapshots" WHERE "StateJson" LIKE '%:_y_te_,%'`;
+    const row = app.sql(`SET LIST ON; SELECT CAST("StateJson" AS VARCHAR(8000)) AS J ${medical};`);
+    const saved = JSON.parse(row.match(/^J\s+(\{.*\})\s*$/m)[1]);
+    saved.yTeBatDauLuc -= 57000;
+    saved.thoiGianHiepGiay = 2; // Ngắn hơn mức cho phép để không phải chờ hết hiệp thật.
+    app.sql(`UPDATE "MatchLiveSnapshots" SET "StateJson" = '${JSON.stringify(saved).replaceAll("'", "''")}'
+      WHERE "StateJson" LIKE '%:_y_te_,%';`);
   });
   const red = await get("matches/" + first + "/xem-lai");
   assert.equal(red.matchState.diemChinhThucDo, 2);
@@ -445,14 +443,12 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   const recovered = await connect(token, "c2");
   assert.equal(recovered.state.matchState.matchId, second);
   assert.equal(recovered.state.matchState.diemChinhThucDo, 0);
-  if (sqlite) {
-    await until(() => recovered.state.matchState.trangThai === "da_ket_thuc", "Hết giờ y tế");
-    assert.equal(recovered.state.matchState.nguoiThang, "xanh");
-    assert.equal(recovered.state.matchState.lyDoKetThuc, "khong_tro_lai_sau_y_te");
-    assert.equal(recovered.state.matchState.dangGoiYTe, null);
-    assert.equal(recovered.state.matchState.thoiGianConLaiGiay, medicalLeft);
-    assert.equal(recovered.state.bells, undefined);
-  }
+  await until(() => recovered.state.matchState.trangThai === "da_ket_thuc", "Hết giờ y tế");
+  assert.equal(recovered.state.matchState.nguoiThang, "xanh");
+  assert.equal(recovered.state.matchState.lyDoKetThuc, "khong_tro_lai_sau_y_te");
+  assert.equal(recovered.state.matchState.dangGoiYTe, null);
+  assert.equal(recovered.state.matchState.thoiGianConLaiGiay, medicalLeft);
+  assert.equal(recovered.state.bells, undefined);
   t.diagnostic("Khởi động lại thì tạm dừng trận, không trừ quãng ngừng vào giờ thi đấu và giờ y tế");
 
   // Không có trang thư ký nào chạy đồng hồ: máy chủ tự kết thúc hiệp.
@@ -461,8 +457,8 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   await reset2();
   for (const bad of [{ thoiGianHiepGiay: 0 }, { thoiGianNghiGiay: -5 }, { tongSoHiep: 1.5 }])
     await assert.rejects(patchSecond(recovered, bad), /phải là số nguyên/);
-  const round2 = sqlite ? 2 : 10;
-  await patchSecond(recovered, { tongSoHiep: 2, thoiGianNghiGiay: 45, ...(sqlite ? {} : { thoiGianHiepGiay: round2 }) });
+  const round2 = 2;
+  await patchSecond(recovered, { tongSoHiep: 2, thoiGianNghiGiay: 45 });
   assert.equal(now2().thoiGianConLaiGiay, round2);
   await patchSecond(recovered, { trangThai: "dang_thi", hiepHienTai: 1, thoiGianConLaiGiay: 900 });
   await sleep(500);
@@ -535,26 +531,19 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   };
 
   // Chốt ngay ở 3/5. Hai phiếu +2 đến sau vẫn sáng đèn, không làm đổi điểm.
-  const failOnce = sqlite && new sqlite.DatabaseSync(app.dbPath);
-  if (failOnce) failOnce.exec(`CREATE TRIGGER fail_blue BEFORE INSERT ON MatchLogEntries
-    BEGIN SELECT RAISE(ABORT, 'test retry'); END;`);
+  failWrites("all");
   try {
     await Promise.all([vote(0), vote(1), vote(2)]);
-    await checkBlue(1, "Đã hiển thị điểm dù SQLite chưa lưu được");
-    if (failOnce) {
-      for (let i = 0; i < 40 && !state.pressStorageDelayed; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        await hub.invoke("JoinCourt", "c1");
-      }
-      assert.equal(state.pressStorageDelayed, true);
-      const saved = await get("matches/" + first + "/xem-lai");
-      assert.equal(saved.matchState.diemChinhThucXanh, 0);
+    await checkBlue(1, "Đã hiển thị điểm dù cơ sở dữ liệu chưa lưu được");
+    for (let i = 0; i < 40 && !state.pressStorageDelayed; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await hub.invoke("JoinCourt", "c1");
     }
+    assert.equal(state.pressStorageDelayed, true);
+    const saved = await get("matches/" + first + "/xem-lai");
+    assert.equal(saved.matchState.diemChinhThucXanh, 0);
   } finally {
-    if (failOnce) {
-      failOnce.exec("DROP TRIGGER fail_blue");
-      failOnce.close();
-    }
+    failWrites(null);
   }
   await checkBlue(1, "Ba giám định cùng bấm +1");
   await vote(3, 2);
@@ -589,13 +578,11 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   await new Promise((resolve) =>
     setTimeout(resolve, tournament.cuaSoDongThuanGiay * 1000 + 100),
   );
-  if (sqlite) {
-    await hub.invoke("JoinCourt", "c1");
-    assert.equal(state.pressStorageDelayed, false);
-    const saved = await get("matches/" + first + "/xem-lai");
-    assert.equal(saved.matchState.diemChinhThucXanh, 3);
-    t.diagnostic("Tự lưu lại sau khi hết lỗi SQLite, không phát lại điểm");
-  }
+  await hub.invoke("JoinCourt", "c1");
+  assert.equal(state.pressStorageDelayed, false);
+  const resaved = await get("matches/" + first + "/xem-lai");
+  assert.equal(resaved.matchState.diemChinhThucXanh, 3);
+  t.diagnostic("Tự lưu lại sau khi hết lỗi ghi, không phát lại điểm");
   await Promise.all([vote(1, 2), vote(2, 2), vote(0)]);
   await checkBlue(5, "Hết cửa sổ cũ, ba phiếu mới đủ chốt +2");
   assert.deepEqual(signals.at(-1), ["c1", "xanh", 2]);
@@ -888,23 +875,21 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   );
   await api("PUT", orderPath + q.id + "?confirmReset=true", [], 409);
   assert.equal((await get("quyen-judge-scores/locked-results")).length, 10);
-  if (sqlite) {
-    // Cơ sở dữ liệu tự chặn dòng trùng, kể cả khi mã chương trình bỏ sót.
-    const writer = new sqlite.DatabaseSync(app.dbPath);
-    try {
-      for (const table of ["QuyenJudgeScores", "QuyenScoreLocks", "QuyenLuotHoanThanhs"]) {
-        const row = { ...writer.prepare(`SELECT * FROM ${table} LIMIT 1`).get(), Id: randomUUID().toUpperCase() };
-        const columns = Object.keys(row);
-        assert.throws(
-          () => writer.prepare(`INSERT INTO ${table} (${columns}) VALUES (${columns.map(() => "?")})`).run(...Object.values(row)),
-          /UNIQUE/,
-          table,
-        );
-      }
-    } finally {
-      writer.close();
-    }
-  }
+  // Cơ sở dữ liệu tự chặn dòng trùng, kể cả khi mã chương trình bỏ sót.
+  for (const table of ["QuyenJudgeScores", "QuyenScoreLocks", "QuyenLuotHoanThanhs"])
+    assert.throws(
+      () => app.sql(`SET TERM ^ ;
+        EXECUTE BLOCK AS DECLARE COLS VARCHAR(2000);
+        BEGIN
+          SELECT LIST('"' || TRIM(RDB$FIELD_NAME) || '"') FROM RDB$RELATION_FIELDS
+            WHERE RDB$RELATION_NAME = '${table}' AND RDB$FIELD_NAME <> 'Id' INTO COLS;
+          EXECUTE STATEMENT 'INSERT INTO "${table}" ("Id",' || COLS || ') SELECT FIRST 1 GEN_UUID(),'
+            || COLS || ' FROM "${table}"';
+        END^
+        SET TERM ; ^`),
+      new RegExp("UX_" + table),
+      table,
+    );
   t.diagnostic("Khóa điểm quyền, xử lý hòa và xác nhận thứ hạng");
 
   // Đổi tên hiển thị không đăng xuất. Đổi sân hoặc xóa tài khoản thì thu hồi ngay.
