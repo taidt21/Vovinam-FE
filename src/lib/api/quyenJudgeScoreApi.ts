@@ -1,4 +1,5 @@
 import { apiGet, apiDelete, apiPut } from './api';
+import { judgeHeaders } from './trongTaiApi';
 
 export interface QuyenJudgeScoreWire {
   id: string;
@@ -33,8 +34,8 @@ export function upsertQuyenJudgeScore(payload: {
   tenGiamKhao: string;
   diem: number;
   chiTietJson: string | null;
-}): Promise<QuyenJudgeScoreWire> {
-  return apiPut<QuyenJudgeScoreWire>('/quyen-judge-scores', payload);
+}, deviceToken: string): Promise<QuyenJudgeScoreWire> {
+  return apiPut<QuyenJudgeScoreWire>('/quyen-judge-scores', payload, judgeHeaders(deviceToken));
 }
 
 // Xoá sạch điểm của TẤT CẢ giám định cho đúng 1 lượt — dùng khi cho thi

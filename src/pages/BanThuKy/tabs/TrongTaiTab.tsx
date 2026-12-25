@@ -8,6 +8,7 @@ import {
   boChonTrongTai,
   type TrongTaiWire,
 } from "../../../lib/api/trongTaiApi";
+import { getGanSan } from "../../../lib/api/adminAuth";
 import styles from "../BanThuKy.module.scss";
 
 const VI_TRI_GIAM_DINH = [1, 2, 3, 4, 5] as const;
@@ -29,6 +30,7 @@ export default function TrongTaiTab({
   onRefresh: () => void;
 }) {
   const [search, setSearch] = useState("");
+  const ganSan = getGanSan();
 
   const doiViTri = async (t: TrongTaiWire, thuTu: number | null) => {
     try {
@@ -55,8 +57,8 @@ export default function TrongTaiTab({
         donVi: t.donVi,
       });
       onRefresh();
-    } catch {
-      window.alert("Đổi sân thất bại.");
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Đổi sân thất bại.");
     }
   };
 
@@ -75,8 +77,8 @@ export default function TrongTaiTab({
     try {
       await boChonTrongTai(t.id);
       onRefresh();
-    } catch {
-      window.alert("Reset thất bại — thử lại.");
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Reset thất bại — thử lại.");
     }
   };
 
@@ -249,6 +251,7 @@ export default function TrongTaiTab({
                             onPositionChange={doiViTri}
                             onCourtChange={doiSan}
                             onResetLuaChon={resetLuaChon}
+                            chiXem={ganSan !== null && court.id !== ganSan}
                           />
                         ))}
                       </div>
@@ -275,6 +278,7 @@ export default function TrongTaiTab({
                             onPositionChange={doiViTri}
                             onCourtChange={doiSan}
                             onResetLuaChon={resetLuaChon}
+                            chiXem={ganSan !== null && court.id !== ganSan}
                           />
                         ))}
                       </div>
@@ -296,12 +300,14 @@ function TrongTaiRow({
   onPositionChange,
   onCourtChange,
   onResetLuaChon,
+  chiXem,
 }: {
   t: TrongTaiWire;
   courts: CourtBasic[];
   onPositionChange: (t: TrongTaiWire, thuTu: number | null) => void;
   onCourtChange: (t: TrongTaiWire, courtId: string) => void;
   onResetLuaChon: (t: TrongTaiWire) => void;
+  chiXem: boolean;
 }) {
   const assigned = t.thuTuGiamDinh !== null;
 
@@ -319,7 +325,7 @@ function TrongTaiRow({
       </div>
 
       <div className={styles.trongTaiPersonControls}>
-        {t.daChonThietBi && (
+        {t.daChonThietBi && !chiXem && (
           <button
             type="button"
             className={styles.trongTaiResetLuaChonBtn}
@@ -332,6 +338,7 @@ function TrongTaiRow({
           <span>Vị trí</span>
           <select
             value={t.thuTuGiamDinh ?? ""}
+            disabled={chiXem}
             onChange={(e) =>
               onPositionChange(
                 t,
@@ -351,6 +358,7 @@ function TrongTaiRow({
           <span>Sân</span>
           <select
             value={t.courtId ?? ""}
+            disabled={chiXem}
             onChange={(e) => onCourtChange(t, e.target.value)}>
             {courts.map((c) => (
               <option key={c.id} value={c.id}>

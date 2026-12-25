@@ -36,22 +36,30 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export function apiGet<T>(path: string): Promise<T> {
-  return fetch(`${BASE}${path}`, { headers: authHeaders() }).then((r) => handle<T>(r));
+export function apiGet<T>(path: string, extraHeaders?: Record<string, string>): Promise<T> {
+  return fetch(`${BASE}${path}`, { headers: { ...authHeaders(), ...extraHeaders } }).then((r) => handle<T>(r));
 }
 
-export function apiPost<T>(path: string, body: unknown): Promise<T> {
+export function apiPost<T>(
+  path: string,
+  body: unknown,
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
   return fetch(`${BASE}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...extraHeaders },
     body: JSON.stringify(body),
   }).then((r) => handle<T>(r));
 }
 
-export function apiPut<T>(path: string, body: unknown): Promise<T> {
+export function apiPut<T>(
+  path: string,
+  body: unknown,
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
   return fetch(`${BASE}${path}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...extraHeaders },
     body: JSON.stringify(body),
   }).then((r) => handle<T>(r));
 }

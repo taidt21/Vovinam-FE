@@ -23,7 +23,7 @@ export default function DoiKhangView({
   identity: Identity;
   live: LiveMatchState | null;
 }) {
-  const { trongTaiId, courtId } = identity;
+  const { trongTaiId, courtId, deviceToken } = identity;
   const [, setTick] = useState(0);
   const [flash, setFlash] = useState<ConsensusEvent | null>(null);
   const [rejectMsg, setRejectMsg] = useState<string | null>(null);
@@ -65,6 +65,7 @@ export default function DoiKhangView({
       mau,
       diem,
       tinhNhanThoiGianTran(live),
+      deviceToken,
     );
   };
 

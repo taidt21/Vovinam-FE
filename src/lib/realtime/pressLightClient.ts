@@ -72,6 +72,7 @@ export function pressLight(
   color: 'do' | 'xanh',
   points: 1 | 2,
   matchTimeLabel: string,
+  deviceToken: string,
 ): void {
   ensureHandlersRegistered();
   const { courtId, matchId, hiepHienTai, pressSessionId } = live;
@@ -87,7 +88,7 @@ export function pressLight(
       return;
     }
     const message = await conn.invoke<string | null>('PressLightForRound',
-      courtId, matchId, hiepHienTai, pressSessionId, judgeId, color, points, matchTimeLabel);
+      courtId, matchId, hiepHienTai, pressSessionId, judgeId, color, points, matchTimeLabel, deviceToken);
     if (message) {
       reject(message);
       void ensureJoinedCourt(courtId, true).catch(() => {});

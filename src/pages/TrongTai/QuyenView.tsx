@@ -11,6 +11,7 @@ import {
   upsertQuyenJudgeScore,
   type QuyenJudgeScoreWire,
 } from "../../lib/api/quyenJudgeScoreApi";
+import { judgeHeaders } from "../../lib/api/trongTaiApi";
 import { fetchPerformanceOrders } from "../../lib/api/performanceOrderApi";
 import type { LiveQuyenState } from "../../types/liveQuyen";
 import { formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
@@ -32,7 +33,7 @@ export default function QuyenView({
   identity: Identity;
   live: LiveQuyenState | null;
 }) {
-  const { trongTaiId, tenTrongTai } = identity;
+  const { trongTaiId, tenTrongTai, deviceToken } = identity;
 
   const { value: events } = useHubData("EventsChanged", fetchEvents, []);
   const { value: orders } = useHubData(
@@ -71,6 +72,7 @@ export default function QuyenView({
       soLuongThamGia={soLuongThamGia}
       trongTaiId={trongTaiId}
       tenTrongTai={tenTrongTai}
+      deviceToken={deviceToken}
     />
   );
 }
@@ -82,6 +84,7 @@ function QuyenScoringPanel({
   soLuongThamGia,
   trongTaiId,
   tenTrongTai,
+  deviceToken,
 }: {
   live: LiveQuyenState | null;
   eventTen: string;
@@ -89,6 +92,7 @@ function QuyenScoringPanel({
   soLuongThamGia: { soLuong: number; laDongDoi: boolean } | null;
   trongTaiId: string;
   tenTrongTai: string;
+  deviceToken: string;
 }) {
   const [existing, setExisting] = useState<QuyenJudgeScoreWire | undefined>(undefined);
   const [diemNhap, setDiemNhap] = useState("");
@@ -121,6 +125,7 @@ function QuyenScoringPanel({
       () =>
         apiGet<{ locked: boolean; score: QuyenJudgeScoreWire | null }>(
           `/quyen-judge-scores/judge?${query}`,
+          judgeHeaders(deviceToken),
         ),
       (data) => {
         setLocked(data.locked);
@@ -150,7 +155,7 @@ function QuyenScoringPanel({
       subscription.current = null;
       stop();
     };
-  }, [eventId, athleteId, teamId, trongTaiId]);
+  }, [eventId, athleteId, teamId, trongTaiId, deviceToken]);
 
   const diemHienTai = diemNhap === "" ? 0 : Number(diemNhap);
 
@@ -205,7 +210,7 @@ function QuyenScoringPanel({
       tenGiamKhao: tenTrongTai,
       diem: diemLucGui,
       chiTietJson: null,
-    })
+    }, deviceToken)
       .then((saved) => {
         dirty.current = false;
         setExisting(saved);
@@ -221,6 +226,10 @@ function QuyenScoringPanel({
         void subscription.current.refresh();
         if (err instanceof Error && err.message.includes("đã bị Bàn thư ký khoá")) {
           setLocked(true);
+          window.alert(err.message);
+          return;
+        }
+        if (err instanceof Error && /^(Thiết bị này|Bạn chưa được xếp)/.test(err.message)) {
           window.alert(err.message);
           return;
         }

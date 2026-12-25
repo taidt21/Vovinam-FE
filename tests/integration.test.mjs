@@ -18,8 +18,9 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     }
   });
   let token;
-  const api = async (method, path, data, expected, auth = token) => {
+  const api = async (method, path, data, expected, auth = token, device) => {
     const headers = auth ? { Authorization: "Bearer " + auth } : {};
+    if (device) headers["X-Judge-Device"] = device;
     const form = data instanceof FormData;
     if (!form && data !== undefined) headers["Content-Type"] = "application/json";
     const r = await fetch(app.origin + "/api/" + path, {
@@ -132,9 +133,29 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     judges.push(judge.id);
   }
   const judgePath = "trong-tai/" + judges[0];
-  await api("POST", judgePath + "/chon", undefined, 204, null);
-  await api("POST", judgePath + "/chon", undefined, 409, null);
-  await api("POST", judgePath + "/bo-chon", undefined, 204, null);
+  const claim = (i, expected = 200) =>
+    api("POST", "trong-tai/" + judges[i] + "/chon", {}, expected, null);
+  const devices = [];
+  for (let i = 0; i < 5; i++) devices.push((await claim(i)).maThietBi);
+  await claim(0, 409);
+  await api("POST", judgePath + "/bo-chon", {}, 403, null);
+  await api("POST", judgePath + "/bo-chon", {}, 403, null, devices[1]);
+  await api("POST", judgePath + "/bo-chon", {}, 204, null, devices[0]);
+  devices[0] = (await claim(0)).maThietBi;
+
+  // Thư ký sân 2 không được đụng tới cấu hình và trọng tài của sân 1.
+  const clerk2 = { ...clerk, username: "thuky2", courtId: "c2" };
+  const account2 = await api("POST", "ban-thu-ky-accounts", clerk2);
+  const secretary2 = await login(clerk2.username, clerk2.password);
+  const asCourt2 = (method, path, data, expected = 403) =>
+    api(method, path, data, expected, secretary2.token);
+  const settings = { courtId: "c1", tongSoHiep: 2, thoiGianHiepGiay: 60, thoiGianNghiGiay: 30 };
+  await asCourt2("PUT", "court-settings/c1", settings);
+  await asCourt2("PUT", "court-settings/c2", { ...settings, courtId: "c2" }, 204);
+  await asCourt2("POST", judgePath + "/bo-chon", {});
+  await asCourt2("DELETE", judgePath);
+  await asCourt2("PUT", judgePath, { hoTen: "X", courtId: "c2", thuTuGiamDinh: null });
+  t.diagnostic("Mỗi tên giám định chỉ một thiết bị giữ, chặn thư ký sửa cấu hình và trọng tài của sân khác");
   t.diagnostic("Nhập Excel 3 sheet, bỏ qua dòng trùng và giữ đúng vị trí giám định");
 
   const final = randomUUID(),
@@ -224,6 +245,7 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
       "do",
       score,
       null,
+      devices[i],
     );
   const sqlite = process.getBuiltinModule("node:sqlite");
   const screens = [hub, viewers[1].hub];
@@ -243,8 +265,16 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   other.hub.on("ConsensusScored", (court) => otherCourt.push(court));
   assert.ok(await press(0, 1, "previous"));
   assert.ok(await observer.hub.invoke(
-    "PressLightForRound", "c1", first, 1, session, randomUUID(), "do", 2, null,
+    "PressLightForRound", "c1", first, 1, session, randomUUID(), "do", 2, null, devices[0],
   ));
+  // Biết id giám định nhưng không giữ đúng thiết bị thì không bấm thay được.
+  for (const device of [null, "", "sai", devices[1]])
+    assert.match(
+      await observer.hub.invoke(
+        "PressLightForRound", "c1", first, 1, session, judges[0], "do", 2, null, device,
+      ),
+      /^Thiết bị này/,
+    );
   const syncScreens = () => Promise.all(screens.map((s) => s.invoke("JoinCourt", "c1")));
   const checkScreens = async () => {
     await syncScreens();
@@ -371,6 +401,7 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
       color,
       points,
       null,
+      devices[i],
     );
     assert.equal(error, null);
   };
@@ -478,8 +509,21 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
       { nguoiThangId, lyDoKetThuc: "điểm", courtId },
       code,
     );
+  await asCourt2("PUT", "matches/" + first + "/finish", {
+    nguoiThangId: a,
+    lyDoKetThuc: "điểm",
+    courtId: "c1",
+  });
   await finish(first, a, "c1");
   await finish(first, a, "c1");
+  const revision = {
+    action: "edit",
+    expectedWinnerId: a,
+    expectedReason: "điểm",
+    winnerId: b,
+    reason: "điểm",
+  };
+  await asCourt2("PUT", "matches/" + first + "/result-revision", revision);
   await finish(first, b, "c1", 409);
   const replay = await get("matches/" + first + "/xem-lai");
   assert.equal(replay.matchState.diemChinhThucDo, 2);
@@ -568,6 +612,7 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
         { ...turn, giamKhaoId: judges[i], tenGiamKhao: "Giám định " + (i + 1), diem },
         code,
         null,
+        devices[i],
       );
     await score(0, 8, 409);
     await hub.invoke("PublishQuyenState", "c1", {
@@ -596,6 +641,11 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     const publicScores = () =>
       api("GET", "quyen-judge-scores/public?" + query, undefined, 200, null);
     await score(0, 7.1, 200);
+    const forged = { ...turn, giamKhaoId: judges[0], tenGiamKhao: "Giả", diem: 1 };
+    await api("PUT", "quyen-judge-scores", forged, 403, null);
+    await api("PUT", "quyen-judge-scores", forged, 403, null, devices[1]);
+    await api("PUT", "quyen-judge-scores", { ...forged, giamKhaoId: randomUUID() }, 403, null, devices[0]);
+    await api("PUT", "quyen-judge-scores", { ...forged, courtId: "c2" }, 403, null, devices[0]);
     const hidden = await publicScores();
     assert.equal(hidden.locked, false);
     assert.equal(hidden.scores.length, 5);
@@ -605,11 +655,25 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
       undefined,
       200,
       null,
+      devices[0],
+    );
+    await api(
+      "GET",
+      "quyen-judge-scores/judge?" + query + "&giamKhaoId=" + judges[0],
+      undefined,
+      403,
+      null,
     );
     assert.equal(mine.locked, false);
     assert.equal(mine.score.diem, 7.1);
     assert.ok(hidden.scores.every((row) => row.diem === null));
-    await api("PUT", "quyen-judge-scores/lock", entry, 204);
+    await asCourt2("PUT", "quyen-judge-scores/lock", entry);
+    await asCourt2("DELETE", "quyen-judge-scores?" + query);
+    await asCourt2("POST", "quyen-luot-hoan-thanh", done);
+    await asCourt2("POST", "quyen-luot-hoan-thanh/replay", done);
+    await asCourt2("POST", "quyen-luot-hoan-thanh/release", done);
+    await api("PUT", "quyen-judge-scores/lock", entry, 204, secretary.token);
+    await asCourt2("DELETE", "quyen-judge-scores/lock?" + query);
     assert.equal(
       (await publicScores()).scores.find((row) => row.giamKhaoId === judges[0]).diem,
       7.1,
@@ -654,6 +718,25 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     ],
   );
   t.diagnostic("Khóa điểm quyền, xử lý hòa và xác nhận thứ hạng");
+
+  // Đổi tên hiển thị không đăng xuất. Đổi sân hoặc xóa tài khoản thì thu hồi ngay.
+  const accountPath = "ban-thu-ky-accounts/" + account2.id;
+  await api("PUT", accountPath, { tenHienThi: "Tên mới", courtId: "c2" });
+  await asCourt2("GET", "quyen-judge-scores", undefined, 200);
+  await api("PUT", accountPath, { tenHienThi: "Tên mới", courtId: "c1" });
+  await asCourt2("GET", "quyen-judge-scores", undefined, 401);
+  const again = await login(clerk2.username, clerk2.password);
+  const revoked = await connect(again.token);
+  const closed = new Promise((resolve) => revoked.hub.onclose(resolve));
+  await api("DELETE", accountPath);
+  await Promise.race([
+    closed,
+    new Promise((_, reject) => setTimeout(() => reject(Error("Kết nối cũ chưa bị ngắt")), 5000)),
+  ]);
+  await api("GET", "quyen-judge-scores", undefined, 401, again.token);
+  const stale = await connect(again.token);
+  await assert.rejects(stale.hub.invoke("SetActiveMode", "c1", "quyen"));
+  t.diagnostic("Thu hồi token và kết nối của thư ký khi đổi sân hoặc xóa tài khoản");
   await api("DELETE", "admin/reset-all", undefined, 403, secretary.token);
   await api("DELETE", "admin/reset-all");
   for (const path of [

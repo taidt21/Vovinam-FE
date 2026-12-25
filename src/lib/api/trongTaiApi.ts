@@ -39,15 +39,24 @@ export function uploadTrongTaiAnh(id: string, file: File): Promise<TrongTaiWire>
   return apiUpload<TrongTaiWire>(`/trong-tai/${id}/anh`, formData);
 }
 
-// Gọi lúc 1 thiết bị chọn đúng tên mình ở màn thiết lập — báo lỗi (ném
-// exception) nếu tên vừa bị người khác chọn mất trong lúc mình đang
-// xem danh sách, kể cả chỉ lệch nhau vài giây.
-export function chonTrongTai(id: string): Promise<void> {
-  return apiPost<void>(`/trong-tai/${id}/chon`, {});
+// Mã riêng máy chủ cấp cho thiết bị đã nhận tên. Phải gửi kèm mọi thao tác
+// của giám định, vì id trọng tài là công khai với mọi máy trong mạng.
+export function judgeHeaders(deviceToken: string): Record<string, string> {
+  return { 'X-Judge-Device': deviceToken };
 }
 
-// Gọi lúc thiết bị bấm "Đổi tên/thiết lập lại" — nhả tên ra cho người
-// khác (hoặc chính người này trên máy khác) chọn lại được.
-export function boChonTrongTai(id: string): Promise<void> {
-  return apiPost<void>(`/trong-tai/${id}/bo-chon`, {});
+// Nhận tên trên thiết bị này. Ném lỗi kèm lý do nếu tên đang được
+// dùng trên máy khác.
+export function chonTrongTai(id: string): Promise<{ maThietBi: string }> {
+  return apiPost<{ maThietBi: string }>(`/trong-tai/${id}/chon`, {});
+}
+
+// Nhả tên ra để chọn lại. Thiết bị của giám định phải gửi mã thiết bị,
+// Bàn thư ký nhả hộ bằng tài khoản đang đăng nhập.
+export function boChonTrongTai(id: string, deviceToken?: string): Promise<void> {
+  return apiPost<void>(
+    `/trong-tai/${id}/bo-chon`,
+    {},
+    deviceToken ? judgeHeaders(deviceToken) : undefined,
+  );
 }

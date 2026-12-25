@@ -40,12 +40,15 @@ export interface Identity {
   trongTaiId: string;
   tenTrongTai: string;
   courtId: string;
+  deviceToken: string;
 }
 
 function loadIdentity(): Identity | null {
   try {
     const raw = localStorage.getItem(IDENTITY_KEY);
-    return raw ? (JSON.parse(raw) as Identity) : null;
+    const saved = raw ? (JSON.parse(raw) as Identity) : null;
+    // Thiết lập từ bản cũ chưa có mã thiết bị, phải nhận tên lại.
+    return saved?.deviceToken ? saved : null;
   } catch {
     return null;
   }
@@ -158,7 +161,7 @@ export default function TrongTai() {
         // Nhả tên ra cho người khác chọn lại được — cố gắng hết sức,
         // không chặn việc đổi thiết lập trên MÁY NÀY dù lỡ gọi lỗi
         // (mất mạng...), BTC vẫn có thể "reset-all" nếu kẹt lại.
-        boChonTrongTai(identity.trongTaiId).catch(() => {});
+        boChonTrongTai(identity.trongTaiId, identity.deviceToken).catch(() => {});
         clearIdentity();
         setIdentity(null);
       }}
@@ -201,11 +204,14 @@ function SetupScreen({
     setLoiChon(null);
     setDangChon(t.id);
     try {
-      // Xin "khoá" đúng tên này trước — CHỈ khi server xác nhận chưa ai
-      // chọn mới coi là thành công, đúng lúc chọn có thể trùng với 1
-      // thiết bị khác đang bấm cùng lúc.
-      await chonTrongTai(t.id);
-      onDone({ trongTaiId: t.id, tenTrongTai: t.hoTen, courtId: t.courtId });
+      // Máy chủ chỉ cấp mã riêng cho thiết bị khi tên này chưa có máy nào giữ.
+      const { maThietBi } = await chonTrongTai(t.id);
+      onDone({
+        trongTaiId: t.id,
+        tenTrongTai: t.hoTen,
+        courtId: t.courtId,
+        deviceToken: maThietBi,
+      });
     } catch (err) {
       setLoiChon(
         err instanceof Error
