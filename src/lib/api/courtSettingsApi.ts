@@ -7,6 +7,13 @@ export interface CourtSettings {
   thoiGianNghiGiay: number;
 }
 
+// Cùng giới hạn với CourtSettingsRules ở máy chủ.
+export const COURT_LIMITS = {
+  tongSoHiep: { min: 1, max: 5 },
+  thoiGianHiepGiay: { min: 10, max: 600 },
+  thoiGianNghiGiay: { min: 10, max: 600 },
+};
+
 // Đọc cài đặt riêng của 1 sân — backend LUÔN trả về giá trị hợp lệ
 // (mặc định nếu sân đó chưa từng tuỳ chỉnh), không có trường hợp lỗi
 // "chưa có gì" cần tự xử lý riêng ở đây.

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Match } from "../../../types";
 import { publishMatchState } from "../../../lib/realtime/liveMatchStore";
 import { serverNow } from "../../../lib/realtime/serverClock";
+import { COURT_LIMITS } from "../../../lib/api/courtSettingsApi";
 import { fetchMatchReview } from "../../../lib/api/matchesApi";
 import type { MatchLogEntry } from "../../../lib/realtime/pressLightClient";
 import MatchLogPanel from "../../../components/MatchLogPanel/MatchLogPanel";
@@ -136,7 +137,12 @@ export default function RecoveryScreen({
         </div>
       )}
 
-      <div className={styles.settingsForm}>
+      <form
+        className={styles.settingsForm}
+        onSubmit={(e) => {
+          e.preventDefault();
+          khoiPhuc();
+        }}>
         <label className={styles.field}>
           <span>Đang ở hiệp</span>
           <input
@@ -150,7 +156,8 @@ export default function RecoveryScreen({
           <span>Tổng số hiệp của trận</span>
           <input
             type="number"
-            min={1}
+            required
+            {...COURT_LIMITS.tongSoHiep}
             value={tongSoHiep}
             onChange={(e) => setTongSoHiep(Number(e.target.value))}
           />
@@ -159,7 +166,8 @@ export default function RecoveryScreen({
           <span>Thời gian mỗi hiệp (giây)</span>
           <input
             type="number"
-            min={1}
+            required
+            {...COURT_LIMITS.thoiGianHiepGiay}
             value={thoiGianHiepGiay}
             onChange={(e) => setThoiGianHiepGiay(Number(e.target.value))}
           />
@@ -177,7 +185,8 @@ export default function RecoveryScreen({
           <span>Thời gian nghỉ giữa hiệp (giây)</span>
           <input
             type="number"
-            min={0}
+            required
+            {...COURT_LIMITS.thoiGianNghiGiay}
             value={thoiGianNghiGiay}
             onChange={(e) => setThoiGianNghiGiay(Number(e.target.value))}
           />
@@ -298,10 +307,10 @@ export default function RecoveryScreen({
             onChange={(e) => setSoLanYTeHiepXanh(Number(e.target.value))}
           />
         </label>
-        <button className={styles.btnPrimary} onClick={khoiPhuc}>
+        <button type="submit" className={styles.btnPrimary}>
           Khôi phục — trận sẽ ở trạng thái Tạm dừng
         </button>
-      </div>
+      </form>
     </div>
   );
 }

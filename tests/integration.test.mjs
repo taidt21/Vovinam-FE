@@ -10,8 +10,8 @@ import { startTestApp } from "./backend.mjs";
 test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const until = async (done, label) => {
-    for (let i = 0; i < 120 && !done(); i++) await sleep(50);
-    assert.ok(done(), "Quá 6 giây chưa xong: " + label);
+    for (let i = 0; i < 300 && !done(); i++) await sleep(50);
+    assert.ok(done(), "Quá 15 giây chưa xong: " + label);
   };
   const app = await startTestApp();
   const hubs = [];
@@ -157,6 +157,12 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   const settings = { courtId: "c1", tongSoHiep: 2, thoiGianHiepGiay: 60, thoiGianNghiGiay: 30 };
   await asCourt2("PUT", "court-settings/c1", settings);
   await asCourt2("PUT", "court-settings/c2", { ...settings, courtId: "c2" }, 204);
+  for (const bad of [
+    { tongSoHiep: 0 }, { tongSoHiep: 6 }, { thoiGianHiepGiay: 0 }, { thoiGianHiepGiay: -60 },
+    { thoiGianHiepGiay: 601 }, { thoiGianNghiGiay: -1 },
+  ])
+    await asCourt2("PUT", "court-settings/c2", { ...settings, ...bad }, 400);
+  assert.equal((await get("court-settings/c2")).thoiGianHiepGiay, 60);
   await asCourt2("POST", judgePath + "/bo-chon", {});
   await asCourt2("DELETE", judgePath);
   await asCourt2("PUT", judgePath, { hoTen: "X", courtId: "c2", thuTuGiamDinh: null });
@@ -402,6 +408,7 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
       const row = writer.prepare("SELECT rowid AS id, StateJson FROM MatchLiveSnapshots WHERE StateJson LIKE '%:_y_te_,%'").get();
       const saved = JSON.parse(row.StateJson);
       saved.yTeBatDauLuc -= 57000;
+      saved.thoiGianHiepGiay = 2; // Ngắn hơn mức cho phép để không phải chờ hết hiệp thật.
       writer.prepare("UPDATE MatchLiveSnapshots SET StateJson = ? WHERE rowid = ?").run(JSON.stringify(saved), row.id);
     } finally {
       writer.close();
@@ -452,13 +459,16 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   const now2 = () => recovered.state.matchState;
   const reset2 = () => patchSecond(recovered, { trangThai: "cho_bat_dau", hiepHienTai: 0, nguoiThang: null }, "restart");
   await reset2();
-  await patchSecond(recovered, { thoiGianHiepGiay: 2, tongSoHiep: 2 });
-  assert.equal(now2().thoiGianConLaiGiay, 2);
+  for (const bad of [{ thoiGianHiepGiay: 0 }, { thoiGianNghiGiay: -5 }, { tongSoHiep: 1.5 }])
+    await assert.rejects(patchSecond(recovered, bad), /phải là số nguyên/);
+  const round2 = sqlite ? 2 : 10;
+  await patchSecond(recovered, { tongSoHiep: 2, thoiGianNghiGiay: 45, ...(sqlite ? {} : { thoiGianHiepGiay: round2 }) });
+  assert.equal(now2().thoiGianConLaiGiay, round2);
   await patchSecond(recovered, { trangThai: "dang_thi", hiepHienTai: 1, thoiGianConLaiGiay: 900 });
   await sleep(500);
   await patchSecond(recovered, { trangThai: "tam_dung", thoiGianConLaiGiay: 900 });
   const left2 = now2().thoiGianConLaiGiay;
-  assert.ok(left2 > 0.5 && left2 <= 1.6, "Máy chủ tự tính thời gian còn lại: " + left2);
+  assert.ok(left2 > round2 - 1.5 && left2 <= round2 - 0.4, "Máy chủ tự tính thời gian còn lại: " + left2);
   await patchSecond(recovered, { trangThai: "dang_thi", capNhatDongHoLuc: Date.now() + 60000 });
   await until(() => now2().trangThai === "nghi_giua_hiep", "Hết hiệp 1");
   assert.equal(now2().thoiGianConLaiGiay, now2().thoiGianNghiGiay);
@@ -878,6 +888,23 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   );
   await api("PUT", orderPath + q.id + "?confirmReset=true", [], 409);
   assert.equal((await get("quyen-judge-scores/locked-results")).length, 10);
+  if (sqlite) {
+    // Cơ sở dữ liệu tự chặn dòng trùng, kể cả khi mã chương trình bỏ sót.
+    const writer = new sqlite.DatabaseSync(app.dbPath);
+    try {
+      for (const table of ["QuyenJudgeScores", "QuyenScoreLocks", "QuyenLuotHoanThanhs"]) {
+        const row = { ...writer.prepare(`SELECT * FROM ${table} LIMIT 1`).get(), Id: randomUUID().toUpperCase() };
+        const columns = Object.keys(row);
+        assert.throws(
+          () => writer.prepare(`INSERT INTO ${table} (${columns}) VALUES (${columns.map(() => "?")})`).run(...Object.values(row)),
+          /UNIQUE/,
+          table,
+        );
+      }
+    } finally {
+      writer.close();
+    }
+  }
   t.diagnostic("Khóa điểm quyền, xử lý hòa và xác nhận thứ hạng");
 
   // Đổi tên hiển thị không đăng xuất. Đổi sân hoặc xóa tài khoản thì thu hồi ngay.
