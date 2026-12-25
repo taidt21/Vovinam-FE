@@ -19,9 +19,8 @@ import tiengChuongUrl from "../../assets/tieng_chuong_reo.mp3";
 // còi VẬT LÝ xử lý, không phải phần mềm):
 //   1. batDauHiep() trong DieuHanhDoiKhangTab.tsx — bắt đầu 1 hiệp đối
 //      kháng.
-//   2. ketThucHiep() (CHỈ nhánh hetGio thật, xem comment tại đó) +
-//      nhánh xử thắng trực tiếp khi hết giờ hiệp cuối, trong CÙNG file
-//      đó — hết thời gian 1 hiệp đối kháng.
+//   2. Tín hiệu RoundTimeUp trong useCombatClock.ts — máy chủ gửi đúng 1
+//      lần khi hết thời gian 1 hiệp đối kháng, không gửi lại lúc nối lại.
 //   3. batDau() trong DieuHanhQuyenTab.tsx — bắt đầu 1 lượt thi diễn
 //      quyền.
 //

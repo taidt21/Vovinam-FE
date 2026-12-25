@@ -27,6 +27,15 @@ export function subscribePressStorage(listener: () => void) {
   return () => { storageListeners.delete(listener); };
 }
 
+// Máy chủ báo đúng một lần lúc hết giờ hiệp, dùng để reo chuông.
+type TimeUpListener = (courtId: string, matchId: string) => void;
+const timeUpListeners = new Set<TimeUpListener>();
+export function subscribeRoundTimeUp(listener: TimeUpListener) {
+  ensureHandlersRegistered();
+  timeUpListeners.add(listener);
+  return () => { timeUpListeners.delete(listener); };
+}
+
 let handlersRegistered = false;
 function ensureHandlersRegistered() {
   if (handlersRegistered) return;
@@ -34,6 +43,8 @@ function ensureHandlersRegistered() {
   const conn = getConnection();
 
   conn.on('PressStorageDelayed', updatePressStorage);
+  conn.on('RoundTimeUp', (courtId: string, matchId: string) =>
+    timeUpListeners.forEach(listener => listener(courtId, matchId)));
   conn.on('CourtSnapshot', (courtId: string, snapshot: {
     matchState: LiveMatchState | null;
     pressStorageDelayed?: boolean;
@@ -140,9 +151,10 @@ export function subscribeMatchState(
 // 2 hàm dưới thuần tính toán, không đụng gì tới mạng — giữ y nguyên.
 export function tinhThoiGianConLai(state: LiveMatchState): number {
   const dangChay = state.trangThai === 'dang_thi' || state.trangThai === 'nghi_giua_hiep';
-  if (!dangChay) return state.thoiGianConLaiGiay;
-  const daTroiQuaGiay = (serverNow() - state.capNhatDongHoLuc) / 1000;
-  return Math.max(0, Math.round(state.thoiGianConLaiGiay - daTroiQuaGiay));
+  // Làm tròn lên: chỉ về 0 khi thật sự hết giờ, và không nhảy số lúc tạm dừng.
+  if (!dangChay) return Math.ceil(state.thoiGianConLaiGiay);
+  const daTroiQuaGiay = Math.max(0, serverNow() - state.capNhatDongHoLuc) / 1000;
+  return Math.max(0, Math.ceil(state.thoiGianConLaiGiay - daTroiQuaGiay));
 }
 
 export function formatMmSs(totalSeconds: number): string {

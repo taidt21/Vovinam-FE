@@ -22,7 +22,6 @@ import {
   subscribeMatchState,
   formatMmSs,
 } from "../../../lib/realtime/liveMatchStore";
-import { serverNow } from "../../../lib/realtime/serverClock";
 import {
   usePressedLights,
   toPositionedPresses,
@@ -152,7 +151,7 @@ export default function DieuHanhDoiKhangTab({
   }
 
   const { goiYTe, vdvOnTiepTuc, huyGoiYTe, xinThuaTrongYTe } =
-    medicalActions(live, remaining, patch, serverNow);
+    medicalActions(live, patch);
 
   const daKetThuc = live.trangThai === "da_ket_thuc";
 
@@ -179,6 +178,12 @@ export default function DieuHanhDoiKhangTab({
         </p>
       )}
       {writeError && <p role="alert">{writeError}</p>}
+      {live.dungDoMayChu && live.trangThai === "tam_dung" && (
+        <p role="alert">
+          Máy chủ vừa khởi động lại nên trận đã tạm dừng, thời gian và điểm được giữ
+          nguyên. Kiểm tra sân rồi bấm "Tiếp tục".
+        </p>
+      )}
       <div className={styles.matchMeta}>
         {so && <span className={styles.matchNoTag}>#{so}</span>} {eventTen} -{" "}
         {nhanVong(match.vong)}

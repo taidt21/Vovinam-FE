@@ -43,6 +43,7 @@ export interface LiveMatchState {
   thoiGianHiepGiay: number; // độ dài 1 hiệp — mặc định 120s, khóa sau khi bắt đầu
   thoiGianNghiGiay: number; // nghỉ giữa hiệp — mặc định 60s
   thoiGianConLaiGiay: number; // số giây còn lại TẠI capNhatDongHoLuc
+  dungDoMayChu?: boolean; // máy chủ khởi động lại nên trận tự tạm dừng, gỡ khi thư ký bấm tiếp
   capNhatDongHoLuc: number; // epoch ms — dùng để các tab tự nội suy đồng hồ, không cần bắn broadcast mỗi giây
 
   // Epoch ms — đặt LẠI (Date.now() mới) mỗi khi 1 hiệp THẬT SỰ kết thúc

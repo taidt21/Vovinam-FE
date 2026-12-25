@@ -117,27 +117,38 @@ export default function DieuHanhQuyenTab({
 
   const { boLuotChoBatDau, batDau, tamDung, tiepTuc, ketThuc, xongHan, choThiLai } =
     turnActions({
-      live, courtId, daTroi, savingTurn, setSavingTurn, dangBoLuotChoBatDau,
+      live, courtId, savingTurn, setSavingTurn, dangBoLuotChoBatDau,
       setDangBoLuotChoBatDau, refreshLocks, onLuotXong, onThiLai, onXemTongKet,
     });
 
-  const scores = quyenJudgeScores.filter(
-    (s) =>
-      s.eventId === live.eventId &&
-      s.athleteId === live.athleteId &&
-      s.teamId === live.teamId,
-  );
-  const tongHop = tinhDiemQuyenTongHop(scores.map((s) => s.diem));
   const daKhoa = locks.some(
     (l) =>
       l.eventId === live.eventId &&
       l.athleteId === live.athleteId &&
       l.teamId === live.teamId,
   );
+  // Chưa khóa thì chỉ tính 5 người đang ngồi vị trí 1-5, giống máy chủ khi khóa điểm.
+  // Phiếu của giám định đã được thay không làm thừa hoặc đủ số giả.
+  const toGiamDinh = new Set(
+    trongTaiList
+      .filter((t) => t.courtId === courtId && t.thuTuGiamDinh !== null
+        && t.thuTuGiamDinh >= 1 && t.thuTuGiamDinh <= 5)
+      .map((t) => t.id),
+  );
+  const scores = quyenJudgeScores.filter(
+    (s) =>
+      s.eventId === live.eventId &&
+      s.athleteId === live.athleteId &&
+      s.teamId === live.teamId &&
+      (daKhoa || toGiamDinh.has(s.giamKhaoId)),
+  );
+  const tongHop = tinhDiemQuyenTongHop(scores.map((s) => s.diem));
   const khoaDiem = () =>
     lockQuyenScore(live.eventId, live.athleteId, live.teamId)
       .then(refreshLocks)
-      .catch(() => window.alert("Khoá điểm thất bại — kiểm tra mạng rồi thử lại."));
+      .catch((err) => window.alert(
+        err instanceof Error ? `Chưa khoá được điểm: ${err.message}` : "Khoá điểm thất bại — kiểm tra mạng rồi thử lại.",
+      ));
   const moKhoaDiem = () =>
     unlockQuyenScore(live.eventId, live.athleteId, live.teamId)
       .then(refreshLocks)
@@ -170,6 +181,12 @@ export default function DieuHanhQuyenTab({
 
   return (
     <div className={styles.dieuHanhQuyen}>
+      {live.dungDoMayChu && dangTamDung && (
+        <p role="alert">
+          Máy chủ vừa khởi động lại nên đồng hồ đã tạm dừng. Kiểm tra lượt thi rồi bấm
+          "Tiếp tục" hoặc "Kết thúc lượt".
+        </p>
+      )}
       <div className={styles.operationHeader}>
         <div>
           <span className={styles.sectionEyebrow}>Điều hành quyền</span>

@@ -1,18 +1,14 @@
 import type { LiveMatchState } from "../../../../types";
 
-// Đóng băng thời gian còn lại ngay lúc gọi. Chỉ tính lượt khi xác nhận tiếp tục.
+// Máy chủ giữ thời gian còn lại và mốc bắt đầu 60 giây. Chỉ tính lượt khi xác nhận tiếp tục.
 export function medicalActions(
   live: LiveMatchState,
-  remaining: number,
   patch: (change: Partial<LiveMatchState>) => void,
-  now: () => number,
 ) {
   const goiYTe = (side: "do" | "xanh") => {
     patch({
       trangThai: "y_te",
       dangGoiYTe: side,
-      yTeBatDauLuc: now(),
-      thoiGianConLaiGiay: remaining,
     });
   };
 
@@ -44,7 +40,6 @@ export function medicalActions(
       [tranKey]: tranMoi,
       dangGoiYTe: null,
       trangThai: "tam_dung",
-      thoiGianConLaiGiay: remaining,
     });
   };
 
@@ -53,7 +48,6 @@ export function medicalActions(
     patch({
       dangGoiYTe: null,
       trangThai: "tam_dung",
-      thoiGianConLaiGiay: remaining,
     });
   };
 

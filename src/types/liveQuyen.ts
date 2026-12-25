@@ -39,6 +39,7 @@ export interface LiveQuyenState {
   // nếu có giới hạn, đếm lên nếu không), tránh phải làm 2 field riêng.
   thoiGianDaTroiGiay: number;
   capNhatDongHoLuc: number;
+  dungDoMayChu?: boolean; // Máy chủ khởi động lại nên đồng hồ tự tạm dừng.
   lyDoKetThuc: LyDoKetThucQuyen | null;
   capNhatLuc: number;
 }

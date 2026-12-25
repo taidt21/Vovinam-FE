@@ -8,6 +8,11 @@ import * as XLSX from "xlsx";
 import { startTestApp } from "./backend.mjs";
 
 test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const until = async (done, label) => {
+    for (let i = 0; i < 120 && !done(); i++) await sleep(50);
+    assert.ok(done(), "Quá 6 giây chưa xong: " + label);
+  };
   const app = await startTestApp();
   const hubs = [];
   t.after(async () => {
@@ -200,6 +205,9 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     hub.on("QuyenStateUpdated", (court, s) => {
       state.quyenState = s;
     });
+    hub.on("RoundTimeUp", (court, match) => {
+      (state.bells ??= []).push(match);
+    });
     await hub.start();
     await hub.invoke("SyncTournament", null);
     await hub.invoke("JoinCourt", courtId);
@@ -337,9 +345,18 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
   observer = await connect();
   assert.deepEqual(observer.state.matchState, before);
   assert.equal(other.state.matchState.diemChinhThucDo, 0);
+  // Sân 2 đang gọi y tế lúc máy chủ dừng.
+  const patchSecond = (target, changes, scoreAction = null) =>
+    target.hub.invoke("PatchMatchState", "c2", second, target.state.matchState.matchRunId,
+      changes, { trangThai: target.state.matchState.trangThai }, scoreAction);
+  await patchSecond(other, { trangThai: "dang_thi", hiepHienTai: 1 });
+  await patchSecond(other, { trangThai: "y_te", dangGoiYTe: "do" });
+  const medicalLeft = other.state.matchState.thoiGianConLaiGiay;
   const savedLog = observer.state.log;
   assert.ok(savedLog.length >= 5);
-  await app.restart(() => {
+  const stoppedAt = Date.now();
+  await app.restart(async () => {
+    await sleep(4000); // Quãng máy chủ ngừng không được trừ vào giờ thi đấu.
     if (!sqlite) return;
     // Mô phỏng cả trường hợp tệp vẫn còn sau khi giao dịch đầu tiên đã commit.
     const journal = join(dirname(app.dbPath), "pending-presses");
@@ -349,6 +366,11 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     const writer = new sqlite.DatabaseSync(app.dbPath);
     try {
       writer.exec("DROP TRIGGER fail_score");
+      // Đã dùng thêm 57 giây y tế trước khi dừng, không phải chờ thật.
+      const row = writer.prepare("SELECT rowid AS id, StateJson FROM MatchLiveSnapshots WHERE StateJson LIKE '%:_y_te_,%'").get();
+      const saved = JSON.parse(row.StateJson);
+      saved.yTeBatDauLuc -= 57000;
+      writer.prepare("UPDATE MatchLiveSnapshots SET StateJson = ? WHERE rowid = ?").run(JSON.stringify(saved), row.id);
     } finally {
       writer.close();
     }
@@ -366,15 +388,74 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     "Khôi phục nhật ký sân sau khi khởi động lại",
   );
 
-  assert.deepEqual(state.matchState, {
-    ...before,
-    pressSessionId: state.matchState.pressSessionId,
+  // Trận tự tạm dừng, giữ điểm. Chỉ trừ thời gian đã chạy trước khi máy chủ dừng.
+  const paused = state.matchState;
+  const { pressSessionId: _session, ...rest } = before;
+  assert.deepEqual(paused, {
+    ...rest,
+    trangThai: "tam_dung",
+    dungDoMayChu: true,
+    thoiGianConLaiGiay: paused.thoiGianConLaiGiay,
+    capNhatDongHoLuc: paused.capNhatDongHoLuc,
+    capNhatLuc: paused.capNhatLuc,
   });
-  assert.ok(state.matchState.pressSessionId && state.matchState.pressSessionId !== session);
+  const ranFor = (stoppedAt - before.capNhatDongHoLuc) / 1000;
+  const counted = before.thoiGianConLaiGiay - paused.thoiGianConLaiGiay;
+  assert.ok(counted > ranFor - 2.5 && counted <= ranFor + 0.1, `Đã chạy ${ranFor}s, trừ ${counted}s`);
   assert.ok(await press(0, 2, session));
   const recovered = await connect(token, "c2");
   assert.equal(recovered.state.matchState.matchId, second);
   assert.equal(recovered.state.matchState.diemChinhThucDo, 0);
+  if (sqlite) {
+    await until(() => recovered.state.matchState.trangThai === "da_ket_thuc", "Hết giờ y tế");
+    assert.equal(recovered.state.matchState.nguoiThang, "xanh");
+    assert.equal(recovered.state.matchState.lyDoKetThuc, "khong_tro_lai_sau_y_te");
+    assert.equal(recovered.state.matchState.dangGoiYTe, null);
+    assert.equal(recovered.state.matchState.thoiGianConLaiGiay, medicalLeft);
+    assert.equal(recovered.state.bells, undefined);
+  }
+  t.diagnostic("Khởi động lại thì tạm dừng trận, không trừ quãng ngừng vào giờ thi đấu và giờ y tế");
+
+  // Không có trang thư ký nào chạy đồng hồ: máy chủ tự kết thúc hiệp.
+  const now2 = () => recovered.state.matchState;
+  const reset2 = () => patchSecond(recovered, { trangThai: "cho_bat_dau", hiepHienTai: 0, nguoiThang: null }, "restart");
+  await reset2();
+  await patchSecond(recovered, { thoiGianHiepGiay: 2, tongSoHiep: 2 });
+  assert.equal(now2().thoiGianConLaiGiay, 2);
+  await patchSecond(recovered, { trangThai: "dang_thi", hiepHienTai: 1, thoiGianConLaiGiay: 900 });
+  await sleep(500);
+  await patchSecond(recovered, { trangThai: "tam_dung", thoiGianConLaiGiay: 900 });
+  const left2 = now2().thoiGianConLaiGiay;
+  assert.ok(left2 > 0.5 && left2 <= 1.6, "Máy chủ tự tính thời gian còn lại: " + left2);
+  await patchSecond(recovered, { trangThai: "dang_thi", capNhatDongHoLuc: Date.now() + 60000 });
+  await until(() => now2().trangThai === "nghi_giua_hiep", "Hết hiệp 1");
+  assert.equal(now2().thoiGianConLaiGiay, now2().thoiGianNghiGiay);
+  assert.deepEqual(recovered.state.bells, [second]);
+  await patchSecond(recovered, { trangThai: "dang_thi", hiepHienTai: 2 });
+  await until(() => now2().trangThai === "tam_dung", "Hòa ở hiệp cuối");
+  assert.equal(now2().thoiGianConLaiGiay, 0);
+  assert.equal(now2().nguoiThang, null);
+  await api("PUT", "tournament", { ...tournament, choPhepHiepPhu: true });
+  await reset2();
+  await patchSecond(recovered, { trangThai: "dang_thi", hiepHienTai: 2 });
+  await until(() => now2().trangThai === "nghi_giua_hiep", "Hòa thì vào hiệp phụ");
+  await patchSecond(recovered, { trangThai: "dang_thi", hiepHienTai: 3 });
+  await until(() => now2().trangThai === "tam_dung", "Chỉ một hiệp phụ");
+  await api("PUT", "tournament", tournament);
+  await reset2();
+  await patchSecond(recovered, { trangThai: "dang_thi", hiepHienTai: 2 });
+  await recovered.hub.invoke("ChangeMatchScore", "c2", second, now2().matchRunId, "xanh", 1, null, null);
+  await until(() => now2().trangThai === "da_ket_thuc", "Thắng điểm khi hết giờ");
+  assert.equal(now2().nguoiThang, "xanh");
+  assert.equal(now2().lyDoKetThuc, "thang_diem");
+  assert.equal(recovered.state.bells.length, 5);
+  await reset2();
+  t.diagnostic("Máy chủ tự hết hiệp, nghỉ, hiệp phụ, xử thắng và giữ đồng hồ khi tạm dừng");
+  await hub.invoke("PatchMatchState", "c1", first, state.matchState.matchRunId,
+    { trangThai: "dang_thi" }, { trangThai: "tam_dung" }, null);
+  assert.ok(state.matchState.pressSessionId && state.matchState.pressSessionId !== session);
+  assert.equal(state.matchState.dungDoMayChu, undefined);
+  assert.equal(state.matchState.thoiGianConLaiGiay, paused.thoiGianConLaiGiay);
   await recovered.hub.invoke(
     "SwitchCourtMatch",
     "c2",
@@ -615,6 +696,25 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
         devices[i],
       );
     await score(0, 8, 409);
+    if (order === orders[1]) {
+      const step = (trangThai, extra = {}) =>
+        hub.invoke("PublishQuyenState", "c1", { ...turn, trangThai, ...extra, expected: state.quyenState });
+      await step("dang_thi");
+      await sleep(1500);
+      const openedAt = state.quyenState.capNhatDongHoLuc;
+      const ran = (Date.now() - openedAt) / 1000;
+      await app.restart(() => sleep(3000));
+      ({ hub, state } = await connect(secretary.token));
+      assert.equal(state.quyenState.trangThai, "tam_dung");
+      assert.equal(state.quyenState.dungDoMayChu, true);
+      const elapsed = state.quyenState.thoiGianDaTroiGiay;
+      assert.ok(elapsed <= ran + 0.5, `Đã thi ${ran}s, ghi ${elapsed}s`);
+      await step("dang_thi", { thoiGianDaTroiGiay: 500 });
+      assert.equal(state.quyenState.dungDoMayChu, undefined);
+      await step("tam_dung", { thoiGianDaTroiGiay: 500 });
+      assert.ok(state.quyenState.thoiGianDaTroiGiay < elapsed + 2);
+      t.diagnostic("Đồng hồ quyền cũng tạm dừng khi khởi động lại và do máy chủ tính");
+    }
     await hub.invoke("PublishQuyenState", "c1", {
       ...turn,
       trangThai: "da_ket_thuc",
@@ -649,6 +749,28 @@ test("Giải thử nhiều sân với SQLite, HTTP và SignalR", async (t) => {
     const hidden = await publicScores();
     assert.equal(hidden.locked, false);
     assert.equal(hidden.scores.length, 5);
+    if (order === orders[0]) {
+      // Thay giám định 5 sau khi người cũ đã chấm: phiếu cũ không được tính, cũng không chặn khóa.
+      const seat = (id, thuTuGiamDinh, hoTen) =>
+        api("PUT", "trong-tai/" + id, { hoTen, courtId: "c1", thuTuGiamDinh }, 204);
+      const spare = await api("POST", "trong-tai", { hoTen: "Dự bị", courtId: "c1", thuTuGiamDinh: null });
+      const spareDevice = (await api("POST", "trong-tai/" + spare.id + "/chon", {}, 200, null)).maThietBi;
+      const lockedIds = async () =>
+        (await publicScores()).scores.map((row) => row.giamKhaoId).sort();
+      await seat(judges[4], null, "Giám định 5");
+      await seat(spare.id, 5, "Dự bị");
+      assert.match(await api("PUT", "quyen-judge-scores/lock", entry, 409), /thiếu Giám định 5/);
+      assert.equal((await publicScores()).scores.length, 5, "Khóa bị từ chối thì không mất phiếu nào");
+      await api("PUT", "quyen-judge-scores",
+        { ...turn, giamKhaoId: spare.id, tenGiamKhao: "Dự bị", diem: 9 }, 200, null, spareDevice);
+      await api("PUT", "quyen-judge-scores/lock", entry, 204);
+      assert.deepEqual(await lockedIds(), [...judges.slice(0, 4), spare.id].sort());
+      await api("DELETE", "quyen-judge-scores/lock?" + query, undefined, 204);
+      await seat(spare.id, null, "Dự bị");
+      await seat(judges[4], 5, "Giám định 5");
+      await score(4, 9.9, 200);
+      t.diagnostic("Thay giám định giữa lượt vẫn chỉ tính đúng 5 người đang ngồi sân");
+    }
     const mine = await api(
       "GET",
       "quyen-judge-scores/judge?" + query + "&giamKhaoId=" + judges[0],

@@ -4,7 +4,6 @@ import {
   publishQuyenState,
   restWaitingQuyen,
 } from "../../../../lib/realtime/liveQuyenStore";
-import { serverNow } from "../../../../lib/realtime/serverClock";
 import { playBellSound } from "../../../../lib/audio/matchBell";
 import {
   markQuyenLuotHoanThanh,
@@ -22,7 +21,6 @@ export interface TurnCallbacks {
 interface TurnContext extends TurnCallbacks {
   courtId: string;
   live: LiveQuyenState;
-  daTroi: number;
   savingTurn: boolean;
   setSavingTurn: (value: boolean) => void;
   dangBoLuotChoBatDau: boolean;
@@ -33,7 +31,6 @@ interface TurnContext extends TurnCallbacks {
 export function turnActions({
   live,
   courtId,
-  daTroi,
   savingTurn,
   setSavingTurn,
   dangBoLuotChoBatDau,
@@ -71,17 +68,15 @@ export function turnActions({
     }
   };
 
-  const batDau = () => {
-    patch({ trangThai: "dang_thi", capNhatDongHoLuc: serverNow() });
-  };
-  const tamDung = () => patch({ trangThai: "tam_dung", thoiGianDaTroiGiay: daTroi });
-  const tiepTuc = () => patch({ trangThai: "dang_thi", capNhatDongHoLuc: serverNow() });
+  // Thời gian đã thi do máy chủ tính tại lúc nhận lệnh.
+  const batDau = () => patch({ trangThai: "dang_thi" });
+  const tamDung = () => patch({ trangThai: "tam_dung" });
+  const tiepTuc = () => patch({ trangThai: "dang_thi" });
 
   const ketThuc = (reason: LyDoKetThucQuyen) => {
     patch({
       trangThai: "da_ket_thuc",
       lyDoKetThuc: reason,
-      thoiGianDaTroiGiay: daTroi,
     });
   };
 

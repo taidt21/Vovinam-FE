@@ -121,7 +121,6 @@ export function useCombatScore(live: LiveMatchState | null) {
     patch({
       trangThai: "cho_bat_dau",
       hiepHienTai: 0,
-      thoiGianConLaiGiay: live.thoiGianHiepGiay,
       diemDaChinhTay: false,
       nhacNhoDo: 0,
       nhacNhoXanh: 0,
@@ -130,7 +129,6 @@ export function useCombatScore(live: LiveMatchState | null) {
       soCanhCaoHiepDo: 0,
       soCanhCaoHiepXanh: 0,
       dangGoiYTe: null,
-      yTeBatDauLuc: 0,
       soLanYTeDo: 0,
       soLanYTeXanh: 0,
       soLanYTeHiepDo: 0,

@@ -53,10 +53,7 @@ export default function CombatSettingsModal({
             value={live.thoiGianHiepGiay}
             onChange={(e) => {
               const thoiGianHiepGiay = Number(e.target.value);
-              patch({
-                thoiGianHiepGiay,
-                thoiGianConLaiGiay: thoiGianHiepGiay,
-              });
+              patch({ thoiGianHiepGiay });
               updateCourtSettings(courtId, {
                 tongSoHiep: live.tongSoHiep,
                 thoiGianHiepGiay,

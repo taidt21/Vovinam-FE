@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LiveMatchState } from "../../../../types";
-import { tinhThoiGianConLai } from "../../../../lib/realtime/liveMatchStore";
+import {
+  subscribeRoundTimeUp,
+  tinhThoiGianConLai,
+} from "../../../../lib/realtime/liveMatchStore";
 import { serverNow } from "../../../../lib/realtime/serverClock";
 import { playBellSound } from "../../../../lib/audio/matchBell";
 import type { CombatScore } from "./useCombatScore";
@@ -50,8 +53,6 @@ export function useCombatClock(
     patch({
       trangThai: "dang_thi",
       hiepHienTai: live.hiepHienTai + 1,
-      thoiGianConLaiGiay: live.thoiGianHiepGiay,
-      capNhatDongHoLuc: serverNow(),
       // Cảnh cáo TRONG HIỆP reset về 0 mỗi khi 1 hiệp mới THẬT SỰ bắt
       // đầu — khác hẳn soCanhCaoDo/Xanh (cả trận), field đó không đụng
       // tới ở đây, giữ nguyên xuyên suốt các hiệp.
@@ -63,14 +64,12 @@ export function useCombatClock(
       soLanYTeHiepXanh: 0,
     } as Partial<LiveMatchState>);
   };
-  const tamDung = () =>
-    patch({ trangThai: "tam_dung", thoiGianConLaiGiay: remaining });
-  const tiepTuc = () =>
-    patch({ trangThai: "dang_thi", capNhatDongHoLuc: serverNow() });
+  // Chỉ gửi trạng thái muốn chuyển. Thời gian còn lại do máy chủ tính tại lúc nhận lệnh.
+  const tamDung = () => patch({ trangThai: "tam_dung" });
+  const tiepTuc = () => patch({ trangThai: "dang_thi" });
+  // Thư ký bấm kết thúc hiệp sớm. Hết giờ thật thì máy chủ tự kết thúc hiệp.
   const ketThucHiep = () => {
     if (!live) return;
-    // Chỉ reo chuông khi hết thời gian thực sự. BTK có thể kết thúc hiệp sớm.
-    if (hetGio) playBellSound();
     // Hoà đúng lúc hết giờ hiệp cuối, CHƯA từng vào hiệp phụ, và giải cho
     // phép -> xử như hiệp thường (qua nghỉ giữa hiệp) thay vì dừng hẳn,
     // để "Bắt đầu hiệp {n+1}" bên dưới tự nhiên trở thành hiệp phụ (đúng
@@ -84,49 +83,22 @@ export function useCombatClock(
       live.diemChinhThucDo === live.diemChinhThucXanh;
     patch(
       laHiepCuoi && !vaoHiepPhu
-        ? { trangThai: "tam_dung", thoiGianConLaiGiay: 0, hetHiepLuc: Date.now() }
-        : {
-            trangThai: "nghi_giua_hiep",
-            thoiGianConLaiGiay: live.thoiGianNghiGiay,
-            capNhatDongHoLuc: serverNow(),
-            hetHiepLuc: Date.now(),
-          },
+        ? { trangThai: "tam_dung", hetHiepLuc: serverNow() }
+        : { trangThai: "nghi_giua_hiep", hetHiepLuc: serverNow() },
     );
   };
 
-  // Tự động lúc hết giờ, đỡ phải bấm tay:
-  // 1. Hết giờ 1 hiệp (chưa phải hiệp cuối) -> tự chuyển nghỉ/hiệp kế
-  //    tiếp, thuần cơ học, không đụng gì tới ai thắng ai thua.
-  // 2. Hết giờ hiệp CUỐI (kể cả hiệp phụ), điểm KHÔNG hoà -> chỉ tự chọn
-  //    màu thắng (đỡ bước bấm Đỏ/Xanh thắng) rồi DỪNG LẠI ở đúng màn
-  //    hình "Đã có người thắng" như lúc chọn tay — vẫn cần bấm "Xác
-  //    nhận, qua trận tiếp theo" mới thật sự qua trận khác.
-  // 3. Điểm hoà -> không tự chọn gì. Nếu giải cho phép hiệp phụ và CHƯA
-  //    từng vào hiệp phụ, ketThucHiep() tự chuyển sang nghỉ giữa
-  //    hiệp thay vì dừng hẳn (xem logic trong đó). Đã ở hiệp phụ mà vẫn
-  //    hoà, hoặc giải không cho phép hiệp phụ -> dừng hẳn, để BTK tự bấm
-  //    "Kết thúc trận" chọn tay (bốc thăm/cân hạng cân).
+  // Hết giờ hiệp và hết 60 giây y tế do máy chủ xử lý (CombatClock.cs), kể cả khi
+  // trang này bị đóng hoặc bị trình duyệt làm chậm. Trang này chỉ reo chuông theo
+  // tín hiệu một lần của máy chủ, nên nối lại hoặc đổi tab không làm chuông reo nhầm.
+  const courtId = live?.courtId;
+  const matchId = live?.matchId;
   useEffect(() => {
-    const cur = live;
-    if (!cur || !hetGio || !dangChay) return;
-    if (!laHiepCuoi) {
-      ketThucHiep();
-      return;
-    }
-    if (cur.diemChinhThucDo === cur.diemChinhThucXanh) {
-      ketThucHiep();
-      return;
-    }
-    const winner = cur.diemChinhThucDo > cur.diemChinhThucXanh ? "do" : "xanh";
-    playBellSound();
-    patch({
-      trangThai: "da_ket_thuc",
-      nguoiThang: winner,
-      lyDoKetThuc: dangHiepPhu ? "diem_vang" : "thang_diem",
-      hetHiepLuc: Date.now(),
+    if (!courtId || !matchId) return;
+    return subscribeRoundTimeUp((court, match) => {
+      if (court === courtId && match === matchId) playBellSound();
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hetGio, dangChay, laHiepCuoi, live?.diemChinhThucDo, live?.diemChinhThucXanh]);
+  }, [courtId, matchId]);
 
   // Cách biệt đủ 10 điểm -> xử thắng ngay lập tức, không cần chờ hết
   // giờ hiệp.
@@ -169,22 +141,6 @@ export function useCombatClock(
     ? Math.max(0, 60 - (serverNow() - live.yTeBatDauLuc) / 1000)
     : 0;
   const yTeHetGio = dangYTe && yTeConLaiGiay <= 0;
-
-  // Hết 60s mà BTK chưa bấm "VĐV đã ổn" hay "Gọi nhầm, huỷ" -> tự xử
-  // thua đúng bên vừa được gọi y tế (không kịp trở lại sân thi đấu).
-  useEffect(() => {
-    const cur = live;
-    if (!cur || !yTeHetGio || !cur.dangGoiYTe) return;
-    const benThua = cur.dangGoiYTe;
-    const benThang = benThua === "do" ? "xanh" : "do";
-    patch({
-      trangThai: "da_ket_thuc",
-      dangGoiYTe: null,
-      nguoiThang: benThang,
-      lyDoKetThuc: "khong_tro_lai_sau_y_te",
-    } as Partial<LiveMatchState>);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yTeHetGio]);
 
   // Điểm vàng — ghi nhớ điểm số NGAY LÚC hiệp phụ bắt đầu, để biết chính
   // xác bên nào ghi điểm ĐẦU TIÊN trong hiệp phụ (không phải tổng điểm

@@ -208,28 +208,22 @@ test("Gọi y tế giữ đồng hồ, hủy không tăng số lượt, đúng n
     const actions = (r, t, status = "y_te") =>
       medicalActions(
         { trangThai: status, dangGoiYTe: side, [round]: r, [match]: t },
-        23,
         (p) => patches.push(p),
-        () => 999,
       );
     actions(0, 0, "dang_thi").goiYTe(side);
     assert.deepEqual(patches.pop(), {
       trangThai: "y_te",
       dangGoiYTe: side,
-      yTeBatDauLuc: 999,
-      thoiGianConLaiGiay: 23,
     });
     actions(1, 2).huyGoiYTe();
     assert.deepEqual(patches.pop(), {
       trangThai: "tam_dung",
       dangGoiYTe: null,
-      thoiGianConLaiGiay: 23,
     });
     actions(1, 3).vdvOnTiepTuc();
     assert.deepEqual(patches.pop(), {
       trangThai: "tam_dung",
       dangGoiYTe: null,
-      thoiGianConLaiGiay: 23,
       [round]: 2,
       [match]: 4,
     });
@@ -252,4 +246,18 @@ test("Gọi y tế giữ đồng hồ, hủy không tăng số lượt, đúng n
     actions(1, 1, "da_ket_thuc").vdvOnTiepTuc();
     assert.equal(patches.length, 0);
   }
+});
+
+test("Đồng hồ chỉ về 0 khi thật sự hết giờ, không nhảy số lúc tạm dừng", async () => {
+  const { tinhThoiGianConLai } = await load("lib/realtime/liveMatchStore");
+  const left = (trangThai, giay, daTroi = 0) =>
+    tinhThoiGianConLai({
+      trangThai,
+      thoiGianConLaiGiay: giay,
+      capNhatDongHoLuc: Date.now() - daTroi * 1000,
+    });
+  assert.equal(left("dang_thi", 60, 59.6), 1);
+  assert.equal(left("dang_thi", 60, 60.1), 0);
+  assert.equal(left("dang_thi", 60, -0.3), 60);
+  assert.equal(left("tam_dung", 42.3), left("dang_thi", 60, 17.7));
 });

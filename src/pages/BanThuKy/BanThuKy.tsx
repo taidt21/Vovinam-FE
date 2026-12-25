@@ -1,13 +1,13 @@
 /** @format */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Match } from "../../types";
 import type { LiveMatchState } from "../../types/live";
 import type { MatchLogEntry } from "../../lib/realtime/pressLightClient";
 import type { NumberedMatch } from "../../lib/domain/bracket";
 import { fetchMatchReview } from "../../lib/api/matchesApi";
-import { getMatchSnapshot } from "../../lib/realtime/liveMatchStore";
-import { getQuyenSnapshot } from "../../lib/realtime/liveQuyenStore";
+import { getMatchSnapshot, subscribeMatchState } from "../../lib/realtime/liveMatchStore";
+import { getQuyenSnapshot, subscribeQuyenState } from "../../lib/realtime/liveQuyenStore";
 import { TABS, type TabId } from "./helpers";
 import DoiKhangScheduleTab from "./tabs/DoiKhangScheduleTab";
 import QuyenScheduleTab from "./tabs/QuyenScheduleTab";
@@ -52,6 +52,28 @@ export default function BanThuKy() {
     quyenSchedule.quyenNumbered,
   );
   const publicScreen = usePublicScreen(currentCourtId);
+
+  // Máy chủ khởi động lại thì trang này tự tải lại. Mở thẳng tab điều hành để thư ký
+  // thấy ngay trận đang tạm dừng và nút Tiếp tục. Mỗi sân chỉ tự chuyển một lần.
+  const openedAfterRestart = useRef(new Set<string>());
+  useEffect(() => {
+    if (!currentCourtId) return;
+    const open = (stopped: boolean | undefined, target: TabId) => {
+      if (!stopped || openedAfterRestart.current.has(currentCourtId)) return;
+      openedAfterRestart.current.add(currentCourtId);
+      setTab(target);
+    };
+    open(getMatchSnapshot(currentCourtId)?.dungDoMayChu, "dieu_hanh_dk");
+    open(getQuyenSnapshot(currentCourtId)?.dungDoMayChu, "dieu_hanh_quyen");
+    const stopMatch = subscribeMatchState(currentCourtId, (state) =>
+      open(state?.dungDoMayChu, "dieu_hanh_dk"));
+    const stopQuyen = subscribeQuyenState(currentCourtId, (state) =>
+      open(state?.dungDoMayChu, "dieu_hanh_quyen"));
+    return () => {
+      stopMatch();
+      stopQuyen();
+    };
+  }, [currentCourtId]);
 
   // Bấm tab điều hành = xin xác nhận NGAY tại đây nếu có xung đột — Huỷ
   // phải chặn được thật (không đổi tab, không báo tín hiệu gì), nên việc
