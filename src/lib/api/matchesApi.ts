@@ -7,13 +7,7 @@ export function fetchMatches(): Promise<Match[]> {
   return apiGet<Match[]>('/matches');
 }
 
-// Sửa đúng 1 trận — dùng cho mọi thao tác lúc thi đấu (bắt đầu, kết thúc,
-// sửa kết quả, đấu lại). Gửi cả object Match cũng được — backend chỉ đọc
-// đúng các trường nó cần (MatchUpdateDto), bỏ qua phần dư (id, eventId,
-// nextMatchId...).
-export function updateMatch(id: string, match: Match): Promise<void> {
-  return apiPut(`/matches/${id}`, match);
-}
+
 
 export function confirmMatchResult(
   id: string, nguoiThangId: string, lyDoKetThuc: LyDoKetThuc, courtId: string | null,
@@ -25,12 +19,11 @@ export type MatchRevision =
   | { action: 'edit'; winnerId: string; reason: LyDoKetThuc }
   | { action: 'replay' };
 
-export function reviseMatchResult(match: Match, revision: MatchRevision, keepPlayedNextMatch: boolean): Promise<void> {
+export function reviseMatchResult(match: Match, revision: MatchRevision): Promise<void> {
   return apiPut(`/matches/${match.id}/result-revision`, {
     ...revision,
     expectedWinnerId: match.nguoiThangId ?? null,
     expectedReason: match.lyDoKetThuc ?? null,
-    keepPlayedNextMatch,
   });
 }
 

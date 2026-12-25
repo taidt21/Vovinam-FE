@@ -1,4 +1,4 @@
-import { apiGet, apiPut } from './api';
+import { apiPut } from './api';
 
 export interface CourtSettings {
   courtId: string;
@@ -14,12 +14,6 @@ export const COURT_LIMITS = {
   thoiGianNghiGiay: { min: 10, max: 600 },
 };
 
-// Đọc cài đặt riêng của 1 sân — backend LUÔN trả về giá trị hợp lệ
-// (mặc định nếu sân đó chưa từng tuỳ chỉnh), không có trường hợp lỗi
-// "chưa có gì" cần tự xử lý riêng ở đây.
-export function fetchCourtSettings(courtId: string): Promise<CourtSettings> {
-  return apiGet<CourtSettings>(`/court-settings/${courtId}`);
-}
 
 export function updateCourtSettings(
   courtId: string,

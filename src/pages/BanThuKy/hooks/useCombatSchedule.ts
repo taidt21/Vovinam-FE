@@ -205,7 +205,7 @@ export function useCombatSchedule(
       return;
 
     try {
-      await reviseMatchResult(match, revision, false);
+      await reviseMatchResult(match, revision);
     } catch (error) {
       window.alert(
         error instanceof Error

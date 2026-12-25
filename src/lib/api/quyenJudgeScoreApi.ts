@@ -19,9 +19,6 @@ export function fetchQuyenJudgeScores(): Promise<QuyenJudgeScoreWire[]> {
 
 export type LockedQuyenScore = Pick<QuyenJudgeScoreWire, 'eventId' | 'athleteId' | 'teamId' | 'giamKhaoId' | 'diem'>;
 
-export function fetchLockedQuyenScores(): Promise<LockedQuyenScore[]> {
-  return apiGet<LockedQuyenScore[]>('/quyen-judge-scores/locked-results');
-}
 
 export function upsertQuyenJudgeScore(payload: {
   courtId: string;
@@ -40,16 +37,7 @@ export function upsertQuyenJudgeScore(payload: {
 
 // Xoá sạch điểm của TẤT CẢ giám định cho đúng 1 lượt — dùng khi cho thi
 // lại, để điểm chấm mới không bị trộn với điểm của lần thi hỏng trước.
-export function deleteQuyenJudgeScores(
-  eventId: string,
-  athleteId: string | null,
-  teamId: string | null,
-): Promise<void> {
-  const params = new URLSearchParams({ eventId });
-  if (athleteId) params.set('athleteId', athleteId);
-  if (teamId) params.set('teamId', teamId);
-  return apiDelete(`/quyen-judge-scores?${params.toString()}`);
-}
+
 
 export interface QuyenScoreLockWire {
   eventId: string;

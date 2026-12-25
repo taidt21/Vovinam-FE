@@ -1,5 +1,5 @@
 import type { LiveQuyenState } from '../../types/liveQuyen';
-import { apiGet, apiDelete, apiPost } from './api';
+import { apiGet, apiPost } from './api';
 
 export interface QuyenLuotHoanThanhWire {
   eventId: string;
@@ -26,15 +26,3 @@ export function markQuyenLuotHoanThanh(payload: QuyenLuotHoanThanhWire & Partial
   return apiPost<void>('/quyen-luot-hoan-thanh', payload);
 }
 
-// Cho thi lại = bỏ đánh dấu "đã xong" — không thì lịch tự động vẫn coi
-// lượt này đã hoàn thành, không đưa lại vào hàng chờ.
-export function unmarkQuyenLuotHoanThanh(
-  eventId: string,
-  athleteId: string | null,
-  teamId: string | null,
-): Promise<void> {
-  const params = new URLSearchParams({ eventId });
-  if (athleteId) params.set('athleteId', athleteId);
-  if (teamId) params.set('teamId', teamId);
-  return apiDelete(`/quyen-luot-hoan-thanh?${params.toString()}`);
-}
