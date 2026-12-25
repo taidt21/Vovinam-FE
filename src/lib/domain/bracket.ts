@@ -42,11 +42,98 @@ export function distanceFromFinal(match: Match, matchesInEvent: Match[]): number
   return distance;
 }
 
+// Chấm 1 cặp nhánh gặp nhau ở vòng chính. Mỗi nhánh là 1 VĐV được miễn vòng
+// sơ bộ, hoặc 2 VĐV phải đấu sơ bộ với nhau. Điểm phạt càng thấp càng tốt:
+//   1000 — chắc chắn cùng đơn vị ngay trận đầu tiên.
+//   1    — VĐV được miễn CÓ THỂ gặp người cùng đơn vị vừa thắng sơ bộ.
+function phatCungDonVi(trai: Athlete[], phai: Athlete[]): number {
+  const cung = (a: Athlete, b: Athlete) => !!a.teamId && a.teamId === b.teamId;
+  let phat = 0;
+  for (const nhanh of [trai, phai]) {
+    if (nhanh.length === 2 && cung(nhanh[0], nhanh[1])) phat += 1000;
+  }
+  if (trai.length === 1 && phai.length === 1) {
+    if (cung(trai[0], phai[0])) phat += 1000;
+  } else if (trai.length !== phai.length) {
+    for (const a of trai) for (const b of phai) if (cung(a, b)) phat += 1;
+  }
+  return phat;
+}
+
+/**
+ * Xếp ngẫu nhiên VĐV vào các nhánh (kichThuoc[i] = 1 hoặc 2 người), rồi đổi
+ * chỗ từng đôi để người cùng đơn vị không gặp nhau ở trận đầu tiên.
+ *
+ * Ai được miễn sơ bộ được bốc ngẫu nhiên TRƯỚC, sau đó ưu tiên chỉ đổi chỗ
+ * trong cùng nhóm (miễn với miễn, sơ bộ với sơ bộ) để suất miễn không lệch
+ * về đơn vị đông người. Chỉ đổi chéo 2 nhóm khi không còn cách nào khác để
+ * bỏ 1 trận chắc chắn cùng đơn vị.
+ *
+ * Chỉ đổi khi giảm được điểm phạt nên luôn dừng. Khi không đổi được nữa thì
+ * số trận cùng đơn vị còn lại là ít nhất có thể với sơ đồ đó (VD 1 đơn vị
+ * chiếm quá nửa số VĐV) — vẫn bốc thăm được, không báo lỗi.
+ */
+function xepNhanhTachDonVi(athletes: Athlete[], kichThuoc: number[]): Athlete[][] {
+  const hang = shuffleArray(athletes);
+  const soNguoiSoBo = kichThuoc.filter((so) => so === 2).length * 2;
+  const nhomSoBo = hang.slice(0, soNguoiSoBo);
+  const nhomMien = hang.slice(soNguoiSoBo);
+
+  let totNhat: Athlete[][] = [];
+  let phatThapNhat = Infinity;
+
+  // Xếp lại vài lần để giảm thêm các cặp chỉ "có thể" gặp nhau.
+  for (let lan = 0; lan < 10 && phatThapNhat > 0; lan++) {
+    const soBo = shuffleArray(nhomSoBo);
+    const mien = shuffleArray(nhomMien);
+    const nhanh = kichThuoc.map((so) => (so === 2 ? soBo : mien).splice(0, so));
+    const phatCuaCap = (cap: number) => phatCungDonVi(nhanh[cap * 2], nhanh[cap * 2 + 1]);
+    const ghe = shuffleArray(
+      nhanh.flatMap((nguoi, n) => nguoi.map((_, viTri) => ({ n, viTri, cap: Math.floor(n / 2) }))),
+    );
+
+    // Đổi chỗ 1 đôi nếu giảm được phạt. Trả về false khi không còn đôi nào.
+    const doiMotLuot = (choDoiCheo: boolean): boolean => {
+      for (const a of ghe) {
+        for (const b of ghe) {
+          const doiCheo = nhanh[a.n].length !== nhanh[b.n].length;
+          if (a.n === b.n || doiCheo !== choDoiCheo) continue;
+          const tinh = () => phatCuaCap(a.cap) + (a.cap === b.cap ? 0 : phatCuaCap(b.cap));
+          const doiCho = () => {
+            const tam = nhanh[a.n][a.viTri];
+            nhanh[a.n][a.viTri] = nhanh[b.n][b.viTri];
+            nhanh[b.n][b.viTri] = tam;
+          };
+          const truoc = tinh();
+          if (truoc === 0) continue;
+          doiCho();
+          // Đổi chéo phải bỏ được hẳn 1 trận chắc chắn cùng đơn vị (1000).
+          if (truoc - tinh() > (choDoiCheo ? 500 : 0)) return true;
+          doiCho();
+        }
+      }
+      return false;
+    };
+    while (doiMotLuot(false) || doiMotLuot(true));
+
+    let phat = 0;
+    for (let cap = 0; cap < nhanh.length / 2; cap++) phat += phatCuaCap(cap);
+    if (phat < phatThapNhat) {
+      phatThapNhat = phat;
+      totNhat = nhanh;
+    }
+  }
+  return totNhat;
+}
+
 /**
  * Sinh bracket đúng theo sơ đồ Sigma: đưa số VĐV về lũy thừa 2 LỚN NHẤT
  * <= n bằng ĐÚNG 1 vòng sơ bộ duy nhất, không giãn bracket lên như trước.
  * Sau vòng sơ bộ, bracket sạch tuyệt đối — không còn ai miễn đấu thêm
  * vòng nào nữa, không ai phải đợi nhiều vòng liên tiếp.
+ *
+ * Hạn chế VĐV cùng đơn vị gặp nhau ở TRẬN ĐẦU TIÊN của mỗi người (xem
+ * xepNhanhTachDonVi). Từ trận thứ hai trở đi thì không ràng buộc.
  *
  * Tên vòng KHÔNG còn gán "Sơ bộ" cứng cho vòng đầu nữa — toàn bộ cây
  * trận được dựng xong trước (giữ nguyên cấu trúc/nextMatchId như cũ),
@@ -62,37 +149,29 @@ export function generateBracket(athletes: Athlete[], eventId: string): Match[] {
   while (target * 2 <= n) target *= 2; // lũy thừa 2 lớn nhất <= n, an toàn hơn Math.log2
   const soBoCount = n - target;
 
-  const shuffled = shuffleArray(athletes);
-  const soBoAthletes = shuffled.slice(0, soBoCount * 2);
-  const mienAthletes = shuffled.slice(soBoCount * 2);
+  // Mỗi nhánh của vòng chính: 2 = cặp đấu sơ bộ, 1 = được miễn sơ bộ.
+  // Trộn vị trí để suất miễn rải ngẫu nhiên khắp sơ đồ.
+  const kichThuoc = shuffleArray(
+    Array.from({ length: target }, (_, i) => (i < soBoCount ? 2 : 1)),
+  );
 
   const allMatches: Match[] = [];
-  let entrants: Entrant[];
-
-  if (soBoCount > 0) {
-    const soBoMatches: Match[] = soBoAthletes.reduce<Match[]>((acc, _, i) => {
-      if (i % 2 !== 0) return acc;
-      acc.push({
-        id:generateGuid(),
-        eventId,
-        courtId: null,
-        nextMatchId: null,
-        nextMatchSlot: null,
-        athleteRedId: soBoAthletes[i].id,
-        athleteBlueId: soBoAthletes[i + 1].id,
-        vong: '', // gán thật ở bước cuối cùng, sau khi biết đủ cả cây trận
-        trangThai: 'cho_thi',
-      });
-      return acc;
-    }, []);
-    allMatches.push(...soBoMatches);
-
-    const pendingFromSoBo: Entrant[] = soBoMatches.map((m) => ({ kind: 'pending', matchId: m.id }));
-    const mien: Entrant[] = mienAthletes.map((a) => ({ kind: 'athlete', athleteId: a.id }));
-    entrants = shuffleArray([...pendingFromSoBo, ...mien]);
-  } else {
-    entrants = shuffleArray(athletes).map((a) => ({ kind: 'athlete', athleteId: a.id }));
-  }
+  let entrants: Entrant[] = xepNhanhTachDonVi(athletes, kichThuoc).map((nhanh) => {
+    if (nhanh.length === 1) return { kind: 'athlete', athleteId: nhanh[0].id };
+    const m: Match = {
+      id: generateGuid(),
+      eventId,
+      courtId: null,
+      nextMatchId: null,
+      nextMatchSlot: null,
+      athleteRedId: nhanh[0].id,
+      athleteBlueId: nhanh[1].id,
+      vong: '', // gán thật ở bước cuối cùng, sau khi biết đủ cả cây trận
+      trangThai: 'cho_thi',
+    };
+    allMatches.push(m);
+    return { kind: 'pending', matchId: m.id };
+  });
 
   // Từ đây bracket sạch — ghép tuần tự mỗi vòng tới khi còn 1 người, không còn khái niệm bye nữa
   while (entrants.length > 1) {
