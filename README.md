@@ -1,43 +1,81 @@
-# Frontend Vovinam
+# Phần mềm quản lý giải Vovinam: Frontend
 
-Giao diện dùng React 19, TypeScript, Vite và SCSS Modules. Khởi động backend ở cổng 2004 theo README của `vovinam-backend`, hai thư mục đặt cạnh nhau.
+Giao diện web của phần mềm tổ chức và chấm điểm giải Vovinam, dùng cho Ban tổ chức, Bàn thư ký, giám định và màn hình khán giả. Máy chủ và cơ sở dữ liệu nằm ở kho [Vovinam-BE](https://github.com/taidt21/Vovinam-BE).
 
-## Lệnh trong thư mục này
+## Tổng quan
+
+Phần mềm chạy trong mạng LAN tại nơi thi đấu. Mỗi máy chỉ cần trình duyệt. Điểm, đồng hồ và trạng thái sân được cập nhật tức thời giữa các màn hình.
+
+| Màn hình | Đường dẫn | Chức năng |
+|---|---|---|
+| Thiết lập giải | `/dashboard/thiet-lap-giai` | Thông tin giải, luật thi, nội dung, tài khoản Bàn thư ký, logo thẻ, tải và nhập dữ liệu giải |
+| Đoàn & VĐV | `/dashboard/doan-vdv` | Hồ sơ đoàn, vận động viên, đăng ký nội dung, nhập từ Excel |
+| Nội dung & bốc thăm | `/dashboard/noi-dung-boc-tham` | Bốc thăm sơ đồ đối kháng, xếp thứ tự thi quyền |
+| Bàn thư ký | `/dashboard/ban-thu-ky` | Lịch thi, điều hành đối kháng và quyền, phân công giám định |
+| Kết quả & báo cáo | `/dashboard/ket-qua` | Kết quả từng nội dung, tổng sắp huy chương, xuất Word và PDF |
+| Trọng tài | `/trong-tai` | Giám định chấm điểm trên điện thoại |
+| Màn hình công khai | `/man-hinh-cong-khai` | Điểm, đồng hồ và kết quả cho khán giả |
+
+Ngoài ra có các trang xuất PDF lịch thi đấu, sơ đồ đối kháng và in thẻ cho vận động viên, trọng tài, trưởng đoàn, huấn luyện viên.
+
+Trang Thiết lập giải chỉ dành cho Ban tổ chức. Tài khoản Bàn thư ký chỉ điều hành sân được gán. Các trang dùng được trên máy tính, máy tính bảng và điện thoại.
+
+## Công nghệ
+
+| Thành phần | Công nghệ |
+|---|---|
+| Giao diện | React 19, TypeScript 6 |
+| Công cụ phát triển và build | Vite 8 |
+| Điều hướng | React Router 7 |
+| Định dạng | SCSS Modules, bộ màu và thành phần dùng chung trong `src/styles` |
+| Biểu tượng | Lucide |
+| Thời gian thực | SignalR client |
+| Xuất PDF | jsPDF, jspdf-autotable, html2canvas |
+| Xuất Word | docx |
+| Đọc và ghi Excel | SheetJS (`xlsx`) |
+| Kiểm tra mã và kiểm thử | Oxlint, bộ kiểm thử có sẵn của Node.js |
+
+## Chạy khi phát triển
+
+Cần Node.js 22.12 trở lên. Khởi động backend ở cổng 2004 trước, theo README của kho Vovinam-BE, rồi chạy:
+
+```shell
+npm ci
+npm run dev
+```
+
+Mở `http://localhost:5173`. Vite tự chuyển các yêu cầu API, SignalR và ảnh sang backend. Nếu đổi cổng backend, sửa `vite.config.ts`.
 
 | Lệnh | Mục đích |
 |---|---|
-| `npm ci` | Cài các phiên bản trong package-lock.json |
-| `npm run dev` | Chạy giao diện Vite, mặc định ở cổng 5173 |
 | `npm run lint` | Kiểm tra mã bằng Oxlint |
-| `npm test` | Chạy các bài kiểm thử thuật toán và định dạng |
+| `npm test` | Kiểm thử thuật toán và định dạng |
 | `npm run test:integration` | Dựng backend tạm rồi kiểm tra API, Firebird và SignalR |
-| `npm run build` | Kiểm tra kiểu và tạo giao diện trong `dist` |
-| `npm run check` | Chạy lint, kiểm thử nghiệp vụ, build và kiểm thử tích hợp |
+| `npm run build` | Kiểm tra kiểu và tạo bản build trong `dist` |
+| `npm run check` | Chạy toàn bộ các bước trên |
 
-Nên dùng Node.js 22.12 trở lên. Kiểm thử tích hợp cần .NET SDK 8. Vite chuyển tiếp `/api`, `/hubs`, `/uploads` và hai ảnh VĐV mặc định. Khi đổi cổng backend, đối chiếu `vite.config.ts`.
+Kiểm thử tích hợp cần Windows, .NET SDK 8 và thư mục `vovinam-backend` đặt cạnh thư mục này.
 
-## Sửa theo màn hình
+Bản cài đặt cho máy thi đấu được đóng gói từ backend bằng `build-publish.bat`. Script tự build giao diện và đưa vào cùng máy chủ.
 
-`src/App.tsx` khai báo đường dẫn và tải từng trang theo nhu cầu. `RequireAdmin` kiểm tra phiên đăng nhập, `RequireRole` giới hạn vai trò. Quyền truy cập API được thực thi ở backend.
+## Cấu trúc mã nguồn
 
-| Đường dẫn trong `src/pages` | Nơi bắt đầu |
+| Đường dẫn | Nội dung |
 |---|---|
-| `ThietLapGiai` | `hooks/useTournamentSettings.ts` giữ cấu hình giải, `hooks/useEventCatalog.ts` xử lý danh mục. Biểu mẫu, tài khoản, logo và hộp thoại Excel nằm trong `components`. |
-| `DoanVaVDV` | `hooks` tách tải dữ liệu, lọc, sửa đoàn, sửa VĐV, chọn ảnh và nhập đăng ký. Bảng, hộp thoại và biểu mẫu nằm trong `components`. |
-| `NoiDungBocTham` | `participants.ts` chọn người tham dự, `useDraw.ts` xử lý bốc thăm. `components` chứa bảng và nút thao tác. |
-| `BanThuKy` | `hooks` xử lý sân và lịch. `tabs/doiKhang` và `tabs/quyen` chứa từng phần của màn hình điều hành. |
-| `TrongTai`, `ManHinhCongKhai` | Chọn thiết bị, chọn sân, theo dõi trận. `CourtScreen.tsx` điều phối màn hình từng sân. `useCourtFullscreen.ts` xử lý toàn màn hình. |
-| `KetQua` | `tabs` hiển thị bảng. `export/reportData.ts` chuẩn bị báo cáo cho Word và PDF. |
-| `InLichThiDauDoiKhang`, `InLichThiDauQuyen`, `InSoDoDoiKhang` | Tệp TSX cho bản xem trước, `exportSchedule.ts` hoặc `exportBrackets.ts` để tạo PDF. |
-| `InTheVDV`, `InTheTrongTai`, `InTheCanBoDoan` | Từng trang giữ mẫu thẻ riêng và dùng chung điều khiển, ảnh, logo và cách ghép trang. |
+| `src/App.tsx` | Khai báo đường dẫn và quyền vào từng trang |
+| `src/pages` | Mỗi thư mục là một màn hình, gồm thành phần, xử lý và kiểu riêng |
+| `src/components`, `src/layouts` | Thành phần dùng chung và khung menu |
+| `src/lib/api` | Gọi API của backend |
+| `src/lib/realtime` | Kết nối SignalR, dữ liệu trực tiếp, đồng hồ, đèn giám định |
+| `src/lib/domain` | Sơ đồ thi đấu, thứ tự quyền, tính điểm |
+| `src/lib/excel`, `src/lib/pdf` | Xử lý Excel và PDF |
+| `src/styles` | Màu, cỡ chữ, khoảng cách và mẫu giao diện dùng chung |
+| `tests` | Kiểm thử thuật toán và kiểm thử tích hợp |
 
-## Phần dùng chung
+Khi thêm hoặc sửa màn hình, dùng biến trong `src/styles/_variables.scss` và mẫu trong `src/styles/_admin-ui.scss` để giữ giao diện đồng nhất.
 
-- `src/lib/api` chứa các yêu cầu HTTP. `src/lib/realtime` giữ kết nối SignalR, dữ liệu trực tiếp, đồng hồ và đèn giám định.
-- `src/lib/domain` xử lý sơ đồ, thứ tự quyền, tính điểm và lấy tổng sắp. Bốc thăm và in lịch quyền cùng dùng `performanceOrders.ts`.
-- `src/lib/excel` xử lý tệp Excel phía trình duyệt. Workbook đăng ký ba sheet được chuyển tới `Features/Registration/Import` ở backend.
-- `src/components/CardPrinting` chứa điều khiển in, ảnh và logo. `src/lib/pdf/cards` tính kích thước và ghép thẻ A4. `src/lib/utils/printTitles.ts` định dạng tiêu đề sơ đồ và báo cáo.
-- `src/styles` giữ kiểu chung. Tệp `*.module.scss` của từng màn hình lớn nạp các phần trong `styles` theo thứ tự. Khi sửa một phần, kiểm tra cả hiển thị trên máy tính và thiết bị trọng tài.
-- `tests/fixtures/match.json` là tệp `match.json` từ dự án gốc, dùng để kiểm tra việc đánh số 330 trận. Dữ liệu này chỉ được đọc trong kiểm thử.
+## Tài liệu khác
 
-Giữ đúng chữ hoa và thường khi đặt tên tệp. Các đường dẫn cũ viết sai đã được sửa thành `tabs/doiKhang/CombatCorner.tsx` và `tabs/quyen/QuyenTeamStrip.tsx`. Khi cập nhật từ ZIP, giải nén vào thư mục mới để tránh trộn tệp cũ.
+- [Hướng dẫn sửa mã theo từng màn hình](docs/huong-dan-sua-ma.md)
+- [Xử lý lỗi điện thoại không vào được phần mềm qua mạng LAN](huong-dan-xu-ly-loi-mang-lan.md)
+- [Quy tắc chấm điểm, sao lưu và phục hồi](https://github.com/taidt21/Vovinam-BE/blob/HEAD/docs/ky-thuat-va-van-hanh.md)
