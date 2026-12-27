@@ -1,0 +1,235 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+$mau-bac: #64748b;
+$mau-dong: #9a5b2c;
+
+.detail {
+    @include admin.card;
+    display: flex;
+    flex-direction: column;
+    gap: $space-5;
+    min-width: 0;
+    scroll-margin-top: $space-4;
+}
+
+.detailHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-3 $space-5;
+
+    > div:first-child {
+        flex: 1 1 280px;
+        min-width: 0;
+    }
+}
+
+.detailTitle {
+    @include admin.section-title;
+    font-size: $text-xl;
+    overflow-wrap: anywhere;
+}
+
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: $space-2;
+}
+
+.badge {
+    @include admin.badge;
+}
+
+.badgeDone {
+    @include admin.badge($color-success);
+}
+
+.badgeWait {
+    @include admin.badge($color-danger);
+}
+
+.progress {
+    flex: 0 1 200px;
+    color: $color-text-muted;
+    font-size: $text-sm;
+
+    strong {
+        color: $color-text;
+        font-size: $text-lg;
+        font-variant-numeric: tabular-nums;
+    }
+
+    progress {
+        display: block;
+        width: 100%;
+        height: 6px;
+        margin-top: 6px;
+        border: 0;
+        border-radius: $radius-pill;
+        background: $color-border;
+        overflow: hidden;
+        appearance: none;
+
+        &::-webkit-progress-bar {
+            background: $color-border;
+        }
+
+        &::-webkit-progress-value {
+            background: $color-success;
+        }
+
+        &::-moz-progress-bar {
+            background: $color-success;
+        }
+    }
+}
+
+.block {
+    min-width: 0;
+}
+
+.blockTitle {
+    margin: 0 0 $space-3;
+    color: $color-text;
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.resultList {
+    margin: 0;
+    padding: 0;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    list-style: none;
+    overflow: hidden;
+
+    > li {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: $space-3;
+        min-height: 60px;
+        padding: 10px $space-4;
+
+        + li {
+            border-top: 1px solid $color-border;
+        }
+    }
+}
+
+.orderNo {
+    color: $color-text-muted;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+// Số hạng trong vòng tròn: 1 vàng, 2 bạc, 3 đồng, còn lại xám.
+.rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: $color-bg;
+    color: $color-text-muted;
+    font-size: $text-md;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+
+    &[data-rank='1'] {
+        background: $color-vang;
+        color: $color-text;
+    }
+
+    &[data-rank='2'] {
+        background: $mau-bac;
+        color: white;
+    }
+
+    &[data-rank='3'] {
+        background: $mau-dong;
+        color: white;
+    }
+}
+
+.person {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    strong,
+    small {
+        display: block;
+    }
+
+    strong {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    small {
+        margin-top: 2px;
+        color: $color-text-muted;
+        font-size: $text-sm;
+    }
+}
+
+.score {
+    text-align: right;
+
+    strong,
+    small {
+        display: block;
+    }
+
+    strong {
+        font-size: 16px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    small {
+        color: $color-text-muted;
+        font-size: $text-xs;
+    }
+}
+
+.scoreText,
+.scoreWait {
+    @extend .score;
+
+    strong {
+        color: $color-text-muted;
+        font-size: $text-md;
+        font-weight: 700;
+    }
+}
+
+.scoreText strong {
+    color: $color-danger;
+}
+
+@container ket-qua (max-width: 640px) {
+    .detail {
+        padding: $space-4;
+    }
+
+    .progress {
+        flex: 1 1 100%;
+    }
+
+    .resultList > li {
+        grid-template-columns: 32px minmax(0, 1fr) auto;
+        gap: $space-2;
+        padding-inline: $space-3;
+    }
+
+    .scoreText {
+        max-width: 110px;
+    }
+}

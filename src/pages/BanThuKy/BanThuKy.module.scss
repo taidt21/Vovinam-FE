@@ -1,10 +1,6 @@
-// Giữ thứ tự nạp các phần dùng chung và kiểu của từng tab.
-@use './styles/layout';
-@use './styles/doi-khang';
+// Màu, chữ, nút, thẻ đều lấy từ src/styles.
+// Bảng điểm, đồng hồ và nút điều hành nằm ở tabs/doiKhang/DieuHanhDoiKhang.module.scss.
+@use './styles/khung';
+@use './styles/lich';
 @use './styles/quyen';
-@use './styles/schedule';
 @use './styles/trong-tai';
-@use './styles/recovery';
-@use './styles/shared';
-// Luôn để cuối: ghi đè cho điện thoại, máy tính bảng.
-@use './styles/cam-tay';

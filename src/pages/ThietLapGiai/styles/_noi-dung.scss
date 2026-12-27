@@ -1,0 +1,277 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+// Tab "Nội dung thi": bộ lọc và danh sách theo nhóm tuổi.
+
+.eventToolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-3;
+}
+
+.eventTabs {
+    @include admin.segmented-tabs;
+    flex: 0 0 auto;
+    border-radius: $radius-md;
+    background: $color-bg;
+}
+
+.eventTab {
+    @include admin.segmented-tab;
+
+    strong {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.eventTabActive {
+    background: $color-surface;
+    color: $color-do;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+
+    &:hover {
+        background: $color-surface;
+        color: $color-do;
+    }
+}
+
+.searchBox {
+    @include admin.search-box;
+    flex: 1 1 240px;
+}
+
+.filterSelect {
+    @include admin.control;
+    flex: 0 1 190px;
+    min-width: 0;
+    padding: 0 $space-3;
+}
+
+.resultSummary {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    margin: $space-3 0;
+    color: $color-text-muted;
+    font-size: $text-sm;
+
+    strong {
+        color: $color-text;
+    }
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 34px;
+        margin-left: $space-3;
+        padding: 0 $space-2;
+        border: 0;
+        border-radius: $radius-sm;
+        background: none;
+        color: $color-do;
+        font-weight: 700;
+        cursor: pointer;
+
+        &:hover {
+            background: $color-primary-soft;
+        }
+    }
+}
+
+.catalogList {
+    display: flex;
+    flex-direction: column;
+    gap: $space-4;
+}
+
+.ageGroup {
+    overflow: hidden;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+}
+
+.ageGroupHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    padding: 10px $space-4;
+    border-bottom: 1px solid $color-border;
+    background: $color-bg-subtle;
+    color: $color-text-muted;
+    font-size: $text-sm;
+
+    h3 {
+        margin: 0;
+        color: $color-text;
+        font-size: 16px;
+        font-weight: 750;
+    }
+}
+
+.genderGroup {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: $space-3;
+    padding: $space-4;
+
+    + .genderGroup {
+        border-top: 1px solid $color-border;
+    }
+}
+
+.genderGroupHeader {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding-top: 8px;
+    color: $color-text-muted;
+    font-size: $text-xs;
+}
+
+.genderMale {
+    @include admin.badge($color-xanh);
+}
+
+.genderFemale {
+    @include admin.badge(rgb(150, 40, 91));
+}
+
+.genderMixed {
+    @include admin.badge(#7a4b00);
+}
+
+.formBadge {
+    @include admin.badge;
+}
+
+.weightGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: $space-2;
+}
+
+.weightCard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2;
+    min-height: 54px;
+    padding: 6px 6px 6px 14px;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+
+    &:hover {
+        border-color: $color-border-strong;
+        background: $color-row-hover;
+    }
+
+    > div:first-child {
+        min-width: 0;
+    }
+
+    strong {
+        font-size: 15px;
+        font-weight: 750;
+    }
+
+    p {
+        overflow: hidden;
+        margin: 0;
+        color: $color-text-muted;
+        font-size: $text-xs;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.quyenTableHead,
+.quyenRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 110px 110px 100px 80px;
+    align-items: center;
+    gap: $space-3;
+    padding: 0 $space-4;
+}
+
+.quyenTableHead {
+    min-height: 38px;
+    border-bottom: 1px solid $color-border;
+    color: $color-text-muted;
+    font-size: $text-xs;
+    font-weight: 700;
+}
+
+.quyenRow {
+    min-height: 54px;
+
+    + .quyenRow {
+        border-top: 1px solid $color-border;
+    }
+
+    &:hover {
+        background: $color-row-hover;
+    }
+}
+
+@media (max-width: 720px) {
+    .eventTabs {
+        width: 100%;
+    }
+
+    .eventTab {
+        flex: 1;
+    }
+
+    .searchBox {
+        flex-basis: 100%;
+    }
+
+    .filterSelect {
+        flex: 1 1 0;
+    }
+
+    .genderGroup {
+        grid-template-columns: minmax(0, 1fr);
+        padding: $space-3;
+    }
+
+    .genderGroupHeader {
+        flex-direction: row;
+        align-items: center;
+        padding: 0;
+    }
+
+    .quyenTableHead {
+        display: none;
+    }
+
+    .quyenRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px $space-2;
+        padding: $space-3;
+
+        > strong {
+            flex: 1 0 calc(100% - 90px);
+            max-width: calc(100% - 90px);
+        }
+
+        > .rowActions {
+            order: 1;
+        }
+
+        > div:not(.rowActions) {
+            order: 2;
+        }
+    }
+}
+
+@media (max-width: 480px) {
+    .filterSelect {
+        flex-basis: 100%;
+    }
+}

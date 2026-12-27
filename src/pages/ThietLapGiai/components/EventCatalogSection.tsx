@@ -29,25 +29,24 @@ export default function EventCatalogSection({ catalog }: { catalog: EventCatalog
     clearEventFilters,
   } = catalog;
   return (
-    <section className={`${styles.card} ${styles.eventsCard}`}>
-      <div className={styles.eventsHead}>
+    <section className={styles.card}>
+      <div className={styles.cardHead}>
         <div>
-          <div className={styles.eventsTitleRow}>
+          <div className={styles.cardTitleRow}>
             <h2 className={styles.cardTitle}>Nội dung thi đấu</h2>
-            <span className={styles.totalBadge}>{events.length} nội dung</span>
+            <span className={styles.countBadge}>{events.length} nội dung</span>
           </div>
-          <p className={styles.eventsNote}>
-            Quản lý nội dung, hạng cân và nhóm tuổi mà các đoàn được phép đăng ký. Đối kháng
-            và Quyền được trình bày riêng để dễ kiểm tra.
+          <p className={styles.hint}>
+            Danh sách nội dung các đoàn được đăng ký. Đã bốc thăm thì không sửa được.
           </p>
         </div>
-        <div className={styles.eventsActions}>
+        <div className={styles.actions}>
           <button
             type="button"
             className={styles.btnGhost}
             onClick={() => setShowImportEventsModal(true)}
           >
-            <FileSpreadsheet size={16} /> Import Excel
+            <FileSpreadsheet size={16} /> Nhập từ Excel
           </button>
           <button type="button" className={styles.btnPrimary} onClick={openAddEvent}>
             <Plus size={16} />
@@ -56,34 +55,29 @@ export default function EventCatalogSection({ catalog }: { catalog: EventCatalog
         </div>
       </div>
 
-      <div className={styles.eventTabs} role="tablist" aria-label="Loại nội dung">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeEventTab === "doi_khang"}
-          className={`${styles.eventTab} ${
-            activeEventTab === "doi_khang" ? styles.eventTabActive : ""
-          }`}
-          onClick={() => setActiveEventTab("doi_khang")}
-        >
-          <span>Đối kháng</span>
-          <strong>{doiKhangEvents.length}</strong>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeEventTab === "quyen"}
-          className={`${styles.eventTab} ${
-            activeEventTab === "quyen" ? styles.eventTabActive : ""
-          }`}
-          onClick={() => setActiveEventTab("quyen")}
-        >
-          <span>Quyền</span>
-          <strong>{quyenEvents.length}</strong>
-        </button>
-      </div>
-
       <div className={styles.eventToolbar}>
+        <div className={styles.eventTabs} role="tablist" aria-label="Loại nội dung">
+          {(
+            [
+              ["doi_khang", "Đối kháng", doiKhangEvents.length],
+              ["quyen", "Quyền", quyenEvents.length],
+            ] as const
+          ).map(([loai, label, count]) => (
+            <button
+              key={loai}
+              type="button"
+              role="tab"
+              aria-selected={activeEventTab === loai}
+              className={`${styles.eventTab} ${
+                activeEventTab === loai ? styles.eventTabActive : ""
+              }`}
+              onClick={() => setActiveEventTab(loai)}
+            >
+              {label} <strong>{count}</strong>
+            </button>
+          ))}
+        </div>
+
         <label className={styles.searchBox}>
           <Search size={17} aria-hidden="true" />
           <input
@@ -123,27 +117,16 @@ export default function EventCatalogSection({ catalog }: { catalog: EventCatalog
           <option value="nu">Nữ</option>
           <option value="hon_hop">Hỗn hợp</option>
         </select>
-
-        {hasEventFilters && (
-          <button
-            type="button"
-            className={styles.clearFiltersBtn}
-            onClick={clearEventFilters}
-          >
-            <X size={15} /> Xóa lọc
-          </button>
-        )}
       </div>
 
       <div className={styles.resultSummary}>
         <span>
           Hiển thị <strong>{filteredEvents.length}</strong> / {activeEvents.length} nội dung
         </span>
-        {activeEventTab === "doi_khang" && activeEvents.length > 0 && (
-          <span>Ưu tiên theo nhóm tuổi, giới tính và hạng cân</span>
-        )}
-        {activeEventTab === "quyen" && activeEvents.length > 0 && (
-          <span>Danh sách gọn theo nhóm tuổi và tên bài</span>
+        {hasEventFilters && (
+          <button type="button" onClick={clearEventFilters}>
+            <X size={15} /> Xóa lọc
+          </button>
         )}
       </div>
 
@@ -151,12 +134,18 @@ export default function EventCatalogSection({ catalog }: { catalog: EventCatalog
         <div className={styles.emptyState}>Đang tải danh sách nội dung...</div>
       ) : filteredEvents.length === 0 ? (
         <div className={styles.emptyState}>
-          <strong>Không tìm thấy nội dung phù hợp</strong>
-          <span>Thử đổi từ khóa hoặc bộ lọc đang chọn.</span>
-          {hasEventFilters && (
-            <button type="button" className={styles.btnGhost} onClick={clearEventFilters}>
-              Xóa bộ lọc
-            </button>
+          {activeEvents.length === 0 ? (
+            <>
+              <strong>
+                Chưa có nội dung {activeEventTab === "doi_khang" ? "Đối kháng" : "Quyền"} nào
+              </strong>
+              <span>Thêm từng nội dung hoặc nhập cả danh sách từ Excel.</span>
+            </>
+          ) : (
+            <>
+              <strong>Không tìm thấy nội dung phù hợp</strong>
+              <span>Thử đổi từ khóa hoặc bộ lọc đang chọn.</span>
+            </>
           )}
         </div>
       ) : activeEventTab === "doi_khang" ? (

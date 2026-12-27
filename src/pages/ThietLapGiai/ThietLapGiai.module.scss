@@ -1,9 +1,5 @@
-// Thứ tự nạp quyết định thứ tự ưu tiên của các quy tắc CSS.
-@use './styles/tournament';
-@use './styles/forms';
-@use './styles/events';
-@use './styles/quyen-and-dialogs';
-@use './styles/layout';
-@use './styles/responsive';
-@use './styles/admin-ui';
-@use './styles/theme';
+// Mỗi tệp là kiểu của một tab. Màu, chữ, nút, thẻ đều lấy từ src/styles.
+@use './styles/khung';
+@use './styles/thong-tin';
+@use './styles/noi-dung';
+@use './styles/tai-khoan-du-lieu';

@@ -2,11 +2,8 @@ import type { Athlete, Squad } from "../../../types";
 import styles from "../NoiDungBocTham.module.scss";
 import { teamName } from "../../../lib/domain/performanceOrders";
 
-// Bảng STT/HỌ VÀ TÊN/ĐƠN VỊ — khớp đúng kiểu trình bày ở trang xuất
-// in-lich-thi-dau-quyen (đội dùng rowSpan gộp nhiều VĐV dưới 1 số thứ tự
-// và 1 ô đơn vị chung), dùng lại cho cả "Danh sách đăng ký" lẫn "Thứ tự
-// thi diễn" ở đây — 2 chỗ, mỗi chỗ 2 kiểu (cá nhân/đội), tránh viết lặp
-// 4 lần.
+// Dùng cho cả danh sách đăng ký lẫn thứ tự thi diễn. Nội dung đội gộp các VĐV
+// cùng đội dưới một số thứ tự và một ô đơn vị.
 export default function PeopleTable({
   isTeam,
   individuals,
@@ -24,12 +21,12 @@ export default function PeopleTable({
 }) {
   return (
     <div className={styles.tableWrap}>
-      <table className={styles.peopleTable}>
+      <table className={`${styles.peopleTable} ${isTeam ? styles.squadTable : ""}`}>
         <thead>
           <tr>
-            <th className={styles.colOrder}>STT</th>
-            <th className={styles.colName}>HỌ VÀ TÊN</th>
-            <th className={styles.colTeam}>ĐƠN VỊ</th>
+            <th className={styles.orderCell}>STT</th>
+            <th>Họ và tên</th>
+            <th>Đơn vị</th>
           </tr>
         </thead>
         <tbody>
@@ -37,31 +34,26 @@ export default function PeopleTable({
             ? individuals.map((a, index) => (
                 <tr key={a.id}>
                   <td className={styles.orderCell}>{index + 1}</td>
-                  <td className={styles.nameCell}>{a.hoTen}</td>
-                  <td className={styles.teamCell}>{teamName(a.teamId, teams)}</td>
+                  <td>{a.hoTen}</td>
+                  <td>{teamName(a.teamId, teams)}</td>
                 </tr>
               ))
             : squads.flatMap((s, squadIndex) => {
                 const members = squadMembers(s);
                 const rows = members.length > 0 ? members : [null];
                 return rows.map((member, memberIndex) => (
-                  <tr key={`${s.id}-${member?.id ?? memberIndex}`}>
+                  <tr
+                    key={`${s.id}-${member?.id ?? memberIndex}`}
+                    className={memberIndex === 0 ? styles.squadStart : undefined}
+                  >
                     {memberIndex === 0 && (
-                      <td
-                        className={`${styles.orderCell} ${styles.groupOrderCell}`}
-                        rowSpan={rows.length}
-                      >
+                      <td className={styles.orderCell} rowSpan={rows.length}>
                         {squadIndex + 1}
                       </td>
                     )}
-                    <td className={styles.nameCell}>{member?.hoTen ?? "—"}</td>
+                    <td>{member?.hoTen ?? "—"}</td>
                     {memberIndex === 0 && (
-                      <td
-                        className={`${styles.teamCell} ${styles.mergedTeamCell}`}
-                        rowSpan={rows.length}
-                      >
-                        {squadTeamOf(s)}
-                      </td>
+                      <td rowSpan={rows.length}>{squadTeamOf(s)}</td>
                     )}
                   </tr>
                 ));

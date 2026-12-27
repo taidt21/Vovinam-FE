@@ -1,0 +1,191 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+.detail {
+    @include admin.card;
+    display: flex;
+    flex-direction: column;
+    gap: $space-5;
+    min-width: 0;
+    scroll-margin-top: $space-4;
+}
+
+.detailHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-3 $space-5;
+
+    > div:first-child {
+        flex: 1 1 280px;
+        min-width: 0;
+    }
+}
+
+.detailTitle {
+    @include admin.section-title;
+    font-size: $text-xl;
+    overflow-wrap: anywhere;
+}
+
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: $space-2;
+}
+
+.badge {
+    @include admin.badge;
+}
+
+.badgeDone {
+    @include admin.badge($color-success);
+}
+
+.badgeWait {
+    @include admin.badge($color-danger);
+}
+
+.actions {
+    > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: $space-2;
+    }
+
+    p {
+        margin: 6px 0 0;
+        color: $color-text-muted;
+        font-size: $text-sm;
+        text-align: right;
+    }
+}
+
+.block {
+    min-width: 0;
+}
+
+.blockTitle {
+    margin: 0 0 $space-3;
+    color: $color-text;
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.registered {
+    min-width: 0;
+
+    > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: $space-3;
+        min-height: 44px;
+        border-top: 1px solid $color-border;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:hover .blockTitle {
+            color: $color-do;
+        }
+
+        .blockTitle {
+            margin: 0;
+        }
+
+        svg {
+            flex: 0 0 auto;
+            color: $color-text-muted;
+            transition: transform .16s ease;
+        }
+    }
+
+    &[open] > summary svg {
+        transform: rotate(180deg);
+    }
+}
+
+.tableWrap {
+    @include admin.table-shell;
+    border-radius: $radius-md;
+}
+
+.peopleTable {
+    @include admin.table-base;
+    font-size: $text-md;
+
+    td {
+        overflow-wrap: anywhere;
+    }
+
+    td:not(.orderCell) {
+        width: 50%;
+    }
+
+    .orderCell {
+        width: 60px;
+        text-align: center;
+    }
+
+    td.orderCell {
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// Nội dung đội: kẻ đậm giữa các đội, dòng trong đội liền nhau.
+.squadTable {
+    tbody tr:hover {
+        background: none;
+    }
+
+    td:not([rowspan]) {
+        padding-block: $space-2;
+        border-bottom: 0;
+    }
+
+    td[rowspan] {
+        border-bottom: 0;
+    }
+
+    .squadStart:not(:first-child) td {
+        border-top: 1px solid $color-border-strong;
+    }
+}
+
+@container boc-tham (max-width: 640px) {
+    .detail {
+        padding: $space-4;
+    }
+
+    .actions {
+        flex: 1 1 100%;
+
+        button {
+            flex: 1 1 auto;
+        }
+
+        p {
+            text-align: left;
+        }
+    }
+
+    .peopleTable {
+
+        th,
+        td {
+            padding-inline: $space-2;
+        }
+
+        .orderCell {
+            width: 44px;
+        }
+    }
+}

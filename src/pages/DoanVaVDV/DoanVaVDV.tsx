@@ -1,11 +1,4 @@
-import {
-  Plus,
-  FileSpreadsheet,
-  FileDown,
-  UsersRound,
-  UserRound,
-  ClipboardList,
-} from "lucide-react";
+import { Plus, FileSpreadsheet, Printer } from "lucide-react";
 import { laAdmin } from "../../lib/api/adminAuth";
 import ImportExcelModal from "./components/ImportExcelModal";
 import styles from "./DoanVaVDV.module.scss";
@@ -46,7 +39,7 @@ export default function DoanVaVDV() {
     handleImportConfirm,
   } = useRegistrationImport(reloadTeamsAndAthletes);
 
-  const registeredAthletes = athletes.filter((a) => a.eventIds.length > 0).length;
+  const chuaDangKy = athletes.filter((a) => a.eventIds.length === 0).length;
   const totalRegistrations = athletes.reduce(
     (sum, athlete) => sum + athlete.eventIds.length,
     0,
@@ -55,14 +48,16 @@ export default function DoanVaVDV() {
   if (loading) {
     return (
       <div className={styles.page}>
-        <p className={styles.hint}>Đang tải dữ liệu...</p>
+        <div className={styles.emptyState}>Đang tải dữ liệu...</div>
       </div>
     );
   }
   if (loadError) {
     return (
       <div className={styles.page}>
-        <p className={styles.hint}>{loadError}</p>
+        <p className={styles.errorBanner} role="alert">
+          {loadError}
+        </p>
       </div>
     );
   }
@@ -82,13 +77,13 @@ export default function DoanVaVDV() {
           }}
         />
       )}
-      {uploading && <p role="status">Đang tải ảnh lên…</p>}
+      {uploading && <p className={styles.uploading} role="status">Đang tải ảnh lên…</p>}
       <header className={styles.pageHeader}>
-        <div className={styles.pageIntro}>
+        <div>
           <span className={styles.pageEyebrow}>Quản lý lực lượng tham dự</span>
           <h1 className={styles.title}>Đoàn & vận động viên</h1>
           <p className={styles.pageSubtitle}>
-            Theo dõi đoàn tham dự, hồ sơ VĐV và các nội dung đã đăng ký trong một màn hình.
+            Đoàn tham dự, hồ sơ VĐV và nội dung đã đăng ký.
           </p>
         </div>
 
@@ -97,13 +92,13 @@ export default function DoanVaVDV() {
             className={styles.btnGhost}
             onClick={() => window.open("/dashboard/in-the-vdv", "_blank")}
           >
-            <FileDown size={17} /> In thẻ VĐV
+            <Printer size={17} /> In thẻ VĐV
           </button>
           <button
             className={styles.btnGhost}
             onClick={() => window.open("/dashboard/in-the-can-bo-doan", "_blank")}
           >
-            <FileDown size={17} /> In thẻ Trưởng đoàn/HLV
+            <Printer size={17} /> In thẻ Trưởng đoàn/HLV
           </button>
           {coQuyenSua && (
             <>
@@ -114,7 +109,7 @@ export default function DoanVaVDV() {
                 onClick={() => setShowImportModal(true)}
               >
                 <FileSpreadsheet size={17} />
-                {importing ? "Đang import..." : "Import Excel"}
+                {importing ? "Đang nhập..." : "Nhập từ Excel"}
               </button>
               <button className={styles.btnPrimary} onClick={openAddAthlete}>
                 <Plus size={17} /> Thêm VĐV
@@ -125,7 +120,7 @@ export default function DoanVaVDV() {
       </header>
 
       {imageWarnings.length > 0 && (
-        <details open>
+        <details open className={styles.imageWarnings}>
           <summary>
             Đã nhập dữ liệu · {imageWarnings.length} ảnh hoặc logo cần kiểm tra
           </summary>
@@ -141,59 +136,47 @@ export default function DoanVaVDV() {
         </details>
       )}
 
-      <section className={styles.summaryGrid} aria-label="Tổng quan">
-        <div className={styles.summaryCard}>
-          <span className={styles.summaryIcon}>
-            <UsersRound size={20} />
-          </span>
-          <div>
-            <strong>{teams.length}</strong>
-            <span>Đoàn tham dự</span>
-          </div>
+      <section className={styles.summary} aria-label="Tổng quan">
+        <div>
+          <strong>{teams.length}</strong> đoàn tham dự
         </div>
-        <div className={styles.summaryCard}>
-          <span className={styles.summaryIcon}>
-            <UserRound size={20} />
-          </span>
-          <div>
-            <strong>{athletes.length}</strong>
-            <span>Vận động viên</span>
-          </div>
+        <div>
+          <strong>{athletes.length}</strong> vận động viên
         </div>
-        <div className={styles.summaryCard}>
-          <span className={styles.summaryIcon}>
-            <ClipboardList size={20} />
-          </span>
-          <div>
-            <strong>{totalRegistrations}</strong>
-            <span>Lượt đăng ký nội dung</span>
-          </div>
+        <div>
+          <strong>{totalRegistrations}</strong> lượt đăng ký nội dung
         </div>
-        <div className={styles.summaryCard}>
-          <span className={styles.summaryIcon}>
-            <ClipboardList size={20} />
-          </span>
-          <div>
-            <strong>{registeredAthletes}</strong>
-            <span>VĐV đã có nội dung</span>
-          </div>
-        </div>
+        <button
+          type="button"
+          className={chuaDangKy > 0 ? styles.summaryWarn : undefined}
+          aria-pressed={directory.chiChuaDangKy}
+          disabled={chuaDangKy === 0 && !directory.chiChuaDangKy}
+          onClick={directory.toggleChuaDangKy}
+          title="Bấm để lọc các VĐV này"
+        >
+          <strong>{chuaDangKy}</strong> VĐV chưa đăng ký nội dung
+        </button>
       </section>
 
-      <TeamList
-        teams={teams}
-        coQuyenSua={coQuyenSua}
-        directory={directory}
-        editor={teamEditor}
-        photoButton={photoButton}
-      />
-      <AthleteList
-        teams={teams}
-        coQuyenSua={coQuyenSua}
-        directory={directory}
-        editor={athleteEditor}
-        photoButton={photoButton}
-      />
+      <div className={styles.directory}>
+        <div className={styles.directoryGrid}>
+          <TeamList
+            teams={teams}
+            totalAthletes={athletes.length}
+            coQuyenSua={coQuyenSua}
+            directory={directory}
+            editor={teamEditor}
+            photoButton={photoButton}
+          />
+          <AthleteList
+            coQuyenSua={coQuyenSua}
+            directory={directory}
+            editor={athleteEditor}
+            photoButton={photoButton}
+          />
+        </div>
+      </div>
+
       {teamEditor.showAddTeam && <TeamDialog editor={teamEditor} />}
       {athleteEditor.showAddAthlete && (
         <AthleteDialog editor={athleteEditor} teams={teams} events={events} />
@@ -215,7 +198,7 @@ export default function DoanVaVDV() {
       )}
 
       {importing && (
-        <div className={styles.importingOverlay}>Đang import, vui lòng đợi...</div>
+        <div className={styles.importingOverlay}>Đang nhập dữ liệu, vui lòng đợi...</div>
       )}
     </div>
   );

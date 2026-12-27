@@ -1,0 +1,118 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+.modalForm {
+    @include admin.modal-form;
+}
+
+.field {
+    @include admin.field;
+}
+
+.modalActions {
+    @include admin.modal-actions;
+}
+
+.modalGrid,
+.modalGrid3 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-4;
+}
+
+.modalGrid3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.eventPicker {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+        display: flex;
+        align-items: center;
+        gap: $space-2;
+        margin-bottom: 6px;
+        padding: 0;
+        font-size: $text-sm;
+        font-weight: 650;
+    }
+}
+
+.eventOptions {
+    margin-top: $space-2;
+    padding: $space-3;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+
+    h3 {
+        margin: 0 0 $space-2;
+        color: $color-text-muted;
+        font-size: $text-sm;
+        font-weight: 700;
+    }
+
+    > div + div {
+        margin-top: $space-4;
+    }
+
+    > div > div {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+}
+
+.eventOption {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 6px 10px;
+    border: 1px solid $color-border;
+    border-radius: $radius-sm;
+    font-size: $text-sm;
+    font-weight: 600;
+    line-height: 1.35;
+    cursor: pointer;
+
+    &:hover {
+        background: $color-row-hover;
+    }
+
+    &:has(input:checked) {
+        border-color: rgba($color-do, .4);
+        background: $color-primary-soft;
+    }
+
+    &:has(input:disabled) {
+        background: $color-bg;
+        color: $color-text-muted;
+        cursor: not-allowed;
+    }
+
+    input {
+        flex: 0 0 auto;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: $color-do;
+    }
+
+    small {
+        display: block;
+        color: $color-text-muted;
+        font-size: $text-xs;
+        font-weight: 500;
+    }
+}
+
+@media (max-width: 620px) {
+    .modalGrid,
+    .modalGrid3,
+    .eventOptions > div > div {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

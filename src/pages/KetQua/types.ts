@@ -5,3 +5,10 @@ export interface PerformanceOrderWire {
   teamId: string | null;
   thuTu: number;
 }
+
+export interface TienDo {
+  xong: number;
+  tong: number;
+  coKetQua: boolean;
+  choPhanHang: boolean;
+}

@@ -55,11 +55,24 @@ export default function TheVdvLogosSection() {
 
   return (
     <section className={styles.card}>
-      <div className={styles.eventsHead}>
-        <h2 className={styles.cardTitle}>Logo trên thẻ</h2>
-        <button className={styles.btnPrimary} onClick={chonFile} disabled={uploading}>
-          <Upload size={16} /> {uploading ? "Đang tải..." : "Thêm logo"}
-        </button>
+      <div className={styles.cardHead}>
+        <div>
+          <h2 className={styles.cardTitle}>Logo trên thẻ</h2>
+          <p className={styles.hint}>
+            Xếp thành một hàng phía trên mọi loại thẻ, theo thứ tự thêm vào. Càng nhiều logo thì
+            mỗi logo càng nhỏ.
+          </p>
+        </div>
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.btnGhost}
+            onClick={chonFile}
+            disabled={uploading}
+          >
+            <Upload size={16} /> {uploading ? "Đang tải..." : "Thêm logo"}
+          </button>
+        </div>
         <input
           ref={fileInputRef}
           type="file"
@@ -69,28 +82,23 @@ export default function TheVdvLogosSection() {
         />
       </div>
 
-      <p className={styles.hint}>
-        Logo liên đoàn, logo nhà tài trợ... hiện thành 1 hàng phía trên MỌI loại thẻ (VĐV,
-        trọng tài...), theo đúng thứ tự thêm vào. Không giới hạn số lượng, nhưng thêm nhiều
-        quá thì mỗi logo sẽ tự co nhỏ lại cho vừa 1 hàng.
-      </p>
-
       {loading ? (
-        <p className={styles.hint}>Đang tải...</p>
+        <div className={styles.emptyState}>Đang tải...</div>
       ) : logos.length === 0 ? (
-        <p className={styles.hint}>Chưa có logo nào.</p>
+        <div className={styles.emptyState}>Chưa có logo nào</div>
       ) : (
         <div className={styles.logoList}>
           {logos.map((logo) => (
             <div key={logo.id} className={styles.logoItem}>
-              <img src={logo.duongDan} alt="Logo" className={styles.logoThumb} />
-              <div className={styles.eventRowActions}>
+              <img src={logo.duongDan} alt="Logo" />
+              <div className={styles.rowActions}>
                 <button
+                  type="button"
                   onClick={() => doDelete(logo)}
                   aria-label="Xoá logo"
                   className={styles.dangerBtn}
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={16} />
                 </button>
               </div>
             </div>

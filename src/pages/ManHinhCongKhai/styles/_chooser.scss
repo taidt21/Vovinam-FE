@@ -68,6 +68,7 @@
 .compactCourt {
     grid-column: 3;
     justify-self: end;
+    white-space: nowrap;
     font-size: 24px;
     font-weight: 800;
 }
@@ -82,4 +83,27 @@
     color: rgba(255, 255, 255, 0.8);
     font-size: clamp(28px, 2.4vw, 44px);
     font-weight: 700;
+}
+
+@media (max-width: 720px) {
+    .chooserHint {
+        text-align: center;
+    }
+
+    .compactHeader {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px;
+        padding: 0 16px;
+    }
+
+    .compactTournament {
+        grid-column: 1;
+        font-size: 18px;
+        line-height: 1.25;
+    }
+
+    .compactCourt {
+        grid-column: 2;
+        font-size: 18px;
+    }
 }

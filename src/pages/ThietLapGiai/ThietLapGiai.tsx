@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
+import { Database, IdCard, ListChecks, Trophy } from "lucide-react";
 import ImportEventsExcelModal from "./components/ImportEventsExcelModal";
 import BanThuKyAccountsSection from "./components/BanThuKyAccountsSection";
 import TheVdvLogosSection from "./components/TheVdvLogosSection";
+import RefereeCardSection from "./components/RefereeCardSection";
 import styles from "./ThietLapGiai.module.scss";
 import { useTournamentSettings } from "./hooks/useTournamentSettings";
 import { useEventCatalog } from "./hooks/useEventCatalog";
@@ -11,7 +14,17 @@ import EventEditor from "./components/EventEditor";
 import TournamentDataSection from "./components/TournamentDataSection";
 import ResetAllDangerZone from "./components/ResetAllDangerZone";
 
+const TABS = [
+  { id: "giai", label: "Thông tin giải", icon: Trophy },
+  { id: "noi-dung", label: "Nội dung thi", icon: ListChecks },
+  { id: "tai-khoan", label: "Tài khoản & thẻ", icon: IdCard },
+  { id: "du-lieu", label: "Dữ liệu", icon: Database },
+] as const;
+
 export default function ThietLapGiai() {
+  // Tab nằm trên đường dẫn để tải lại trang vẫn đứng đúng chỗ.
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((t) => t.id === params.get("muc"))?.id ?? "giai";
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const settings = useTournamentSettings(setLoadError);
@@ -32,43 +45,59 @@ export default function ThietLapGiai() {
           <span className={styles.pageEyebrow}>Quản trị giải đấu</span>
           <h1 className={styles.title}>Thiết lập giải</h1>
           <p className={styles.pageSubtitle}>
-            Cấu hình vận hành, luật thi đấu và danh mục nội dung trước khi mở đăng ký.
+            Thông tin giải, luật thi, nội dung và tài khoản Bàn thư ký.
           </p>
         </div>
       </div>
 
-      {loadError && <p className={styles.errorBanner}>{loadError}</p>}
+      <div className={styles.sectionTabs} role="tablist" aria-label="Phần thiết lập">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={id === tab}
+            className={`${styles.sectionTab} ${id === tab ? styles.sectionTabActive : ""}`}
+            onClick={() => setParams({ muc: id }, { replace: true })}
+          >
+            <Icon size={17} aria-hidden="true" /> {label}
+            {id === "giai" && settings.dirty && (
+              <span className={styles.tabDot} title="Có thay đổi chưa lưu" />
+            )}
+          </button>
+        ))}
+      </div>
 
-      <TournamentForm settings={settings} />
-
-      <BanThuKyAccountsSection soSan={settings.form.soSan} />
-
-      <TheVdvLogosSection />
-
-      <section className={styles.card}>
-        <div className={styles.eventsHead}>
-          <h2 className={styles.cardTitle}>Trọng tài</h2>
-        </div>
-        <p className={styles.hint}>
-          Thêm/sửa/xoá trọng tài (họ tên, đơn vị, ảnh) và in thẻ trọng tài đều thực hiện ở
-          trang riêng — gán trọng tài vào từng sân lúc vận hành giải thì làm ở tab "Trọng tài"
-          bên Bàn thư ký như bình thường.
+      {loadError && (
+        <p className={styles.errorBanner} role="alert">
+          {loadError}
         </p>
-        <button
-          className={styles.publicScreenLink}
-          onClick={() => window.open("/dashboard/in-the-trong-tai", "_blank")}
-        >
-          Quản lý & in thẻ trọng tài <span aria-hidden="true">↗</span>
-        </button>
-      </section>
+      )}
 
-      <EventCatalogSection catalog={catalog} />
+      <div className={styles.panel} role="tabpanel">
+        {tab === "giai" && <TournamentForm settings={settings} />}
+
+        {tab === "noi-dung" && <EventCatalogSection catalog={catalog} />}
+
+        {tab === "tai-khoan" && (
+          <>
+            <BanThuKyAccountsSection soSan={settings.form.soSan} />
+            <div className={styles.twoCards}>
+              <TheVdvLogosSection />
+              <RefereeCardSection />
+            </div>
+          </>
+        )}
+
+        {tab === "du-lieu" && (
+          <>
+            <TournamentDataSection />
+            <ResetAllDangerZone />
+          </>
+        )}
+      </div>
+
       {showEventModal && <EventEditor catalog={catalog} />}
-
-      <TournamentDataSection />
-
-      <ResetAllDangerZone />
-
       {showImportEventsModal && (
         <ImportEventsExcelModal
           existingEvents={events}

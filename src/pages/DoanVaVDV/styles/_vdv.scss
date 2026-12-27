@@ -1,0 +1,168 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+.athletePanel {
+    @include admin.card($space-4);
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    min-width: 0;
+}
+
+.athleteHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    min-height: 42px;
+}
+
+.clearBtn {
+    @include admin.button-text;
+}
+
+.athleteTable {
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+}
+
+.athleteTableHead,
+.athleteRow {
+    display: grid;
+    grid-template-columns: minmax(200px, 1.15fr) minmax(110px, .75fr) minmax(0, 1.6fr) 78px;
+    align-items: center;
+    gap: $space-3;
+    padding: 0 $space-3;
+}
+
+.athleteTableHead {
+    min-height: 38px;
+    border-radius: $radius-md $radius-md 0 0;
+    background: $color-bg-subtle;
+    color: $color-text-muted;
+    font-size: $text-xs;
+    font-weight: 700;
+}
+
+.athleteRow {
+    min-height: 74px;
+    padding-block: $space-2;
+    border-top: 1px solid $color-border;
+
+    &:hover {
+        background: $color-row-hover;
+    }
+}
+
+.athleteIdentity {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-width: 0;
+
+    > button {
+        flex: 0 0 auto;
+    }
+
+    > div:last-child {
+        min-width: 0;
+    }
+
+    strong {
+        display: block;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+
+        + span {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px 6px;
+            margin-top: 4px;
+            color: $color-text-muted;
+            font-size: $text-sm;
+        }
+    }
+}
+
+.genderMale {
+    @include admin.badge($color-xanh);
+    min-height: 22px;
+    padding: 1px $space-2;
+}
+
+.genderFemale {
+    @include admin.badge(rgb(150, 40, 91));
+    min-height: 22px;
+    padding: 1px $space-2;
+}
+
+.teamLink {
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: $radius-xs;
+    background: none;
+    color: $color-text;
+    font-size: $text-md;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+        color: $color-do;
+        text-decoration: underline;
+    }
+}
+
+.eventChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    > span:not(.warnBadge) {
+        padding: 3px $space-2;
+        border: 1px solid $color-border;
+        border-radius: $radius-xs;
+        background: $color-bg;
+        font-size: $text-xs;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+}
+
+.pagination {
+    @include admin.pagination;
+}
+
+@container danh-ba (max-width: 640px) {
+    .athleteTableHead {
+        display: none;
+    }
+
+    .athleteRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: $space-2;
+        padding: $space-3;
+
+        &:first-of-type {
+            border-top: 0;
+        }
+
+        > .rowActions {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        > .teamLink,
+        > .eventChips {
+            grid-column: 1 / -1;
+        }
+
+        > .teamLink {
+            color: $color-text-muted;
+        }
+    }
+}

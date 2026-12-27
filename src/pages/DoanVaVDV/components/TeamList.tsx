@@ -1,4 +1,6 @@
-import { Plus, Pencil, Trash2, UsersRound } from "lucide-react";
+import { useState } from "react";
+import { Plus, Pencil, Search, Trash2 } from "lucide-react";
+import { normalizeVi } from "../../../lib/utils/text";
 import styles from "../DoanVaVDV.module.scss";
 import type { Team } from "../types";
 import { type Directory } from "../hooks/useDirectory";
@@ -7,53 +9,76 @@ import { type PhotoPicker } from "../hooks/usePhotoPicker";
 
 export default function TeamList({
   teams,
+  totalAthletes,
   coQuyenSua,
   directory,
   editor,
   photoButton,
 }: {
   teams: Team[];
+  totalAthletes: number;
   coQuyenSua: boolean;
   directory: Directory;
   editor: TeamEditor;
   photoButton: PhotoPicker["photoButton"];
 }) {
-  const { filterTeamId, toggleTeamFilter } = directory;
+  const { filterTeamId, setFilterTeamId, setPage, toggleTeamFilter } = directory;
   const { openAddTeam, openEditTeam, deleteTeam } = editor;
+  const [search, setSearch] = useState("");
+  const shown = teams.filter((t) => normalizeVi(t.ten).includes(normalizeVi(search)));
+
   return (
-    <section className={styles.teamsCard}>
-      <div className={styles.teamsHeader}>
-        <div>
-          <div className={styles.sectionTitleRow}>
-            <h2 className={styles.teamsTitle}>Đoàn tham dự</h2>
-            <span className={styles.teamsCount}>{teams.length} đoàn</span>
-          </div>
-          <p className={styles.sectionNote}>
-            Bấm vào một đoàn để lọc nhanh danh sách VĐV bên dưới.
-          </p>
-        </div>
+    <section className={styles.teamPanel}>
+      <div className={styles.teamHead}>
+        <h2 className={styles.cardTitle}>Đoàn</h2>
         {coQuyenSua && (
-          <button className={styles.btnGhost} onClick={openAddTeam}>
+          <button type="button" className={styles.btnGhost} onClick={openAddTeam}>
             <Plus size={16} /> Thêm đoàn
           </button>
         )}
       </div>
 
-      <div className={styles.teamsList}>
-        {teams.map((t) => (
+      {teams.length > 8 && (
+        <label className={`${styles.searchBox} ${styles.teamSearch}`}>
+          <Search size={16} aria-hidden="true" />
+          <input
+            placeholder="Tìm đoàn..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Tìm đoàn"
+          />
+        </label>
+      )}
+
+      <div className={styles.teamRows}>
+        <div
+          className={`${styles.teamRow} ${filterTeamId === "all" ? styles.teamRowActive : ""}`}
+        >
+          <button
+            type="button"
+            className={styles.teamMain}
+            aria-pressed={filterTeamId === "all"}
+            onClick={() => {
+              setFilterTeamId("all");
+              setPage(1);
+            }}
+          >
+            <strong>Tất cả đoàn</strong>
+            <span>{totalAthletes} VĐV</span>
+          </button>
+        </div>
+        {shown.map((t) => (
           <div
             key={t.id}
-            className={`${styles.teamChip} ${
-              filterTeamId === t.id ? styles.teamChipActive : ""
-            }`}
+            className={`${styles.teamRow} ${filterTeamId === t.id ? styles.teamRowActive : ""}`}
           >
             {photoButton(
               "teams",
               t.id,
               t.ten,
-              <span className={styles.teamInitial} aria-hidden="true">
+              <span className={styles.teamLogo} aria-hidden="true">
                 {t.logoUrl ? (
-                  <img className={styles.teamLogo} src={t.logoUrl} alt="" />
+                  <img src={t.logoUrl} alt="" />
                 ) : (
                   t.ten.trim().charAt(0).toUpperCase()
                 )}
@@ -61,44 +86,41 @@ export default function TeamList({
             )}
             <button
               type="button"
-              className={styles.teamChipMain}
+              className={styles.teamMain}
+              aria-pressed={filterTeamId === t.id}
               onClick={() => toggleTeamFilter(t.id)}
-              title="Bấm để lọc VĐV theo đoàn này"
+              title={`Xem VĐV đoàn ${t.ten}`}
             >
-              <span className={styles.teamChipText}>
-                <span className={styles.teamChipName}>{t.ten}</span>
-                <span className={styles.teamChipCount}>{t.soVdv} VĐV</span>
-              </span>
+              <strong>{t.ten}</strong>
+              <span>{t.soVdv} VĐV</span>
             </button>
             {coQuyenSua && (
-              <div className={styles.teamChipActions}>
+              <div className={styles.rowActions}>
                 <button
                   type="button"
-                  className={styles.teamChipEdit}
                   onClick={() => openEditTeam(t)}
-                  aria-label={`Sửa tên đoàn ${t.ten}`}
-                  title="Sửa tên đoàn"
+                  aria-label={`Sửa đoàn ${t.ten}`}
+                  title="Sửa đoàn"
                 >
-                  <Pencil size={14} />
+                  <Pencil size={15} />
                 </button>
                 <button
                   type="button"
-                  className={styles.teamChipDelete}
+                  className={styles.dangerBtn}
                   onClick={() => deleteTeam(t)}
                   aria-label={`Xóa đoàn ${t.ten}`}
                   title="Xóa đoàn"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={15} />
                 </button>
               </div>
             )}
           </div>
         ))}
-        {teams.length === 0 && (
-          <div className={styles.teamsEmpty}>
-            <UsersRound size={22} />
-            <span>Chưa có đoàn nào</span>
-          </div>
+        {teams.length === 0 ? (
+          <p className={styles.teamsEmpty}>Chưa có đoàn nào. Thêm từng đoàn hoặc nhập từ Excel.</p>
+        ) : (
+          shown.length === 0 && <p className={styles.teamsEmpty}>Không có đoàn phù hợp.</p>
         )}
       </div>
     </section>

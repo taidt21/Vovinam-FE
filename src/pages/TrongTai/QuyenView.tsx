@@ -254,7 +254,7 @@ function QuyenScoringPanel({
           {soLuongThamGia && (
             <div className={styles.soLuongThamGia}>
               {soLuongThamGia.laDongDoi
-                ? `${soLuongThamGia.soLuong} team`
+                ? `${soLuongThamGia.soLuong} đội`
                 : `${soLuongThamGia.soLuong} VĐV`}{" "}
               trong nội dung này
             </div>

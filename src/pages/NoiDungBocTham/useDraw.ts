@@ -10,7 +10,13 @@ import { apiGet, apiPut } from "../../lib/api/api";
 import { laAdmin } from "../../lib/api/adminAuth";
 import { fetchEvents } from "../../lib/api/eventsApi";
 import { formatEventNhomTuoi, compareNhomTuoi } from "../../lib/utils/nhomTuoi";
-import { getAthletesForEvent, deriveSquadsForEvent, type DerivedSquad } from "./participants";
+import {
+  countRegistrations,
+  deriveSquadsForEvent,
+  getAthletesForEvent,
+  isEventDrawn,
+  type DerivedSquad,
+} from "./participants";
 import type { PerformanceOrderWire as PerformanceOrder } from "../../lib/api/performanceOrderApi";
 
 export function useDraw() {
@@ -61,6 +67,21 @@ export function useDraw() {
         .filter((ev) => ev.loai === tab)
         .sort((a, b) => compareNhomTuoi(a.nhomTuoi, b.nhomTuoi)),
     [events, tab],
+  );
+  const drawnIds = useMemo(
+    () =>
+      new Set(
+        events
+          .filter((ev) =>
+            isEventDrawn(ev, bracketsByEvent, orderByEvent, squadOrderByEvent),
+          )
+          .map((ev) => ev.id),
+      ),
+    [events, bracketsByEvent, orderByEvent, squadOrderByEvent],
+  );
+  const soDangKy = useMemo(
+    () => countRegistrations(events, athletes),
+    [events, athletes],
   );
   const selected = eventsInTab.find((ev) => ev.id === selectedId) ?? eventsInTab[0];
   const nhomTuoiLabel = selected ? formatEventNhomTuoi(selected.nhomTuoi) : "";
@@ -202,6 +223,9 @@ export function useDraw() {
     }
   };
   return {
+    events,
+    drawnIds,
+    soDangKy,
     teams,
     tab,
     setTab,

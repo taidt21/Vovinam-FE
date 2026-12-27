@@ -1,16 +1,16 @@
-/** @format */
-
 import { useHubData } from "../../lib/realtime/useHubData";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FileDown, FileText } from "lucide-react";
 import type { AthleteRecord, Match, Tournament } from "../../types";
 import { fetchEvents } from "../../lib/api/eventsApi";
 import { apiGet } from "../../lib/api/api";
 import { numberDoiKhangMatches } from "../../lib/domain/bracket";
-import { compareNhomTuoi, formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
+import { compareNhomTuoi } from "../../lib/utils/nhomTuoi";
 import { fetchStandings } from "../../lib/api/standingsApi";
 import type { Standings } from "../../lib/domain/medals";
 import { toAthleteArray } from "./helpers";
+import type { TienDo } from "./types";
+import ResultEventPanel from "./components/ResultEventPanel";
 import TongSapTab from "./tabs/TongSapTab";
 import DoiKhangResultView from "./tabs/DoiKhangResultView";
 import QuyenResultView from "./tabs/QuyenResultView";
@@ -53,6 +53,14 @@ const emptyStandings: Standings = {
   quyen: {},
   medalTally: [],
 };
+
+const TABS = [
+  { ma: "tong_sap", ten: "Tổng sắp" },
+  { ma: "doi_khang", ten: "Đối kháng" },
+  { ma: "quyen", ten: "Quyền" },
+] as const;
+type Tab = (typeof TABS)[number]["ma"];
+
 const readTournament = () => apiGet<Tournament>("/tournament");
 
 // Sửa một phiếu chưa khóa chưa làm thay đổi danh sách điểm đã khóa.
@@ -99,12 +107,10 @@ export default function KetQua() {
   const loading = sources.some((source) => source.status !== "ready");
   const failed = sources.some((source) => source.status === "error");
   const canExport = sources.every((source) => source.isCurrent);
-  const [tab, setTab] = useState<"tong_sap" | "doi_khang" | "quyen">(
-    "tong_sap",
-  );
+  const [tab, setTab] = useState<Tab>("tong_sap");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-  const [eventSearch, setEventSearch] = useState("");
   const [exporting, setExporting] = useState<"word" | "pdf" | null>(null);
+  const detailRef = useRef<HTMLElement>(null);
 
   const athleteName = (id: string | null): string =>
     id ? (athletes.find((a) => a.id === id)?.hoTen ?? "—") : "—";
@@ -145,15 +151,6 @@ export default function KetQua() {
   );
 
   const eventsInTab = tab === "doi_khang" ? doiKhangEvents : quyenEvents;
-  const normalizedSearch = eventSearch.trim().toLocaleLowerCase("vi");
-  const filteredEvents = normalizedSearch
-    ? eventsInTab.filter((ev) =>
-        `${ev.ten} ${formatEventNhomTuoi(ev.nhomTuoi)}`
-          .toLocaleLowerCase("vi")
-          .includes(normalizedSearch),
-      )
-    : eventsInTab;
-
   const selected =
     events.find(
       (e) => e.id === selectedEventId && eventsInTab.some((x) => x.id === e.id),
@@ -171,10 +168,39 @@ export default function KetQua() {
     () => new Map(numbered.map((x) => [x.match.id, x.so])),
     [numbered],
   );
-  const completedDoiKhang = matches.filter(
-    (m) => m.trangThai === "da_hoan_thanh",
-  ).length;
-  const completedQuyen = quyenLuotHoanThanh.length;
+
+  const tienDo = useMemo(() => {
+    const theoNoiDung = new Map<string, TienDo>();
+    for (const ev of doiKhangEvents) {
+      const list = matches.filter((m) => m.eventId === ev.id);
+      theoNoiDung.set(ev.id, {
+        xong: list.filter((m) => m.trangThai === "da_hoan_thanh").length,
+        tong: list.length,
+        coKetQua: !!doiKhang[ev.id],
+        choPhanHang: false,
+      });
+    }
+    for (const ev of quyenEvents) {
+      const list = orders.filter((o) => o.eventId === ev.id);
+      const turns = quyenLuotHoanThanh.filter((x) => x.eventId === ev.id);
+      theoNoiDung.set(ev.id, {
+        xong: list.filter((o) =>
+          turns.some((x) => x.athleteId === o.athleteId && x.teamId === o.teamId),
+        ).length,
+        tong: list.length,
+        coKetQua: !!quyen[ev.id]?.hoanThanh,
+        choPhanHang: !!quyen[ev.id]?.choPhanHang,
+      });
+    }
+    return theoNoiDung;
+  }, [doiKhangEvents, quyenEvents, matches, orders, quyenLuotHoanThanh, doiKhang, quyen]);
+
+  const demKetQua = (list: typeof events) =>
+    `${list.filter((ev) => tienDo.get(ev.id)?.coKetQua).length}/${list.length}`;
+  const demXong = (list: typeof events) => {
+    const cac = list.map((ev) => tienDo.get(ev.id)!);
+    return `${cac.reduce((n, t) => n + t.xong, 0)}/${cac.reduce((n, t) => n + t.tong, 0)}`;
+  };
 
   const tenGiai = reportTitle(tournament?.ten);
 
@@ -207,118 +233,92 @@ export default function KetQua() {
     }
   };
 
-  const selectTab = (nextTab: "tong_sap" | "doi_khang" | "quyen") => {
+  const selectTab = (nextTab: Tab) => {
     setTab(nextTab);
     setSelectedEventId(null);
-    setEventSearch("");
+  };
+
+  const chonNoiDung = (id: string) => {
+    setSelectedEventId(id);
+    // Màn hẹp xếp chi tiết bên dưới danh sách: cuộn xuống để thấy ngay.
+    const detail = detailRef.current;
+    if (detail && detail.getBoundingClientRect().top > window.innerHeight / 2) {
+      detail.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   if (loading)
     return (
       <div className={styles.page}>
-        <div className={styles.loadingCard}>
-          <span className={styles.loadingDot} />
-          <div>
-            <strong>Đang cập nhật kết quả</strong>
-            <p>
-              {failed
-                ? "Chưa tải được dữ liệu. Đang thử kết nối lại…"
-                : "Hệ thống đang tải dữ liệu thi đấu mới nhất."}
-            </p>
-          </div>
+        <div className={styles.emptyState} role="status">
+          {failed
+            ? "Chưa tải được dữ liệu. Đang thử kết nối lại…"
+            : "Đang tải dữ liệu..."}
         </div>
       </div>
     );
 
   return (
     <div className={styles.page}>
-      <FullscreenButton />
       <header className={styles.pageHeader}>
-        <div className={styles.headerIntro}>
-          <span className={styles.eyebrow}>Kết quả thi đấu</span>
-          <h1 className={styles.title}>Kết quả & báo cáo</h1>
-          <p className={styles.pageDescription}>
-            Theo dõi huy chương, kết quả đối kháng và điểm quyền theo từng nội
-            dung.
+        <div>
+          <span className={styles.pageEyebrow}>Kết quả thi đấu</span>
+          <h1 className={styles.pageTitle}>Kết quả & báo cáo</h1>
+          <p className={styles.pageSubtitle}>
+            Xem huy chương, kết quả từng nội dung và xuất file báo cáo.
           </p>
         </div>
-
-        <div className={styles.headerTools}>
-          <div className={styles.headerStats}>
-            <div className={styles.headerStat}>
-              <strong>{medalTally.length}</strong>
-              <span>Đoàn có huy chương</span>
-            </div>
-            <div className={styles.headerStat}>
-              <strong>{completedDoiKhang}</strong>
-              <span>Trận đối kháng xong</span>
-            </div>
-            <div className={styles.headerStat}>
-              <strong>{completedQuyen}</strong>
-              <span>Lượt quyền xong</span>
-            </div>
-          </div>
-
-          <div className={styles.exportPanel}>
-            <div className={styles.exportPanelLabel}>
-              <strong>Xuất kết quả</strong>
-              <span>Chọn định dạng phù hợp mục đích sử dụng</span>
-            </div>
-            <div className={styles.exportActions}>
-              <button
-                type="button"
-                className={styles.exportWordBtn}
-                onClick={handleExportWord}
-                disabled={exporting !== null || !canExport}>
-                <span className={styles.exportBtnIcon}>
-                  <FileText size={19} />
-                </span>
-                <span className={styles.exportBtnText}>
-                  <strong>
-                    {exporting === "word" ? "Đang xuất..." : "Xuất Word"}
-                  </strong>
-                  <small>Báo cáo .docx</small>
-                </span>
-              </button>
-              <button
-                type="button"
-                className={styles.exportPdfBtn}
-                onClick={handleExportPdf}
-                disabled={exporting !== null || !canExport}>
-                <span className={styles.exportBtnIcon}>
-                  <FileDown size={19} />
-                </span>
-                <span className={styles.exportBtnText}>
-                  <strong>
-                    {exporting === "pdf" ? "Đang xuất..." : "Xuất PDF"}
-                  </strong>
-                  <small>Bản trao giải .pdf</small>
-                </span>
-              </button>
-            </div>
+        <div className={styles.exports} role="group" aria-label="Xuất kết quả">
+          <span>Xuất kết quả</span>
+          <div>
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={handleExportWord}
+              disabled={exporting !== null || !canExport}
+            >
+              <FileText size={16} />
+              {exporting === "word" ? "Đang xuất..." : "Báo cáo Word"}
+            </button>
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={handleExportPdf}
+              disabled={exporting !== null || !canExport}
+            >
+              <FileDown size={16} />
+              {exporting === "pdf" ? "Đang xuất..." : "Bản trao giải PDF"}
+            </button>
+            <FullscreenButton />
           </div>
         </div>
       </header>
 
-      <div className={styles.tabsBar} role="tablist" aria-label="Loại kết quả">
-        <button
-          className={tab === "tong_sap" ? styles.tabActive : styles.tab}
-          onClick={() => selectTab("tong_sap")}>
-          <span>Tổng sắp huy chương</span>
-          <span className={styles.tabCount}>{medalTally.length}</span>
-        </button>
-        <button
-          className={tab === "doi_khang" ? styles.tabActive : styles.tab}
-          onClick={() => selectTab("doi_khang")}>
-          <span>Đối kháng</span>
-          <span className={styles.tabCount}>{doiKhangEvents.length}</span>
-        </button>
-        <button
-          className={tab === "quyen" ? styles.tabActive : styles.tab}
-          onClick={() => selectTab("quyen")}>
-          <span>Quyền</span>
-          <span className={styles.tabCount}>{quyenEvents.length}</span>
-        </button>
+      <div className={styles.tabsRow}>
+        <div className={styles.tabs} role="tablist" aria-label="Loại kết quả">
+          {TABS.map(({ ma, ten }) => (
+            <button
+              key={ma}
+              type="button"
+              role="tab"
+              aria-selected={ma === tab}
+              className={ma === tab ? styles.tabActive : styles.tab}
+              onClick={() => selectTab(ma)}
+            >
+              {ten}
+              {ma !== "tong_sap" && (
+                <small>
+                  <span>có kết quả </span>
+                  {demKetQua(ma === "quyen" ? quyenEvents : doiKhangEvents)}
+                </small>
+              )}
+            </button>
+          ))}
+        </div>
+        <span className={styles.total}>
+          Đã xong: <strong>{demXong(doiKhangEvents)}</strong> trận đối kháng,{" "}
+          <strong>{demXong(quyenEvents)}</strong> lượt quyền
+        </span>
       </div>
 
       {tab === "tong_sap" ? (
@@ -332,88 +332,50 @@ export default function KetQua() {
           }}
         />
       ) : (
-        <div className={styles.body}>
-          <aside className={styles.sidebar}>
-            <div className={styles.sidebarHead}>
-              <div>
-                <span className={styles.sidebarEyebrow}>
-                  Danh sách nội dung
-                </span>
-                <strong>{tab === "doi_khang" ? "Đối kháng" : "Quyền"}</strong>
-              </div>
-              <span className={styles.sidebarCount}>{eventsInTab.length}</span>
-            </div>
-
-            <label className={styles.searchBox}>
-              <span className={styles.searchIcon}>⌕</span>
-              <input
-                value={eventSearch}
-                onChange={(e) => setEventSearch(e.target.value)}
-                placeholder="Tìm nội dung, nhóm tuổi..."
-              />
-            </label>
-
-            <div className={styles.eventList}>
-              {filteredEvents.map((ev) => (
-                <button
-                  key={ev.id}
-                  className={
-                    ev.id === selected?.id
-                      ? styles.eventItemActive
-                      : styles.eventItem
-                  }
-                  onClick={() => setSelectedEventId(ev.id)}>
-                  <span className={styles.eventName}>{ev.ten}</span>
-                  <span className={styles.eventMeta}>
-                    {formatEventNhomTuoi(ev.nhomTuoi)}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {filteredEvents.length === 0 && (
-              <p className={styles.emptySidebar}>
-                {eventsInTab.length === 0
-                  ? `Chưa có nội dung nào ${tab === "doi_khang" ? "đã bốc thăm" : "đã xếp lịch thi"}.`
-                  : "Không tìm thấy nội dung phù hợp."}
-              </p>
-            )}
-          </aside>
-
-          <section className={styles.main}>
-            {!selected ? (
-              <div className={styles.emptyMain}>
-                <strong>Chưa có nội dung để hiển thị</strong>
-                <p>
-                  Chọn một nội dung ở danh sách bên trái khi dữ liệu đã sẵn
-                  sàng.
+        <div className={styles.workspace}>
+          <div className={styles.workspaceGrid}>
+            <ResultEventPanel
+              key={tab}
+              events={eventsInTab}
+              selectedId={selected?.id}
+              tienDo={tienDo}
+              donVi={tab === "doi_khang" ? "trận" : "lượt"}
+              emptyText="Chưa có nội dung nào đã bốc thăm"
+              onSelect={chonNoiDung}
+            />
+            <section ref={detailRef} className={styles.detail} aria-label="Kết quả nội dung">
+              {!selected ? (
+                <p className={styles.emptyState}>
+                  Chưa có nội dung để hiển thị. Bốc thăm ở trang Nội dung & bốc thăm trước.
                 </p>
-              </div>
-            ) : tab === "doi_khang" ? (
-              <DoiKhangResultView
-                event={selected}
-                medals={doiKhang[selected.id]}
-                matches={matches.filter((m) => m.eventId === selected.id)}
-                athletes={toAthleteArray(athletes)}
-                teams={teams}
-                soByMatchId={soByMatchId}
-                athleteTeamName={athleteTeamName}
-                athleteName={athleteName}
-              />
-            ) : (
-              <QuyenResultView
-                event={selected}
-                orders={orders.filter((o) => o.eventId === selected.id)}
-                scores={quyenScores.filter((s) => s.eventId === selected.id)}
-                quyenLuotHoanThanh={quyenLuotHoanThanh}
-                athleteName={athleteName}
-                athleteTeamName={athleteTeamName}
-                teamName={teamName}
-                thanhVienCuaDoi={thanhVienCuaDoi}
-                result={quyen[selected.id]}
-              />
-            )}
-          </section>
+              ) : tab === "doi_khang" ? (
+                <DoiKhangResultView
+                  event={selected}
+                  tienDo={tienDo.get(selected.id)!}
+                  medals={doiKhang[selected.id]}
+                  matches={matches.filter((m) => m.eventId === selected.id)}
+                  athletes={toAthleteArray(athletes)}
+                  teams={teams}
+                  soByMatchId={soByMatchId}
+                  athleteTeamName={athleteTeamName}
+                  athleteName={athleteName}
+                />
+              ) : (
+                <QuyenResultView
+                  event={selected}
+                  tienDo={tienDo.get(selected.id)!}
+                  orders={orders.filter((o) => o.eventId === selected.id)}
+                  scores={quyenScores.filter((s) => s.eventId === selected.id)}
+                  quyenLuotHoanThanh={quyenLuotHoanThanh}
+                  athleteName={athleteName}
+                  athleteTeamName={athleteTeamName}
+                  teamName={teamName}
+                  thanhVienCuaDoi={thanhVienCuaDoi}
+                  result={quyen[selected.id]}
+                />
+              )}
+            </section>
+          </div>
         </div>
       )}
     </div>

@@ -129,19 +129,21 @@ export default function InSoDoDoiKhang() {
       {doiKhangEvents.map((ev) => (
         <section key={ev.id} className={styles.bracketPage}>
           <h1 className={styles.eventTitle}>{bracketTitle(ev)}</h1>
-          <div
-            ref={(el) => {
-              if (el) pageRefs.current.set(ev.id, el);
-            }}
-            className={styles.captureArea}
-          >
-            <BracketView
-              matches={bracketsByEvent[ev.id] ?? []}
-              athletes={athletesFor(ev.id)}
-              teams={teams}
-              soByMatchId={soByMatchId}
-              khongCuon
-            />
+          <div className={styles.scrollX}>
+            <div
+              ref={(el) => {
+                if (el) pageRefs.current.set(ev.id, el);
+              }}
+              className={styles.captureArea}
+            >
+              <BracketView
+                matches={bracketsByEvent[ev.id] ?? []}
+                athletes={athletesFor(ev.id)}
+                teams={teams}
+                soByMatchId={soByMatchId}
+                khongCuon
+              />
+            </div>
           </div>
         </section>
       ))}

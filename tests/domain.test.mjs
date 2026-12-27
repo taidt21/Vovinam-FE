@@ -261,3 +261,18 @@ test("Đồng hồ chỉ về 0 khi thật sự hết giờ, không nhảy số 
   assert.equal(left("dang_thi", 60, -0.3), 60);
   assert.equal(left("tam_dung", 42.3), left("dang_thi", 60, 17.7));
 });
+
+test("Hạng cân đọc Dưới, Trên từ tên nội dung", async () => {
+  const { moTaHangCan } = await load("pages/ThietLapGiai/eventLabels");
+  for (const [ten, hangCan, nhan, phu, thuTu] of [
+    ["Đối kháng Nam - dưới 30kg (trên 27kg)", 30, "Dưới 30 kg", "trên 27kg", -1],
+    ["Đối kháng Nam - 33kg", 33, "33 kg", "", 0],
+    ["đối kháng nam - Trên 39 kg", 39, "Trên 39 kg", "", 1],
+    ["Đối kháng Nam 51-54 kg", 54, "54 kg", "51-54 kg", 0],
+    ["Đối kháng Nam - trên 39kg", 40, "40 kg", "trên 39kg", 0],
+    ["Đối kháng Nam - 130kg", 30, "30 kg", "130kg", 0],
+    ["Đối kháng Nam - dưới 30kg".normalize("NFD"), 30, "Dưới 30 kg", "", -1],
+    ["Hạng tự do", undefined, "Chưa đặt hạng cân", "Hạng tự do", 0],
+  ])
+    assert.deepEqual(moTaHangCan({ ten, gioiTinh: "nam", hangCan }), { nhan, phu, thuTu }, ten);
+});

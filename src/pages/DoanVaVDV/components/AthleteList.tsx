@@ -1,20 +1,17 @@
-import { Search, Pencil, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, Pencil, Trash2, X } from "lucide-react";
 import AthleteAvatar from "../../../components/AthleteAvatar/AthleteAvatar";
 import { defaultPortrait } from "../../../lib/utils/portrait";
 import styles from "../DoanVaVDV.module.scss";
-import type { Team } from "../types";
 import { formatNhomTuoi, PAGE_SIZE, type Directory } from "../hooks/useDirectory";
 import { type AthleteEditor } from "../hooks/useAthleteEditor";
 import { type PhotoPicker } from "../hooks/usePhotoPicker";
 
 export default function AthleteList({
-  teams,
   coQuyenSua,
   directory,
   editor,
   photoButton,
 }: {
-  teams: Team[];
   coQuyenSua: boolean;
   directory: Directory;
   editor: AthleteEditor;
@@ -24,7 +21,6 @@ export default function AthleteList({
     activeTeam,
     search,
     setSearch,
-    filterTeamId,
     setFilterTeamId,
     page,
     setPage,
@@ -34,217 +30,157 @@ export default function AthleteList({
     totalPages,
     pageItems,
     toggleTeamFilter,
+    chiChuaDangKy,
+    toggleChuaDangKy,
   } = directory;
   const { openEditAthlete, deleteAthlete } = editor;
+  const hasFilters = search !== "" || activeTeam || chiChuaDangKy;
+  const clearFilters = () => {
+    setSearch("");
+    setFilterTeamId("all");
+    if (chiChuaDangKy) toggleChuaDangKy();
+    setPage(1);
+  };
+
   return (
-    <section className={styles.athleteSection}>
-      <div className={styles.athleteSectionHead}>
-        <div>
-          <div className={styles.sectionTitleRow}>
-            <h2>Danh sách vận động viên</h2>
-            <span className={styles.resultBadge}>{filtered.length} VĐV</span>
-          </div>
-          <p className={styles.sectionNote}>
-            {activeTeam
-              ? `Đang lọc theo đoàn ${activeTeam.ten}.`
-              : "Tìm theo tên, năm sinh, đơn vị hoặc nội dung đăng ký."}
-          </p>
+    <section className={styles.athletePanel}>
+      <div className={styles.athleteHead}>
+        <div className={styles.cardTitleRow}>
+          <h2 className={styles.cardTitle}>{activeTeam ? activeTeam.ten : "Vận động viên"}</h2>
+          <span className={styles.countBadge}>{filtered.length} VĐV</span>
+          {chiChuaDangKy && <span className={styles.warnBadge}>Chưa đăng ký nội dung</span>}
         </div>
-        {activeTeam && (
-          <button
-            type="button"
-            className={styles.clearTeamBtn}
-            onClick={() => {
-              setFilterTeamId("all");
-              setPage(1);
-            }}
-          >
-            <X size={15} /> Bỏ lọc đoàn
+        {hasFilters && (
+          <button type="button" className={styles.clearBtn} onClick={clearFilters}>
+            <X size={15} /> Bỏ lọc
           </button>
         )}
       </div>
 
-      <div className={styles.filters}>
-        <label className={styles.searchBox}>
-          <Search size={18} />
-          <input
-            placeholder="Tìm VĐV, năm sinh, nhóm tuổi, đơn vị, nội dung..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Tìm vận động viên"
-          />
-          {search && (
-            <button
-              type="button"
-              className={styles.searchClear}
-              onClick={() => {
-                setSearch("");
-                setPage(1);
-              }}
-              aria-label="Xóa từ khóa tìm kiếm"
-            >
-              <X size={15} />
-            </button>
-          )}
-        </label>
-        <select
-          className={styles.teamFilter}
-          value={filterTeamId}
+      <label className={styles.searchBox}>
+        <Search size={17} aria-hidden="true" />
+        <input
+          placeholder="Tìm tên, năm sinh, đoàn, nội dung..."
+          value={search}
           onChange={(e) => {
-            setFilterTeamId(e.target.value);
+            setSearch(e.target.value);
             setPage(1);
           }}
-        >
-          <option value="all">Tất cả đoàn</option>
-          {teams.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.ten}
-            </option>
-          ))}
-        </select>
-      </div>
+          aria-label="Tìm vận động viên"
+        />
+      </label>
 
-      <div className={styles.card}>
-        <div className={styles.tableScroll}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Vận động viên</th>
-                <th>Thông tin</th>
-                <th>Đoàn</th>
-                <th>Nội dung đăng ký</th>
-                <th className={styles.actionHead}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pageItems.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    <div className={styles.athleteIdentity}>
-                      {photoButton(
-                        "athletes",
-                        a.id,
-                        a.hoTen,
-                        <AthleteAvatar
-                          name={a.hoTen}
-                          photoUrl={a.anhDaiDien}
-                          fallbackUrl={defaultPortrait(a.gioiTinh)}
-                          size={72}
-                        />,
-                      )}
-                      <div>
-                        <strong className={styles.athleteName}>{a.hoTen}</strong>
-                        <span className={styles.athleteYear}>Sinh năm {a.namSinh}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div className={styles.metaBadges}>
-                      <span
-                        className={`${styles.metaBadge} ${
-                          a.gioiTinh === "nam" ? styles.genderMale : styles.genderFemale
-                        }`}
-                      >
-                        {a.gioiTinh === "nam" ? "Nam" : "Nữ"}
-                      </span>
-                      <span className={styles.metaBadge}>
-                        Nhóm {formatNhomTuoi(a.nhomTuoi)}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className={styles.teamLink}
-                      onClick={() => toggleTeamFilter(a.teamId)}
-                      title="Lọc theo đoàn này"
-                    >
-                      {teamName(a.teamId)}
-                    </button>
-                  </td>
-                  <td>
-                    {a.eventIds.length > 0 ? (
-                      <div className={styles.noiDungList}>
-                        {a.eventIds.map((eid) => (
-                          <span key={eid} className={styles.noiDungChip}>
-                            {eventName(eid)}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className={styles.noEvent}>Chưa đăng ký</span>
-                    )}
-                  </td>
-                  <td className={styles.rowActions}>
-                    {coQuyenSua ? (
-                      <>
-                        <button
-                          className={styles.editAction}
-                          onClick={() => openEditAthlete(a)}
-                          title={`Sửa ${a.hoTen}`}
-                        >
-                          <Pencil size={15} />
-                          <span>Sửa</span>
-                        </button>
-                        <button
-                          onClick={() => deleteAthlete(a)}
-                          className={styles.deleteAction}
-                          title={`Xóa ${a.hoTen}`}
-                        >
-                          <Trash2 size={15} />
-                          <span>Xóa</span>
-                        </button>
-                      </>
-                    ) : (
-                      <span className={styles.readOnlyText}>Chỉ xem</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {pageItems.length === 0 && (
-                <tr>
-                  <td colSpan={5} className={styles.empty}>
-                    <div className={styles.emptyState}>
-                      <Search size={24} />
-                      <strong>Không có VĐV phù hợp</strong>
-                      <span>Thử đổi từ khóa hoặc bỏ bộ lọc đoàn.</span>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      {pageItems.length === 0 ? (
+        <div className={styles.emptyState}>
+          <strong>{hasFilters ? "Không có VĐV phù hợp" : "Chưa có VĐV nào"}</strong>
+          <span>
+            {hasFilters
+              ? "Thử đổi từ khóa hoặc bỏ lọc."
+              : "Thêm từng VĐV hoặc nhập cả danh sách từ Excel."}
+          </span>
         </div>
+      ) : (
+        <div className={styles.athleteTable}>
+          <div className={styles.athleteTableHead} aria-hidden="true">
+            <span>Họ tên</span>
+            <span>Đoàn</span>
+            <span>Nội dung đăng ký</span>
+            <span />
+          </div>
+          {pageItems.map((a) => (
+            <div key={a.id} className={styles.athleteRow}>
+              <div className={styles.athleteIdentity}>
+                {photoButton(
+                  "athletes",
+                  a.id,
+                  a.hoTen,
+                  <AthleteAvatar
+                    name={a.hoTen}
+                    photoUrl={a.anhDaiDien}
+                    fallbackUrl={defaultPortrait(a.gioiTinh)}
+                    size={56}
+                  />,
+                )}
+                <div>
+                  <strong>{a.hoTen}</strong>
+                  <span>
+                    <span className={a.gioiTinh === "nam" ? styles.genderMale : styles.genderFemale}>
+                      {a.gioiTinh === "nam" ? "Nam" : "Nữ"}
+                    </span>
+                    {a.namSinh} · Nhóm {formatNhomTuoi(a.nhomTuoi)}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={styles.teamLink}
+                onClick={() => toggleTeamFilter(a.teamId)}
+                title={activeTeam ? "Bỏ lọc đoàn này" : "Chỉ xem đoàn này"}
+              >
+                {teamName(a.teamId)}
+              </button>
+              <div className={styles.eventChips}>
+                {a.eventIds.length > 0 ? (
+                  a.eventIds.map((eid) => <span key={eid}>{eventName(eid)}</span>)
+                ) : (
+                  <span className={styles.warnBadge}>Chưa đăng ký</span>
+                )}
+              </div>
+              {coQuyenSua && (
+                <div className={styles.rowActions}>
+                  <button
+                    type="button"
+                    onClick={() => openEditAthlete(a)}
+                    aria-label={`Sửa ${a.hoTen}`}
+                    title="Sửa"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.dangerBtn}
+                    onClick={() => deleteAthlete(a)}
+                    aria-label={`Xóa ${a.hoTen}`}
+                    title="Xóa"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
+      {filtered.length > PAGE_SIZE && (
         <div className={styles.pagination}>
           <span>
-            Hiển thị {pageItems.length ? (page - 1) * PAGE_SIZE + 1 : 0}–
-            {(page - 1) * PAGE_SIZE + pageItems.length} của {filtered.length}
+            {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + pageItems.length} trong{" "}
+            {filtered.length} VĐV
           </span>
-          <div className={styles.pageBtns}>
+          <div>
             <button
+              type="button"
               disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
+              onClick={() => setPage(page - 1)}
               aria-label="Trang trước"
             >
-              ‹
+              <ChevronLeft size={18} />
             </button>
             <span>
               Trang <strong>{page}</strong> / {totalPages}
             </span>
             <button
+              type="button"
               disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => setPage(page + 1)}
               aria-label="Trang sau"
             >
-              ›
+              <ChevronRight size={18} />
             </button>
           </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

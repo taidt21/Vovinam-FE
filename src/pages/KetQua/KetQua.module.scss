@@ -1,8 +1,4 @@
-// Thứ tự nạp quyết định thứ tự ưu tiên của các quy tắc CSS.
-@use './styles/header';
-@use './styles/navigation';
-@use './styles/event';
-@use './styles/medals';
-@use './styles/quyen';
-@use './styles/standings';
-@use './styles/responsive';
+@use './styles/khung';
+@use './styles/danh-sach';
+@use './styles/chi-tiet';
+@use './styles/tong-sap';

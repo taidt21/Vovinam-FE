@@ -17,7 +17,9 @@ import {
 import Modal from "../../../components/Modal/Modal";
 import { LY_DO_OPTIONS } from "../helpers";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
+import { khopTuKhoa } from "../../../lib/utils/text";
 import styles from "../BanThuKy.module.scss";
+import nut from "./doiKhang/DieuHanhDoiKhang.module.scss";
 
 import { nhanVong, scheduleStatus, type ScheduleFilter } from "./doiKhang/scheduleStatus";
 
@@ -122,10 +124,8 @@ export default function DoiKhangScheduleTab({
   }, [numbered, rowStatus]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase("vi");
     return numbered.filter((item) => {
       if (filter !== "tat_ca" && rowStatus(item) !== filter) return false;
-      if (!q) return true;
       const event = eventOf(item.event.id);
       const searchable = [
         `#${item.so}`,
@@ -135,49 +135,30 @@ export default function DoiKhangScheduleTab({
         athleteName(item.match.athleteRedId) ?? "",
         athleteName(item.match.athleteBlueId) ?? "",
       ]
-        .join(" ")
-        .toLocaleLowerCase("vi");
-      return searchable.includes(q);
+        .join(" ");
+      return khopTuKhoa(searchable, query);
     });
   }, [numbered, query, filter, eventOf, athleteName, rowStatus]);
 
-  return (
-    <section className={`${styles.listCard} ${styles.scheduleCard}`}>
-      <div className={styles.scheduleHeader}>
-        <div>
-          <span className={styles.sectionEyebrow}>Lịch thi đấu</span>
-          <h2 className={styles.scheduleTitle}>Đối kháng</h2>
-          <p className={styles.scheduleDescription}>
-            Chọn trận để đưa vào {courtName || "sân hiện tại"}. Trận đang diễn
-            ra luôn được ưu tiên hiển thị trạng thái rõ ràng.
-          </p>
-        </div>
-        <div className={styles.scheduleStats}>
-          <div className={styles.scheduleStat}>
-            <strong>{numbered.length}</strong>
-            <span>Tổng trận</span>
-          </div>
-          <div className={styles.scheduleStat}>
-            <strong>{counts.san_sang}</strong>
-            <span>Sẵn sàng</span>
-          </div>
-          <div className={styles.scheduleStat}>
-            <strong>{counts.da_xong}</strong>
-            <span>Đã xong</span>
-          </div>
-        </div>
-      </div>
+  // Chỉ trận kế tiếp có nút đỏ, các trận sau dùng nút viền cho dễ nhìn.
+  const nextId = numbered.find((item) => rowStatus(item) === "san_sang")?.match.id;
+  const openQuickFinish = (item: NumberedMatch, side: "do" | "xanh") => {
+    setQuickFinishItem(item);
+    setQuickFinishSide(side);
+    setQuickLyDo("");
+  };
 
+  return (
+    <section className={styles.schedule} aria-label="Lịch thi đấu đối kháng">
       {trueCourtBusy && (
-        <div className={styles.busyBanner}>
-          <span className={styles.busyDot} />
-          <strong>{courtName} đang có trận.</strong>
-          <span>Kết thúc hoặc tạm xử lý trận hiện tại trước khi mở trận khác.</span>
-        </div>
+        <p className={styles.busyBanner} role="status">
+          <strong>{courtName} đang có trận.</strong> Kết thúc trận hiện tại trước khi mở
+          trận khác.
+        </p>
       )}
 
       <div className={styles.scheduleToolbar}>
-        <label className={styles.scheduleSearch}>
+        <label className={styles.searchBox}>
           <Search size={16} aria-hidden="true" />
           <input
             value={query}
@@ -191,18 +172,16 @@ export default function DoiKhangScheduleTab({
             <button
               key={item.value}
               type="button"
-              className={filter === item.value ? styles.filterActive : styles.filterBtn}
+              aria-pressed={filter === item.value}
               onClick={() => setFilter(item.value)}>
               {item.label}
-              {item.value !== "tat_ca" && (
-                <span className={styles.filterCount}>{counts[item.value]}</span>
-              )}
+              <span>{item.value === "tat_ca" ? numbered.length : counts[item.value]}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className={`${styles.listBody} ${styles.scheduleList}`}>
+      <div>
         {filtered.map((item) => {
           const { event, match, so } = item;
           const currentEvent = eventOf(event.id) ?? event;
@@ -221,50 +200,42 @@ export default function DoiKhangScheduleTab({
           return (
             <div
               key={match.id}
-              className={`${styles.listRow} ${styles.scheduleRow} ${
-                daXong ? styles.scheduleRowDone : ""
-              } ${rowStatus(item) === "dang_thi" ? styles.scheduleRowLive : ""}`}>
+              className={`${styles.scheduleRow} ${
+                rowStatus(item) === "dang_thi" ? styles.scheduleRowLive : ""
+              }`}>
               <div className={styles.matchNumberBlock}>
-                <span className={styles.listNo}>#{so}</span>
-                <span className={styles.roundTag}>{nhanVong(match.vong)}</span>
+                <strong>#{so}</strong>
+                <span>{nhanVong(match.vong)}</span>
               </div>
 
               <div className={styles.listInfo}>
                 <div className={styles.eventMetaLine}>
-                  <span className={styles.eventNameStrong}>{currentEvent.ten}</span>
-                  <span className={styles.metaPill}>
-                    {formatEventNhomTuoi(currentEvent.nhomTuoi)}
-                  </span>
+                  {currentEvent.ten}
+                  <span> · {formatEventNhomTuoi(currentEvent.nhomTuoi)}</span>
                 </div>
 
                 <div className={styles.competitorPair}>
-                  <div className={`${styles.competitor} ${styles.competitorRed}`}>
-                    <span className={styles.competitorSide}>Đỏ</span>
-                    <div className={styles.competitorInfo}>
-                      <strong className={loserSide === "do" ? styles.loserName : undefined}>
-                        {athleteName(match.athleteRedId) ?? "Chờ xác định"}
-                      </strong>
-                      {athleteTeam(match.athleteRedId) && (
-                        <span className={styles.competitorTeam}>
-                          {athleteTeam(match.athleteRedId)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <span className={styles.vsBadge}>VS</span>
-                  <div className={`${styles.competitor} ${styles.competitorBlue}`}>
-                    <span className={styles.competitorSide}>Xanh</span>
-                    <div className={styles.competitorInfo}>
-                      <strong className={loserSide === "xanh" ? styles.loserName : undefined}>
-                        {athleteName(match.athleteBlueId) ?? "Chờ xác định"}
-                      </strong>
-                      {athleteTeam(match.athleteBlueId) && (
-                        <span className={styles.competitorTeam}>
-                          {athleteTeam(match.athleteBlueId)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  {(["do", "xanh"] as const).map((side) => {
+                    const id = side === "do" ? match.athleteRedId : match.athleteBlueId;
+                    return (
+                      <div
+                        key={side}
+                        className={side === "do" ? styles.competitorRed : styles.competitorBlue}>
+                        <strong
+                          className={
+                            loserSide === side
+                              ? styles.loserName
+                              : id
+                                ? undefined
+                                : styles.competitorUnknown
+                          }
+                          aria-label={`${side === "do" ? "Đỏ" : "Xanh"}: ${athleteName(id) ?? "Chờ xác định"}${loserSide === side ? " (thua)" : ""}`}>
+                          {athleteName(id) ?? "Chờ xác định"}
+                        </strong>
+                        {athleteTeam(id) && <span>{athleteTeam(id)}</span>}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -274,22 +245,19 @@ export default function DoiKhangScheduleTab({
                     <span className={styles.resultTag}>Đã hoàn thành</span>
                     <div className={styles.listActions}>
                       <button
-                        className={styles.reviewBtn}
                         onClick={() => onReviewMatch(item)}
                         title="Xem lại toàn bộ diễn biến trận này (chỉ đọc)">
-                        <Eye size={13} /> Xem lại
+                        <Eye size={15} /> Xem lại
                       </button>
                       <button
-                        className={styles.editBtn}
                         onClick={() => openEdit(item)}
                         title="Sửa lại người thắng hoặc lý do">
-                        <Pencil size={13} /> Sửa
+                        <Pencil size={15} /> Sửa
                       </button>
                       <button
-                        className={styles.replayBtn}
                         onClick={() => onReplay(match, event.id)}
                         title="Xoá kết quả, cho thi đấu lại từ đầu">
-                        <RotateCcw size={13} /> Đấu lại
+                        <RotateCcw size={15} /> Đấu lại
                       </button>
                     </div>
                   </>
@@ -304,7 +272,7 @@ export default function DoiKhangScheduleTab({
                 ) : readyToPlay ? (
                   <>
                     <button
-                      className={styles.startBtn}
+                      className={match.id === nextId ? styles.btnPrimary : styles.btnGhost}
                       disabled={trueCourtBusy}
                       onClick={() => onStart(event.id, match.id)}
                       title={
@@ -315,26 +283,18 @@ export default function DoiKhangScheduleTab({
                       Bắt đầu tại {courtName}
                     </button>
                     <div className={styles.quickResultActions}>
-                      <span>Kết quả nhanh:</span>
+                      <span>Xử nhanh:</span>
                       <button
-                        className={styles.quickBtnDo}
+                        className={styles.quickDo}
                         disabled={trueCourtBusy}
-                        onClick={() => {
-                          setQuickFinishItem(item);
-                          setQuickFinishSide("do");
-                          setQuickLyDo("");
-                        }}
+                        onClick={() => openQuickFinish(item, "do")}
                         title="Xử Đỏ thắng, không qua chấm điểm — cần chọn lý do">
                         Đỏ thắng
                       </button>
                       <button
-                        className={styles.quickBtnXanh}
+                        className={styles.quickXanh}
                         disabled={trueCourtBusy}
-                        onClick={() => {
-                          setQuickFinishItem(item);
-                          setQuickFinishSide("xanh");
-                          setQuickLyDo("");
-                        }}
+                        onClick={() => openQuickFinish(item, "xanh")}
                         title="Xử Xanh thắng, không qua chấm điểm — cần chọn lý do">
                         Xanh thắng
                       </button>
@@ -365,7 +325,7 @@ export default function DoiKhangScheduleTab({
           title={`Sửa kết quả — #${editingItem.so} ${editingItem.event.ten}`}
           onClose={() => setEditingItem(null)}>
           <div className={styles.settingsForm}>
-            <label className={styles.reasonRow}>
+            <label className={styles.field}>
               <span>Lý do</span>
               <select
                 value={editLyDo}
@@ -377,9 +337,9 @@ export default function DoiKhangScheduleTab({
                 ))}
               </select>
             </label>
-            <div className={styles.controlBtns}>
+            <div className={nut.pickRow}>
               <button
-                className={styles.pickDoBig}
+                className={nut.pickDoBig}
                 onClick={() => {
                   onEditResult(
                     editingItem.match,
@@ -389,10 +349,11 @@ export default function DoiKhangScheduleTab({
                   );
                   setEditingItem(null);
                 }}>
-                {athleteName(editingItem.match.athleteRedId)} thắng
+                <small>Đỏ thắng</small>
+                <strong>{athleteName(editingItem.match.athleteRedId)}</strong>
               </button>
               <button
-                className={styles.pickXanhBig}
+                className={nut.pickXanhBig}
                 onClick={() => {
                   onEditResult(
                     editingItem.match,
@@ -402,7 +363,8 @@ export default function DoiKhangScheduleTab({
                   );
                   setEditingItem(null);
                 }}>
-                {athleteName(editingItem.match.athleteBlueId)} thắng
+                <small>Xanh thắng</small>
+                <strong>{athleteName(editingItem.match.athleteBlueId)}</strong>
               </button>
             </div>
           </div>
@@ -425,7 +387,7 @@ export default function DoiKhangScheduleTab({
               ({quickFinishSide === "do" ? "Đỏ" : "Xanh"}) sẽ thắng — không
               qua chấm điểm.
             </p>
-            <label className={styles.reasonRow}>
+            <label className={styles.field}>
               <span>Lý do (bắt buộc chọn)</span>
               <select
                 value={quickLyDo}
@@ -442,7 +404,7 @@ export default function DoiKhangScheduleTab({
                 ))}
               </select>
             </label>
-            <div className={styles.controlBtns}>
+            <div className={styles.modalActions}>
               <button
                 className={styles.btnPrimary}
                 disabled={quickLyDo === ""}

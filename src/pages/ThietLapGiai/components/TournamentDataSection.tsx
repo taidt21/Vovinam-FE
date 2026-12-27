@@ -37,38 +37,43 @@ export default function TournamentDataSection() {
   };
 
   return (
-    <section className={styles.card}>
-      <div className={styles.eventsHead}>
-        <h2 className={styles.cardTitle}>Dữ liệu giải</h2>
-        <div className={styles.dataActions}>
-          <DownloadDataButton />
-          <button
-            type="button"
-            className={styles.btnGhost}
-            onClick={() => input.current?.click()}
-            disabled={empty === false || importing}
-            title={empty === false ? "Chỉ nhập được khi phần mềm đang trống dữ liệu" : undefined}
-          >
-            <Upload size={16} /> {importing ? "Đang nhập..." : "Nhập dữ liệu"}
-          </button>
-          <input
-            ref={input}
-            type="file"
-            accept=".json,application/json"
-            className={styles.hiddenFileInput}
-            onChange={importFile}
-          />
+    <div className={styles.twoCards}>
+      <section className={`${styles.card} ${styles.dataCard}`}>
+        <div>
+          <h2 className={styles.cardTitle}>Tải dữ liệu về máy</h2>
+          <p className={styles.hint}>
+            Lưu thông tin giải, đoàn, VĐV, sơ đồ, điểm, nhật ký trận và ảnh thành một tệp JSON.
+            Tệp có thông tin cá nhân của VĐV, không gồm tài khoản đăng nhập.
+          </p>
         </div>
-      </div>
-      <p className={styles.hint}>
-        Tải thông tin giải, đoàn, VĐV, sơ đồ, điểm, nhật ký trận và ảnh thành một tệp JSON để lưu
-        lại. Tệp có thông tin cá nhân của VĐV, không gồm tài khoản đăng nhập.
-      </p>
-      <p className={styles.hint}>
-        {empty === false
-          ? "Muốn nhập một giải cũ để xem lại, phần mềm phải đang trống. Hãy tải dữ liệu hiện tại về rồi dùng Reset toàn bộ dữ liệu ở dưới."
-          : "Phần mềm đang trống thì nhập được tệp đã tải về để xem lại giải."}
-      </p>
-    </section>
+        <DownloadDataButton />
+      </section>
+
+      <section className={`${styles.card} ${styles.dataCard}`}>
+        <div>
+          <h2 className={styles.cardTitle}>Nhập lại giải đã lưu</h2>
+          <p className={styles.hint}>
+            {empty === false
+              ? "Phần mềm đang có dữ liệu nên chưa nhập được. Hãy tải dữ liệu hiện tại về, rồi xóa toàn bộ ở mục bên dưới."
+              : "Chọn tệp JSON đã tải về trước đây để xem lại giải. Chỉ nhập được khi phần mềm đang trống."}
+          </p>
+        </div>
+        <button
+          type="button"
+          className={styles.btnGhost}
+          onClick={() => input.current?.click()}
+          disabled={empty === false || importing}
+        >
+          <Upload size={16} /> {importing ? "Đang nhập..." : "Nhập dữ liệu"}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept=".json,application/json"
+          className={styles.hiddenFileInput}
+          onChange={importFile}
+        />
+      </section>
+    </div>
   );
 }

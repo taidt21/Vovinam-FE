@@ -52,7 +52,7 @@ export default function ImportEventsExcelModal({
   const errorRows = rows?.filter((r) => r.errors.length > 0) ?? [];
 
   return (
-    <Modal title="Import nội dung, hạng cân & nhóm tuổi từ Excel" onClose={onClose} size="lg">
+    <Modal title="Nhập nội dung thi từ Excel" onClose={onClose} size="lg">
       {!rows ? (
         <div className={styles.uploadArea}>
           <button
@@ -105,13 +105,13 @@ export default function ImportEventsExcelModal({
                   <th></th>
                   <th>Dòng</th>
                   <th>Tên nội dung</th>
+                  <th>Lỗi</th>
                   <th>Loại</th>
                   <th>Giới tính</th>
                   <th>Hình thức</th>
                   <th>Nhóm tuổi</th>
                   <th>Hạng cân</th>
                   <th>Thời gian</th>
-                  <th>Ghi chú lỗi</th>
                 </tr>
               </thead>
               <tbody>
@@ -129,6 +129,7 @@ export default function ImportEventsExcelModal({
                     </td>
                     <td>{r.rowNumber}</td>
                     <td>{r.ten || "—"}</td>
+                    <td className={styles.errorCell}>{r.errors.join("; ")}</td>
                     <td>
                       {r.loai === "quyen"
                         ? "Quyền"
@@ -149,7 +150,6 @@ export default function ImportEventsExcelModal({
                     <td>{r.nhomTuoi === "hon_hop" ? "Hỗn hợp" : (r.nhomTuoi ?? "—")}</td>
                     <td>{r.hangCan ?? "—"}</td>
                     <td>{r.thoiGianBaiGiay ?? "—"}</td>
-                    <td className={styles.errorCell}>{r.errors.join("; ")}</td>
                   </tr>
                 ))}
               </tbody>

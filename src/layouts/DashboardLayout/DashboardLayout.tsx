@@ -16,11 +16,11 @@ import { adminLogout, getVaiTro } from "../../lib/api/adminAuth";
 import styles from "./DashboardLayout.module.scss";
 
 const NAV_ITEMS = [
-  { to: "thiet-lap-giai", label: "Thiết lập giải", icon: LayoutGrid },
-  { to: "doan-vdv", label: "Đoàn & VĐV", icon: Users },
-  { to: "noi-dung-boc-tham", label: "Nội dung & bốc thăm", icon: Shuffle },
-  { to: "ban-thu-ky", label: "Bàn thư ký", icon: ClipboardList },
-  { to: "ket-qua", label: "Kết quả & báo cáo", icon: BarChart3 },
+  { to: "thiet-lap-giai", label: "Thiết lập giải", ngan: "Thiết lập", icon: LayoutGrid },
+  { to: "doan-vdv", label: "Đoàn & VĐV", ngan: "Đoàn", icon: Users },
+  { to: "noi-dung-boc-tham", label: "Nội dung & bốc thăm", ngan: "Bốc thăm", icon: Shuffle },
+  { to: "ban-thu-ky", label: "Bàn thư ký", ngan: "Thư ký", icon: ClipboardList },
+  { to: "ket-qua", label: "Kết quả & báo cáo", ngan: "Kết quả", icon: BarChart3 },
 ];
 
 export default function DashboardLayout() {
@@ -45,7 +45,7 @@ export default function DashboardLayout() {
           {!collapsed && <span className={styles.brandName}>Vector Sport</span>}
         </div>
         <nav className={styles.nav}>
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {NAV_ITEMS.map(({ to, label, ngan, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -57,6 +57,7 @@ export default function DashboardLayout() {
               }>
               <Icon size={18} strokeWidth={1.75} />
               {!collapsed && <span>{label}</span>}
+              <small>{ngan}</small>
             </NavLink>
           ))}
         </nav>
@@ -67,6 +68,7 @@ export default function DashboardLayout() {
           title={collapsed ? "Đăng xuất" : undefined}>
           <LogOut size={18} strokeWidth={1.75} />
           {!collapsed && <span>Đăng xuất</span>}
+          <small>Thoát</small>
         </button>
         <button
           type="button"

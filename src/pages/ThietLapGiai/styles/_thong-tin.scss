@@ -1,0 +1,283 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+// Tab "Thông tin giải": tên nhóm bên trái, ô chỉnh bên phải.
+
+.tournamentCard {
+    @include admin.card(0);
+    overflow: hidden;
+}
+
+.settingSection {
+    display: grid;
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+    gap: $space-4 $space-6;
+    padding: $space-5;
+
+    + .settingSection {
+        border-top: 1px solid $color-border;
+    }
+
+    h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 750;
+        line-height: 1.4;
+    }
+}
+
+.basicInfoGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: $space-4;
+}
+
+.ruleList {
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+}
+
+.ruleRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-5;
+    padding: 14px $space-4;
+
+    + .ruleRow {
+        border-top: 1px solid $color-border;
+    }
+
+    strong,
+    small {
+        display: block;
+    }
+
+    strong {
+        font-size: $text-md;
+        font-weight: 700;
+    }
+
+    small {
+        margin-top: 2px;
+        color: $color-text-muted;
+        font-size: $text-sm;
+        line-height: 1.5;
+    }
+}
+
+label.ruleRow {
+    cursor: pointer;
+
+    &:hover {
+        background: $color-row-hover;
+    }
+}
+
+.switch {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: $space-2;
+    color: $color-text-muted;
+    font-size: $text-sm;
+    font-weight: 700;
+
+    input {
+        position: relative;
+        width: 46px;
+        height: 26px;
+        margin: 0;
+        border-radius: $radius-pill;
+        background: #8b95a3;
+        appearance: none;
+        cursor: pointer;
+        transition: background-color .16s ease;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            transition: transform .16s ease;
+        }
+
+        &:checked {
+            background: $color-success;
+
+            &::after {
+                transform: translateX(20px);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid $color-text;
+            outline-offset: 2px;
+        }
+    }
+
+    span {
+        width: 28px;
+    }
+}
+
+.numberInput {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: $space-2;
+    color: $color-text-muted;
+    font-size: $text-sm;
+    font-weight: 600;
+
+    input {
+        @include admin.control;
+        width: 82px;
+        padding: 0 $space-2;
+        font-size: 16px;
+        font-weight: 700;
+        text-align: center;
+    }
+}
+
+.medalGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: $space-3;
+}
+
+.medal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2;
+    padding: $space-3 $space-4;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    font-weight: 700;
+
+    > span:first-child {
+        display: flex;
+        align-items: center;
+        gap: $space-2;
+    }
+}
+
+.medalDot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+
+.medalGold .medalDot {
+    background: $color-vang;
+}
+
+.medalSilver .medalDot {
+    background: #94a3b8;
+}
+
+.medalBronze .medalDot {
+    background: #b86b36;
+}
+
+.formula {
+    margin: $space-3 0 0;
+    color: $color-text-muted;
+    font-size: $text-sm;
+
+    strong {
+        color: $color-text;
+    }
+}
+
+.cardHeadingInput {
+    @include admin.control;
+    display: block;
+    width: 100%;
+    min-height: 84px;
+    padding: 10px $space-3;
+    font-size: $text-md;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+// Nút lưu ở đầu thẻ để luôn thấy, không phải cuộn xuống cuối.
+.saveBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-4;
+    padding: $space-4 $space-5;
+    border-bottom: 1px solid $color-border;
+    background: $color-bg-subtle;
+}
+
+.saveState {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-width: 0;
+    color: $color-text-muted;
+    font-size: $text-md;
+
+    svg {
+        flex: 0 0 auto;
+        color: $color-success;
+    }
+}
+
+.saveStateDirty {
+    color: #7a4b00;
+    font-weight: 650;
+
+    svg {
+        color: #b7791f;
+    }
+}
+
+@media (max-width: 980px) {
+    .settingSection {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 720px) {
+    .settingSection,
+    .saveBar {
+        padding: $space-4;
+    }
+
+    .medalGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .basicInfoGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ruleRow {
+        gap: $space-3;
+        padding: $space-3;
+
+        .switch span {
+            display: none;
+        }
+
+        .numberInput input {
+            width: 62px;
+        }
+    }
+
+    .saveBar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

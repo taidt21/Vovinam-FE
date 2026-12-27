@@ -95,47 +95,58 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
 
   return (
     <section className={styles.card}>
-      <div className={styles.eventsHead}>
-        <h2 className={styles.cardTitle}>Tài khoản Bàn thư ký</h2>
-        <button className={styles.btnPrimary} onClick={openAdd}>
-          <Plus size={16} /> Thêm tài khoản
-        </button>
+      <div className={styles.cardHead}>
+        <div>
+          <div className={styles.cardTitleRow}>
+            <h2 className={styles.cardTitle}>Tài khoản Bàn thư ký</h2>
+            <span className={styles.countBadge}>{accounts.length} tài khoản</span>
+          </div>
+          <p className={styles.hint}>
+            Mỗi tài khoản gán đúng một sân, đăng nhập là vào thẳng sân đó.
+          </p>
+        </div>
+        <div className={styles.actions}>
+          <button type="button" className={styles.btnPrimary} onClick={openAdd}>
+            <Plus size={16} /> Thêm tài khoản
+          </button>
+        </div>
       </div>
 
-      <p className={styles.hint}>
-        Gán sẵn đúng 1 sân cho mỗi tài khoản để Bàn thư ký đăng nhập vào là vào thẳng đúng sân
-        của mình, không cần tự chọn tay và không thao tác nhầm sang sân khác. Tài khoản
-        chưa gán sân không đăng nhập được.
-      </p>
-
       {loading ? (
-        <p className={styles.hint}>Đang tải...</p>
+        <div className={styles.emptyState}>Đang tải...</div>
       ) : accounts.length === 0 ? (
-        <p className={styles.hint}>Chưa có tài khoản Bàn thư ký nào.</p>
+        <div className={styles.emptyState}>
+          <strong>Chưa có tài khoản Bàn thư ký nào</strong>
+          <span>Tạo cho mỗi sân một tài khoản để thư ký đăng nhập từ máy khác.</span>
+        </div>
       ) : (
-        <div className={styles.eventList}>
+        <div className={styles.accountList}>
           {accounts.map((a) => (
-            <div key={a.id} className={styles.eventRow}>
-              <div className={styles.eventInfo}>
-                <span className={styles.eventName}>{a.tenHienThi}</span>
-                <span className={styles.eventMeta}>
-                  @{a.username} —{" "}
-                  {a.courtId ? tenSan(a.courtId) : "Chưa gán sân, không đăng nhập được"}
-                </span>
-              </div>
-              <div className={styles.eventRowActions}>
+            <div key={a.id} className={styles.accountRow}>
+              <strong>{a.tenHienThi}</strong>
+              <span>@{a.username}</span>
+              {a.courtId ? (
+                <span className={styles.courtBadge}>{tenSan(a.courtId)}</span>
+              ) : (
+                <span className={styles.courtMissing}>Chưa gán sân, không đăng nhập được</span>
+              )}
+              <div className={styles.rowActions}>
                 <button
+                  type="button"
                   onClick={() => openEdit(a)}
                   aria-label={`Sửa tài khoản ${a.username}`}
+                  title="Sửa"
                 >
-                  <Pencil size={14} />
+                  <Pencil size={16} />
                 </button>
                 <button
+                  type="button"
                   onClick={() => doDelete(a)}
                   aria-label={`Xóa tài khoản ${a.username}`}
+                  title="Xóa"
                   className={styles.dangerBtn}
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={16} />
                 </button>
               </div>
             </div>
@@ -207,9 +218,14 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
                 ))}
               </select>
             </label>
-            <button type="submit" className={styles.btnPrimary} disabled={submitting}>
-              {submitting ? "Đang lưu..." : editingId ? "Lưu" : "Thêm"}
-            </button>
+            <div className={styles.modalActions}>
+              <button type="button" className={styles.btnGhost} onClick={() => setShowModal(false)}>
+                Hủy
+              </button>
+              <button type="submit" className={styles.btnPrimary} disabled={submitting}>
+                {submitting ? "Đang lưu..." : editingId ? "Lưu" : "Thêm"}
+              </button>
+            </div>
           </form>
         </Modal>
       )}

@@ -27,12 +27,17 @@
 
 .addBox {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: $space-2;
 
     input {
-        height: $control-height;
         min-width: 220px;
+    }
+
+    input,
+    select {
+        height: $control-height;
         padding: 0 $space-4;
         border: 1px solid $color-border;
         border-radius: $radius-sm;
@@ -105,7 +110,8 @@
 }
 
 .sizeInput {
-    width: 56px;
+    width: 76px;
+    min-height: 32px;
     padding: $space-1 $space-2;
     border: 1px solid $color-border;
     border-radius: $radius-xs;
@@ -179,6 +185,7 @@
 // (như VĐV, dữ liệu tới từ nơi khác) thì không cần dùng tới.
 .textInput {
     width: 100%;
+    min-height: 36px;
     padding: $space-1 $space-2;
     border: 1px solid $color-border;
     border-radius: $radius-xs;
@@ -204,7 +211,8 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: $space-1 $space-3;
+    min-height: 36px;
+    padding: $space-1 $space-4;
     border: 1px solid $color-border;
     border-radius: 999px;
     background: $color-surface;
@@ -223,8 +231,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 36px;
+    height: 36px;
     border: 1px solid $color-border;
     border-radius: 999px;
     background: $color-surface;
@@ -358,8 +366,24 @@
         padding: $space-3;
     }
 
+    .toolbar {
+        gap: $space-3;
+    }
+
+    .addBox,
+    .searchBox {
+        width: 100%;
+    }
+
+    .addBox input,
+    .addBox select {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+
     .searchBox input {
-        min-width: 140px;
+        width: 100%;
+        min-width: 0;
     }
 
     .sizeBox {

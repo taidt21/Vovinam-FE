@@ -1,0 +1,186 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+.page {
+    @include admin.page-shell;
+    gap: $space-4;
+}
+
+.pageHeader {
+    @include admin.page-banner;
+    align-items: center;
+
+    @media (max-width: 1180px) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: $space-4;
+    }
+}
+
+.pageEyebrow {
+    @include admin.eyebrow;
+}
+
+.title {
+    @include admin.page-title;
+}
+
+.pageSubtitle {
+    @include admin.page-subtitle;
+}
+
+.headerActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+}
+
+.btnPrimary {
+    @include admin.button-primary;
+}
+
+.btnGhost {
+    @include admin.button-secondary;
+}
+
+.cardTitle {
+    @include admin.section-title;
+}
+
+.cardTitleRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2 $space-3;
+}
+
+.countBadge {
+    @include admin.badge($color-do);
+}
+
+.warnBadge {
+    @include admin.badge($color-danger);
+}
+
+.rowActions {
+    @include admin.row-actions;
+}
+
+.emptyState {
+    @include admin.empty-state;
+}
+
+.errorBanner {
+    @include admin.error-banner;
+}
+
+.searchBox {
+    @include admin.search-box;
+}
+
+.uploading {
+    @include admin.warning-note;
+}
+
+.imageWarnings {
+    @include admin.warning-note;
+
+    summary {
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    p {
+        margin: $space-2 0;
+    }
+
+    ul {
+        max-height: 200px;
+        margin: 0;
+        padding-left: $space-5;
+        overflow-y: auto;
+    }
+}
+
+.summary {
+    @include admin.card(0);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: hidden;
+
+    > * {
+        display: flex;
+        align-items: baseline;
+        gap: $space-2;
+        min-height: 60px;
+        padding: 14px $space-5;
+        border: 0;
+        background: none;
+        color: $color-text-muted;
+        font-size: $text-md;
+        text-align: left;
+    }
+
+    > * + * {
+        border-left: 1px solid $color-border;
+    }
+
+    strong {
+        color: $color-text;
+        font-size: 22px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+
+        &:hover {
+            background: $color-row-hover;
+        }
+
+        &[aria-pressed='true'] {
+            background: rgba($color-danger, .08);
+        }
+    }
+
+    .summaryWarn {
+        color: $color-danger;
+        font-weight: 650;
+
+        strong {
+            color: $color-danger;
+        }
+    }
+}
+
+.importingOverlay {
+    @include admin.busy-overlay;
+}
+
+@media (max-width: 1180px) {
+    .summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        > :nth-child(odd) {
+            border-left: 0;
+        }
+
+        > :nth-child(n + 3) {
+            border-top: 1px solid $color-border;
+        }
+    }
+}
+
+@media (max-width: 720px) {
+    .summary > * {
+        flex-direction: column;
+        gap: 0;
+        padding: $space-3 $space-4;
+    }
+
+    .headerActions > button {
+        flex: 1 1 auto;
+    }
+}

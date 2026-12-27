@@ -24,10 +24,21 @@ export default function EventEditor({ catalog }: { catalog: EventCatalog }) {
           <input
             value={eventForm.ten}
             onChange={(e) => setEventForm({ ...eventForm, ten: e.target.value })}
-            placeholder="VD: Long hổ quyền"
+            placeholder={
+              eventForm.loai === "doi_khang"
+                ? "VD: Đối kháng Nam - trên 39kg"
+                : "VD: Long hổ quyền"
+            }
             required
           />
+          {eventForm.loai === "doi_khang" && (
+            <span className={styles.fieldHint}>
+              Hạng cân mở thì ghi "dưới" hoặc "trên" ngay trong tên, VD "Đối kháng Nam - dưới 30kg
+              (trên 27kg)".
+            </span>
+          )}
         </label>
+        <div className={styles.modalGrid}>
         <label className={styles.field}>
           <span>Loại</span>
           <select
@@ -136,24 +147,6 @@ export default function EventEditor({ catalog }: { catalog: EventCatalog }) {
             />
           </label>
         )}
-        {eventForm.loai === "doi_khang" && (
-          <label className={styles.field}>
-            <span>Loại hạng cân</span>
-            <select
-              value={eventForm.loaiHangCan ?? "dung_can"}
-              onChange={(e) =>
-                setEventForm({
-                  ...eventForm,
-                  loaiHangCan: e.target.value as "dung_can" | "duoi" | "tren",
-                })
-              }
-            >
-              <option value="dung_can">Đúng cân</option>
-              <option value="duoi">Dưới</option>
-              <option value="tren">Trên</option>
-            </select>
-          </label>
-        )}
         {eventForm.loai === "quyen" && (
           <label className={styles.field}>
             <span>Thời gian tham chiếu (giây)</span>
@@ -171,9 +164,15 @@ export default function EventEditor({ catalog }: { catalog: EventCatalog }) {
             />
           </label>
         )}
-        <button type="submit" className={styles.btnPrimary} disabled={submittingEvent}>
-          {submittingEvent ? "Đang lưu..." : editingEventId ? "Lưu" : "Thêm"}
-        </button>
+        </div>
+          <div className={styles.modalActions}>
+            <button type="button" className={styles.btnGhost} onClick={() => setShowEventModal(false)}>
+              Hủy
+            </button>
+            <button type="submit" className={styles.btnPrimary} disabled={submittingEvent}>
+              {submittingEvent ? "Đang lưu..." : editingEventId ? "Lưu" : "Thêm"}
+            </button>
+          </div>
       </form>
     </Modal>
   );

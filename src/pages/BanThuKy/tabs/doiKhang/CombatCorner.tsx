@@ -16,7 +16,8 @@ type Props = {
   live: LiveMatchState;
   name: string | null;
   team: string;
-  controls: {
+  // Bỏ trống ở màn xem lại trận: chỉ hiện, không có nút.
+  controls?: {
     presses: (number | undefined)[];
     judges: (string | undefined)[];
     score: CombatScore;
@@ -95,7 +96,7 @@ export default function CombatCorner({ side, live, name, team, controls }: Props
         <div className={styles.scoreNum}>{diemChinhThuc}</div>
       </div>
 
-      {daKetThuc ? (
+      {daKetThuc || !controls ? (
         // Bên thua vẫn giữ chỗ để hai góc thẳng hàng.
         <div className={thang ? styles.winnerBadge : styles.winnerBadgeEmpty}>
           {thang && (
@@ -126,7 +127,7 @@ export default function CombatCorner({ side, live, name, team, controls }: Props
         </div>
       )}
 
-      {!daKetThuc && <JudgeLights presses={controls.presses} judges={controls.judges} />}
+      {controls && !daKetThuc && <JudgeLights presses={controls.presses} judges={controls.judges} />}
 
       <div className={styles.statusPanel}>
         {dong(
@@ -135,7 +136,7 @@ export default function CombatCorner({ side, live, name, team, controls }: Props
           nhacNho,
           "Đủ 3 nhắc nhở: trừ 2 điểm, thêm 1 cảnh cáo",
           undefined,
-          !daKetThuc && (
+          controls && !daKetThuc && (
             <span className={styles.stepBtnsMini}>
               <button
                 onClick={() => controls.score.adjustNhacNho(side, -1)}
@@ -172,7 +173,7 @@ export default function CombatCorner({ side, live, name, team, controls }: Props
           soLanYTeHiep,
           "Đủ 3 trong một hiệp hoặc 5 cả trận: xử thua",
           `${soLanYTe}/5`,
-          !daKetThuc && (
+          controls && !daKetThuc && (
             <button
               className={styles.yTeCallBtn}
               disabled={!controls.coTheGoiYTe}

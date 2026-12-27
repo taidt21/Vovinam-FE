@@ -48,7 +48,10 @@ export function useTournamentSettings(setLoadError: (message: string) => void) {
       setSavingTournament(false);
     }
   };
-  return { tournament, form, setForm, savingTournament, handleSubmitTournament };
+  const dirty =
+    tournament !== null &&
+    (Object.keys(form) as (keyof typeof form)[]).some((key) => form[key] !== tournament[key]);
+  return { tournament, form, setForm, savingTournament, dirty, handleSubmitTournament };
 }
 
 export type TournamentSettings = ReturnType<typeof useTournamentSettings>;

@@ -4,9 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Maximize, Minimize } from "lucide-react";
 import styles from "./FullscreenButton.module.scss";
 
-// Nút nổi, cố định 1 góc màn hình — thả vào trang nào cũng được, không
-// cần chỉnh layout riêng vì dùng position: fixed. Dùng đúng Fullscreen
-// API chuẩn của trình duyệt (không cần thư viện ngoài nào).
+// Đặt trong đầu trang cạnh các nút khác, không nổi đè lên nội dung.
 export default function FullscreenButton() {
   const [dangFullscreen, setDangFullscreen] = useState(
     () => !!document.fullscreenElement,

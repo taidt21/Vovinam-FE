@@ -64,3 +64,18 @@
     background: #ffffff;
     display: inline-block;
 }
+
+.scrollX {
+    overflow-x: auto;
+}
+
+@media (max-width: 560px) {
+    .page {
+        padding: $space-3;
+    }
+
+    .exportBtn {
+        width: 100%;
+        justify-content: center;
+    }
+}

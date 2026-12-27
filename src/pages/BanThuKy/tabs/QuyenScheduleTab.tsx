@@ -12,9 +12,16 @@ import {
   scoreMatchesQuyenItem,
   LY_DO_KET_THUC_QUYEN_LABEL,
 } from "../helpers";
+import { khopTuKhoa } from "../../../lib/utils/text";
 import styles from "../BanThuKy.module.scss";
 
 type QuyenFilter = "tat_ca" | "cho_thi" | "da_xong";
+
+const FILTERS: { value: QuyenFilter; label: string }[] = [
+  { value: "tat_ca", label: "Tất cả" },
+  { value: "cho_thi", label: "Chờ thi" },
+  { value: "da_xong", label: "Đã xong" },
+];
 
 export default function QuyenScheduleTab({
   items,
@@ -53,15 +60,19 @@ export default function QuyenScheduleTab({
   const completedCount = rows.filter(
     ({ hoanThanh }) => !!hoanThanh,
   ).length;
-  const pendingCount = rows.length - completedCount;
+  const counts = {
+    tat_ca: rows.length,
+    cho_thi: rows.length - completedCount,
+    da_xong: completedCount,
+  };
+  // Chỉ lượt kế tiếp có nút đỏ, các lượt sau dùng nút viền cho dễ nhìn.
+  const next = rows.find((row) => !row.hoanThanh && row.tongHop === null)?.item;
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase("vi");
     return rows.filter(({ item, hoanThanh }) => {
       const done = !!hoanThanh;
       if (filter === "cho_thi" && done) return false;
       if (filter === "da_xong" && !done) return false;
-      if (!q) return true;
       const searchable = [
         `#${item.so}`,
         item.event.ten,
@@ -70,40 +81,15 @@ export default function QuyenScheduleTab({
         item.sub,
         ...(item.thanhVien ?? []).map((t) => t.hoTen),
       ]
-        .join(" ")
-        .toLocaleLowerCase("vi");
-      return searchable.includes(q);
+        .join(" ");
+      return khopTuKhoa(searchable, query);
     });
   }, [rows, query, filter]);
 
   return (
-    <section className={`${styles.listCard} ${styles.scheduleCard}`}>
-      <div className={styles.scheduleHeader}>
-        <div>
-          <span className={styles.sectionEyebrow}>Lịch thi đấu</span>
-          <h2 className={styles.scheduleTitle}>Quyền</h2>
-          <p className={styles.scheduleDescription}>
-            Theo dõi thứ tự thi, tiến độ chấm và đưa lượt tiếp theo vào {courtName || "sân hiện tại"}.
-          </p>
-        </div>
-        <div className={styles.scheduleStats}>
-          <div className={styles.scheduleStat}>
-            <strong>{items.length}</strong>
-            <span>Tổng lượt</span>
-          </div>
-          <div className={styles.scheduleStat}>
-            <strong>{pendingCount}</strong>
-            <span>Chờ thi</span>
-          </div>
-          <div className={styles.scheduleStat}>
-            <strong>{completedCount}</strong>
-            <span>Đã xong</span>
-          </div>
-        </div>
-      </div>
-
+    <section className={styles.schedule} aria-label="Lịch thi đấu quyền">
       <div className={styles.scheduleToolbar}>
-        <label className={styles.scheduleSearch}>
+        <label className={styles.searchBox}>
           <Search size={16} aria-hidden="true" />
           <input
             value={query}
@@ -113,63 +99,46 @@ export default function QuyenScheduleTab({
           />
         </label>
         <div className={styles.scheduleFilters}>
-          <button
-            type="button"
-            className={filter === "tat_ca" ? styles.filterActive : styles.filterBtn}
-            onClick={() => setFilter("tat_ca")}>
-            Tất cả
-          </button>
-          <button
-            type="button"
-            className={filter === "cho_thi" ? styles.filterActive : styles.filterBtn}
-            onClick={() => setFilter("cho_thi")}>
-            Chờ thi <span className={styles.filterCount}>{pendingCount}</span>
-          </button>
-          <button
-            type="button"
-            className={filter === "da_xong" ? styles.filterActive : styles.filterBtn}
-            onClick={() => setFilter("da_xong")}>
-            Đã xong <span className={styles.filterCount}>{completedCount}</span>
-          </button>
+          {FILTERS.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}>
+              {label} <span>{counts[value]}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className={`${styles.listBody} ${styles.scheduleList}`}>
+      <div>
         {filtered.map(({ item, scores, tongHop, hoanThanh }) => {
-          const done = !!hoanThanh;
           return (
             <div
               key={quyenKeyOf(item.event.id, item.athleteId, item.teamId)}
-              className={`${styles.listRow} ${styles.scheduleRow} ${done ? styles.scheduleRowDone : ""}`}>
+              className={styles.scheduleRow}>
               <div className={styles.matchNumberBlock}>
-                <span className={styles.listNo}>#{item.so}</span>
-                <span className={styles.roundTag}>
-                  {item.isTeam ? "Đội" : "Cá nhân"}
-                </span>
+                <strong>#{item.so}</strong>
+                <span>{item.isTeam ? "Đội" : "Cá nhân"}</span>
               </div>
 
               <div className={styles.listInfo}>
                 <div className={styles.eventMetaLine}>
-                  <span className={styles.eventNameStrong}>{item.event.ten}</span>
-                  <span className={styles.metaPill}>
-                    {formatEventNhomTuoi(item.event.nhomTuoi)}
-                  </span>
+                  {item.event.ten}
+                  <span> · {formatEventNhomTuoi(item.event.nhomTuoi)}</span>
                 </div>
-                <div className={styles.quyenSchedulePerformer}>
+                <div className={styles.performer}>
                   <strong>{item.label}</strong>
                   <span>{item.sub}</span>
                 </div>
               </div>
 
               <div className={styles.quyenProgressArea}>
-                <div className={styles.judgeProgress}>
-                  <span>Giám định</span>
-                  <strong>{Math.min(scores.length, 5)}/5</strong>
-                  <div className={styles.judgeProgressTrack}>
-                    <span style={{ width: `${Math.min(scores.length, 5) * 20}%` }} />
-                  </div>
-                </div>
-
+                {scores.length > 0 && (
+                  <span className={styles.waitTag}>
+                    Đã chấm {Math.min(scores.length, 5)}/5
+                  </span>
+                )}
                 {tongHop !== null ? (
                   <div className={styles.scoreResultBox}>
                     <span>Tổng điểm</span>
@@ -182,7 +151,9 @@ export default function QuyenScheduleTab({
                     ] ?? "Đã kết thúc"}
                   </span>
                 ) : (
-                  <button className={styles.startBtn} onClick={() => onStart(item)}>
+                  <button
+                    className={item === next ? styles.btnPrimary : styles.btnGhost}
+                    onClick={() => onStart(item)}>
                     Bắt đầu tại {courtName}
                   </button>
                 )}

@@ -12,7 +12,7 @@
     display: flex;
     flex-direction: column;
     gap: $space-4;
-    width: 340px;
+    width: min(340px, calc(100vw - #{$space-5}));
     padding: $space-6;
     background: $color-surface;
     border: 1px solid $color-border;
@@ -35,6 +35,7 @@
 
     input {
         font: inherit;
+        width: 100%;
         padding: $space-3;
         border: 1px solid $color-border;
         border-radius: 8px;

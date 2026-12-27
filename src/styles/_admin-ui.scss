@@ -241,3 +241,291 @@
         gap: $space-4;
     }
 }
+
+// -----------------------------------------------------------------------------
+// Các khối dùng chung của trang quản trị. Trang mới hoặc trang làm lại lấy từ đây,
+// không tự đặt màu, cỡ chữ hay bo góc riêng.
+// -----------------------------------------------------------------------------
+
+// Khung tiêu đề đầu trang, giống nhau ở mọi trang quản trị.
+@mixin page-banner {
+    @include page-header;
+    position: relative;
+    padding: 22px 26px 22px 30px;
+    border: 1px solid $color-border;
+    border-radius: $radius-lg;
+    background:
+        radial-gradient(circle at 92% 14%, rgba($color-do, .10), transparent 30%),
+        linear-gradient(135deg, rgba($color-do, .045), $color-surface 54%);
+    box-shadow: $shadow-card;
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 18px;
+        bottom: 18px;
+        left: 0;
+        width: 4px;
+        border-radius: 0 $radius-pill $radius-pill 0;
+        background: $color-do;
+    }
+
+    @media (max-width: 720px) {
+        padding: 18px 18px 18px 22px;
+
+        &::before {
+            top: 14px;
+            bottom: 14px;
+        }
+    }
+}
+
+@mixin button-danger {
+    @include button-base;
+    border: 1px solid rgba($color-danger, .45);
+    background: $color-surface;
+    color: $color-danger;
+
+    &:hover:not(:disabled) {
+        background: rgba($color-danger, .07);
+    }
+}
+
+// Nút chỉ có biểu tượng, đủ to để bấm trên màn cảm ứng.
+@mixin button-icon($size: 38px) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: $size;
+    height: $size;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: $radius-sm;
+    background: transparent;
+    color: $color-text-muted;
+    cursor: pointer;
+    transition: background-color .16s ease, color .16s ease;
+
+    &:hover:not(:disabled) {
+        background: $color-bg;
+        color: $color-text;
+    }
+
+    &:disabled {
+        opacity: .4;
+        cursor: not-allowed;
+    }
+}
+
+@mixin badge($color: $color-text-muted) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 3px 10px;
+    border: 1px solid rgba($color, .16);
+    border-radius: $radius-pill;
+    background: rgba($color, .07);
+    color: $color;
+    font-size: $text-xs;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+// Ô nhập có nhãn phía trên.
+@mixin field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    font-size: $text-sm;
+    font-weight: 650;
+
+    input,
+    select {
+        @include control;
+        width: 100%;
+        padding: 0 $space-3;
+        font-size: $text-md;
+        font-weight: 500;
+    }
+
+    input[type='file'] {
+        padding: 8px $space-3;
+    }
+
+    input:disabled {
+        background: $color-bg;
+        color: $color-text-muted;
+    }
+}
+
+@mixin empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-2;
+    padding: $space-6 $space-4;
+    border: 1px dashed $color-border-strong;
+    border-radius: $radius-md;
+    color: $color-text-muted;
+    text-align: center;
+
+    strong {
+        color: $color-text;
+    }
+}
+
+// Cặp nút Sửa, Xóa ở cuối dòng.
+@mixin row-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+
+    button {
+        @include button-icon;
+    }
+
+    .dangerBtn:hover:not(:disabled) {
+        background: rgba($color-danger, .08);
+        color: $color-danger;
+    }
+}
+
+@mixin modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: $space-4;
+
+    p {
+        margin: 0;
+        line-height: 1.55;
+    }
+}
+
+// Dính ở đáy hộp thoại, biểu mẫu dài vẫn thấy nút lưu.
+@mixin modal-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    gap: $space-2;
+    margin: 0 (-$space-5) (-$space-5);
+    padding: $space-4 $space-5;
+    border-top: 1px solid $color-border;
+    background: $color-surface;
+}
+
+@mixin error-banner {
+    margin: 0;
+    padding: $space-3 $space-4;
+    border: 1px solid rgba($color-danger, .3);
+    border-radius: $radius-md;
+    background: rgba($color-danger, .07);
+    color: $color-danger;
+    font-weight: 600;
+}
+
+@mixin hint {
+    max-width: 78ch;
+    margin: 6px 0 0;
+    color: $color-text-muted;
+    font-size: $text-md;
+    line-height: 1.55;
+}
+
+@mixin warning-note {
+    margin: 0;
+    padding: $space-3 $space-4;
+    border: 1px solid rgba($color-warning, .5);
+    border-radius: $radius-md;
+    background: #fff8e1;
+    color: #6b4300;
+    line-height: 1.55;
+}
+
+// Ô tìm kiếm có biểu tượng kính lúp.
+@mixin search-box {
+    @include control;
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    padding: 0 $space-3;
+    color: $color-text-muted;
+
+    input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+        color: $color-text;
+        font-size: $text-md;
+
+        &:focus-visible {
+            box-shadow: none;
+        }
+    }
+}
+
+@mixin button-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 $space-2;
+    border: 0;
+    border-radius: $radius-sm;
+    background: none;
+    color: $color-do;
+    font-size: $text-sm;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+        background: $color-primary-soft;
+    }
+}
+
+@mixin pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2 $space-4;
+    color: $color-text-muted;
+    font-size: $text-sm;
+
+    > div {
+        display: flex;
+        align-items: center;
+        gap: $space-3;
+    }
+
+    strong {
+        color: $color-text;
+    }
+
+    button {
+        @include button-icon(40px);
+        border-color: $color-border-strong;
+        background: $color-surface;
+    }
+}
+
+// Che cả màn hình trong lúc nhập dữ liệu.
+@mixin busy-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, .4);
+    color: white;
+    font-size: $text-lg;
+    font-weight: 700;
+}

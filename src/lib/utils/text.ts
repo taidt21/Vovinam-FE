@@ -8,3 +8,11 @@ export function normalizeVi(s: string): string {
     .trim()
     .toLowerCase();
 }
+
+// Khớp từng từ, không phân biệt dấu: gõ "nu 33" ra "Đối kháng Nữ - 33kg".
+export function khopTuKhoa(noiDung: string, tuKhoa: string): boolean {
+  const text = normalizeVi(noiDung);
+  return normalizeVi(tuKhoa)
+    .split(/\s+/)
+    .every((tu) => text.includes(tu));
+}

@@ -18,7 +18,6 @@ const EMPTY_EVENT_FORM: EventFormState = {
   nhomTuoi: EVENT_NHOM_TUOI_OPTIONS[0],
   hinhThucThi: "ca_nhan",
   hangCan: undefined,
-  loaiHangCan: "dung_can",
   thoiGianBaiGiay: undefined,
 };
 
@@ -65,7 +64,6 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
       nhomTuoi: ev.nhomTuoi,
       hinhThucThi: ev.loai === "doi_khang" ? "ca_nhan" : ev.hinhThucThi,
       hangCan: ev.hangCan,
-      loaiHangCan: ev.loaiHangCan ?? "dung_can",
       thoiGianBaiGiay: ev.thoiGianBaiGiay,
     });
     setShowEventModal(true);

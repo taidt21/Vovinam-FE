@@ -5,26 +5,33 @@ export function gioiTinhLabel(gioiTinh: CompetitionEvent["gioiTinh"]): string {
   return gioiTinh === "nam" ? "Nam" : gioiTinh === "nu" ? "Nữ" : "Hỗn hợp";
 }
 
-// Tên nội dung thường theo khuôn "Đối kháng <giới tính> - [Dưới/Trên]
-// <hạng cân>kg" — đúng những gì thẻ ĐÃ hiện sẵn (badge giới tính ở nhóm
-// cha, số cân to ở đầu thẻ có sẵn "Dưới/Trên" từ loaiHangCan) — hiện lại
-// y hệt thành dòng phụ bên dưới là lặp vô ích. Chỉ giữ lại phần chữ CÒN
-// THỪA sau khi bỏ 2 phần đó (VD ai đó có ghi thêm ghi chú riêng ngoài
-// khuôn chuẩn); không còn gì thì ẩn hẳn dòng phụ.
-export function tenConLai(
-  ten: string,
-  gioiTinh: CompetitionEvent["gioiTinh"],
-  hangCan: number | null | undefined,
-  loaiHangCan: CompetitionEvent["loaiHangCan"],
-): string {
-  const nhan = gioiTinhLabel(gioiTinh);
-  let con = ten.replace(new RegExp(`^\\s*đối\\s*kháng\\s*${nhan}\\s*[-–—:]?\\s*`, "i"), "");
+// "Dưới" và "Trên" chỉ nằm trong tên nội dung, VD "Đối kháng Nam - dưới 30kg (trên 27kg)".
+// Tách tên thành nhãn hạng cân, phần chữ còn lại và thứ tự khi cùng số cân.
+export function moTaHangCan({
+  ten,
+  gioiTinh,
+  hangCan,
+}: Pick<CompetitionEvent, "ten" | "gioiTinh" | "hangCan">) {
+  let phu = ten
+    .normalize("NFC")
+    .replace(
+      new RegExp(`^\\s*đối\\s*kháng\\s*${gioiTinhLabel(gioiTinh)}\\s*[-–—:]?\\s*`, "iu"),
+      "",
+    );
+  let mo = "";
   if (hangCan) {
-    const tienTo =
-      loaiHangCan === "duoi" ? "dưới\\s*" : loaiHangCan === "tren" ? "trên\\s*" : "";
-    con = con.replace(new RegExp(`^\\s*[-–—:]?\\s*${tienTo}${hangCan}\\s*kg\\s*$`, "i"), "");
+    // Không lấy số nằm trong khoảng cân như "51-54 kg".
+    const mau = new RegExp(`(?<![\\d.,]|\\d\\s*[-–—]\\s*)(?:(dưới|trên)\\s*)?${hangCan}\\s*kg`, "iu");
+    mo = mau.exec(phu)?.[1]?.toLowerCase() ?? "";
+    phu = phu.replace(mau, "");
   }
-  return con.trim();
+  phu = phu.trim().replace(/^\(([^()]*)\)$/, "$1");
+  const tienTo = mo === "dưới" ? "Dưới " : mo === "trên" ? "Trên " : "";
+  return {
+    nhan: hangCan ? `${tienTo}${hangCan} kg` : "Chưa đặt hạng cân",
+    phu,
+    thuTu: mo === "dưới" ? -1 : mo === "trên" ? 1 : 0,
+  };
 }
 
 export function hinhThucLabel(hinhThuc: CompetitionEvent["hinhThucThi"]): string {

@@ -16,6 +16,7 @@
     width: 480px;
     max-width: calc(100vw - #{$space-5} * 2);
     max-height: calc(100vh - #{$space-6} * 2);
+    max-height: calc(100dvh - #{$space-6} * 2);
     overflow-y: auto;
 }
 
@@ -39,8 +40,9 @@
     cursor: pointer;
     color: $color-text-muted;
     display: flex;
-    padding: $space-1;
-    border-radius: 4px;
+    padding: 10px;
+    margin: -10px;
+    border-radius: $radius-sm;
 
     &:hover {
         background: $color-bg;
@@ -53,4 +55,11 @@
 
 .dialogLg {
     width: 720px;
+}
+
+@media (max-width: 560px) {
+    .dialog {
+        max-width: calc(100vw - #{$space-4});
+        max-height: calc(100dvh - #{$space-4});
+    }
 }

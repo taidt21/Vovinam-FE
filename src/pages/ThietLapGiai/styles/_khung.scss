@@ -1,0 +1,198 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+// Khung trang, nút, ô nhập và hộp thoại dùng ở mọi tab.
+
+.page {
+    @include admin.page-shell;
+    gap: $space-4;
+}
+
+.pageHeader {
+    @include admin.page-banner;
+}
+
+.pageEyebrow {
+    @include admin.eyebrow;
+}
+
+.title {
+    @include admin.page-title;
+}
+
+.pageSubtitle {
+    @include admin.page-subtitle;
+}
+
+.sectionTabs {
+    @include admin.segmented-tabs;
+    width: 100%;
+    padding: 6px;
+}
+
+.sectionTab {
+    @include admin.segmented-tab;
+    min-height: 42px;
+    padding-inline: 18px;
+    font-size: $text-md;
+
+    svg {
+        flex: 0 0 auto;
+    }
+}
+
+.sectionTabActive {
+    @include admin.segmented-tab-active;
+
+    &:hover {
+        @include admin.segmented-tab-active;
+    }
+}
+
+.tabDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: $color-warning;
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: $space-4;
+    min-width: 0;
+}
+
+.card {
+    @include admin.card($space-5);
+    min-width: 0;
+}
+
+.cardHead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-3 $space-5;
+    margin-bottom: $space-4;
+}
+
+.cardTitleRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2 $space-3;
+}
+
+.cardTitle {
+    @include admin.section-title;
+}
+
+.countBadge {
+    @include admin.badge($color-do);
+}
+
+.hint {
+    @include admin.hint;
+}
+
+.actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: $space-2;
+}
+
+.btnPrimary {
+    @include admin.button-primary;
+}
+
+.btnGhost {
+    @include admin.button-secondary;
+}
+
+.btnDanger {
+    @include admin.button-danger;
+}
+
+.rowActions {
+    @include admin.row-actions;
+}
+
+.field {
+    @include admin.field;
+}
+
+.fieldHint {
+    color: $color-text-muted;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.required {
+    color: $color-danger;
+}
+
+.errorBanner {
+    @include admin.error-banner;
+}
+
+.emptyState {
+    @include admin.empty-state;
+}
+
+.hiddenFileInput {
+    display: none;
+}
+
+.modalForm {
+    @include admin.modal-form;
+}
+
+.modalGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-4;
+}
+
+.modalActions {
+    @include admin.modal-actions;
+}
+
+.importingOverlay {
+    @include admin.busy-overlay;
+}
+
+@media (max-width: 720px) {
+    .sectionTabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sectionTab {
+        min-height: 44px;
+        padding-inline: $space-2;
+        font-size: $text-sm;
+    }
+
+    .card {
+        padding: $space-4;
+    }
+
+    .cardHead {
+        flex-direction: column;
+    }
+
+    .actions {
+        width: 100%;
+
+        > button {
+            flex: 1 1 auto;
+        }
+    }
+}
+
+@media (max-width: 480px) {
+    .modalGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

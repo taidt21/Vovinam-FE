@@ -50,3 +50,23 @@ export function isEventDrawn(
   if (ev.hinhThucThi === "doi") return !!squadOrderByEvent[ev.id];
   return !!orderByEvent[ev.id];
 }
+
+// Số VĐV (nội dung cá nhân) hoặc số đội (nội dung đội) đã đăng ký từng nội dung.
+export function countRegistrations(
+  events: CompetitionEvent[],
+  athletes: AthleteRecord[],
+): Map<string, number> {
+  return new Map(
+    events.map((ev) => {
+      const registered = athletes.filter(
+        (a) => Array.isArray(a.eventIds) && a.eventIds.includes(ev.id),
+      );
+      return [
+        ev.id,
+        ev.hinhThucThi === "doi"
+          ? new Set(registered.map((a) => a.teamId)).size
+          : registered.length,
+      ];
+    }),
+  );
+}

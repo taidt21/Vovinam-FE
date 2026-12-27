@@ -1,0 +1,117 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+.page {
+    @include admin.page-shell;
+    gap: $space-4;
+}
+
+.pageHeader {
+    @include admin.page-banner;
+    align-items: center;
+
+    @media (max-width: 1180px) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: $space-4;
+    }
+}
+
+.pageEyebrow {
+    @include admin.eyebrow;
+}
+
+.pageTitle {
+    @include admin.page-title;
+}
+
+.pageSubtitle {
+    @include admin.page-subtitle;
+}
+
+.btnPrimary {
+    @include admin.button-primary;
+}
+
+.btnGhost {
+    @include admin.button-secondary;
+}
+
+.btnDanger {
+    @include admin.button-danger;
+}
+
+.emptyState {
+    @include admin.empty-state;
+    margin: 0;
+}
+
+.errorBanner {
+    @include admin.error-banner;
+}
+
+.exports {
+    > span {
+        display: block;
+        margin-bottom: 6px;
+        color: $color-text-muted;
+        font-size: $text-sm;
+        font-weight: 650;
+    }
+
+    > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $space-2;
+    }
+
+    @media (max-width: 720px) {
+        .btnGhost {
+            flex: 1 1 auto;
+        }
+    }
+}
+
+.tabsRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2 $space-4;
+}
+
+.tabs {
+    @include admin.segmented-tabs;
+}
+
+.tab,
+.tabActive {
+    @include admin.segmented-tab;
+
+    small {
+        font-size: $text-xs;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 480px) {
+        span {
+            display: none;
+        }
+    }
+}
+
+.tabActive,
+.tabActive:hover {
+    @include admin.segmented-tab-active;
+}
+
+.total {
+    color: $color-text-muted;
+    font-size: $text-md;
+
+    strong {
+        color: $color-text;
+        font-variant-numeric: tabular-nums;
+    }
+}

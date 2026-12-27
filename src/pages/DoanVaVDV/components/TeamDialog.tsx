@@ -15,7 +15,7 @@ export default function TeamDialog({ editor }: { editor: TeamEditor }) {
   } = editor;
   return (
     <Modal
-      title={editingTeamId ? "Sửa tên đoàn" : "Thêm đoàn"}
+      title={editingTeamId ? "Sửa đoàn" : "Thêm đoàn"}
       onClose={() => setShowAddTeam(false)}
     >
       <form onSubmit={submitTeam} className={styles.modalForm}>
@@ -43,9 +43,14 @@ export default function TeamDialog({ editor }: { editor: TeamEditor }) {
             }}
           />
         </label>
-        <button type="submit" className={styles.btnPrimary} disabled={submittingTeam}>
-          {submittingTeam ? "Đang lưu..." : editingTeamId ? "Lưu" : "Thêm"}
-        </button>
+        <div className={styles.modalActions}>
+          <button type="button" className={styles.btnGhost} onClick={() => setShowAddTeam(false)}>
+            Hủy
+          </button>
+          <button type="submit" className={styles.btnPrimary} disabled={submittingTeam}>
+            {submittingTeam ? "Đang lưu..." : editingTeamId ? "Lưu" : "Thêm"}
+          </button>
+        </div>
       </form>
     </Modal>
   );

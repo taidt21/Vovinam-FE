@@ -1,284 +1,135 @@
-import { CheckCircle2, FileDown } from "lucide-react";
-import BracketView from "../../components/BracketView/BracketView";
-import { formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
-import styles from "./NoiDungBocTham.module.scss";
+import { useRef } from "react";
+import { FileDown } from "lucide-react";
 import FullscreenButton from "../../components/FullscreenButton/FullscreenButton";
-import { isEventDrawn } from "./participants";
-import PeopleTable from "./components/PeopleTable";
-import BocThamButton from "./components/BocThamButton";
+import styles from "./NoiDungBocTham.module.scss";
+import EventDetail from "./components/EventDetail";
+import EventPanel from "./components/EventPanel";
 import { useDraw } from "./useDraw";
 
-const LOAI_LABEL = {
-  quyen: "Quyền",
-  doi_khang: "Đối kháng",
-} as const;
+const TABS = [
+  { loai: "quyen", ten: "Quyền" },
+  { loai: "doi_khang", ten: "Đối kháng" },
+] as const;
+
+const FILE_PDF = [
+  { duongDan: "/dashboard/in-lich-thi-dau-quyen", ten: "Lịch thi đấu quyền" },
+  { duongDan: "/dashboard/in-lich-thi-dau-doi-khang", ten: "Lịch thi đấu đối kháng" },
+  { duongDan: "/dashboard/in-so-do-doi-khang", ten: "Sơ đồ đối kháng" },
+];
 
 export default function NoiDungBocTham() {
-  const {
-    teams,
-    tab,
-    setTab,
-    setSelectedId,
-    bracketsByEvent,
-    orderByEvent,
-    squadOrderByEvent,
-    savingDraw,
-    resettingEventId,
-    eventsInTab,
-    selected,
-    nhomTuoiLabel,
-    athletesOfSelected,
-    squadMembers,
-    squadTeamOf,
-    bracket,
-    order,
-    squadsOfSelected,
-    squadOrder,
-    isTeamEvent,
-    soByMatchId,
-    handleBocTham,
-    handleBocThamQuyen,
-    handleBocThamSquads,
-    handleResetBocTham,
-    loading,
-    loadError,
-  } = useDraw();
+  const draw = useDraw();
+  const { events, drawnIds, tab, setTab, eventsInTab, selected } = draw;
+  const detailRef = useRef<HTMLElement>(null);
 
-  if (loading) {
+  if (draw.loading) {
     return (
       <div className={styles.page}>
-        <p className={styles.hint}>Đang tải dữ liệu...</p>
+        <div className={styles.emptyState}>Đang tải dữ liệu...</div>
       </div>
     );
   }
-  if (loadError) {
+  if (draw.loadError) {
     return (
       <div className={styles.page}>
-        <p className={styles.hint}>{loadError}</p>
+        <p className={styles.errorBanner} role="alert">
+          {draw.loadError}
+        </p>
       </div>
     );
   }
 
-  // Tổng số trận đối kháng (đã bốc thăm) + lượt thi quyền (cá nhân + đội,
-  // đã xếp thứ tự) trên toàn giải — thay cho tab "Lịch thi đấu tổng" đã
-  // bỏ, chỉ còn đúng 1 con số tổng quan, không cần rời trang xem chi
-  // tiết (đã có 2 nút xuất PDF riêng cho việc đó).
-  const tongSoTran =
-    Object.values(bracketsByEvent).flat().length +
-    Object.values(orderByEvent).flat().length +
-    Object.values(squadOrderByEvent).flat().length;
+  // Số trận đối kháng cộng số lượt thi quyền đã bốc thăm trên toàn giải.
+  const tongSoTran = [
+    draw.bracketsByEvent,
+    draw.orderByEvent,
+    draw.squadOrderByEvent,
+  ].reduce((sum, byEvent) => sum + Object.values(byEvent).flat().length, 0);
+
+  const chonNoiDung = (id: string) => {
+    draw.setSelectedId(id);
+    // Màn hẹp xếp chi tiết bên dưới danh sách: cuộn xuống để thấy ngay.
+    const detail = detailRef.current;
+    if (detail && detail.getBoundingClientRect().top > window.innerHeight / 2) {
+      detail.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   return (
     <div className={styles.page}>
-      <FullscreenButton />
       <header className={styles.pageHeader}>
-        <div className={styles.pageIntro}>
+        <div>
           <span className={styles.pageEyebrow}>Quản lý nội dung thi đấu</span>
           <h1 className={styles.pageTitle}>Nội dung & bốc thăm</h1>
           <p className={styles.pageSubtitle}>
-            Kiểm tra danh sách đăng ký, bốc thăm đối kháng và xếp thứ tự thi quyền theo từng
-            nội dung.
+            Kiểm tra đăng ký, bốc thăm đối kháng và xếp thứ tự thi quyền.
           </p>
+        </div>
+        <div className={styles.exports} role="group" aria-label="Xuất PDF">
+          <span>Xuất PDF</span>
+          <div>
+            {FILE_PDF.map(({ duongDan, ten }) => (
+              <button
+                key={duongDan}
+                type="button"
+                className={styles.btnGhost}
+                onClick={() => window.open(duongDan, "_blank")}
+              >
+                <FileDown size={16} /> {ten}
+              </button>
+            ))}
+            <FullscreenButton />
+          </div>
         </div>
       </header>
 
-      <div className={styles.tabsBar}>
-        <div className={styles.tabsGroup}>
-          {(["quyen", "doi_khang"] as const).map((t) => (
-            <button
-              key={t}
-              className={t === tab ? styles.tabActive : styles.tab}
-              onClick={() => setTab(t)}
-            >
-              {LOAI_LABEL[t]}
-            </button>
-          ))}
-        </div>
-        <span className={styles.tongSoTran}>Tổng số trận: {tongSoTran}</span>
-      </div>
-
-      <div className={styles.exportBar}>
-        <button
-          className={styles.exportBtn}
-          onClick={() => window.open("/dashboard/in-lich-thi-dau-quyen", "_blank")}
-        >
-          <FileDown size={14} /> Xuất lịch thi đấu quyền (PDF)
-        </button>
-        <button
-          className={styles.exportBtn}
-          onClick={() => window.open("/dashboard/in-lich-thi-dau-doi-khang", "_blank")}
-        >
-          <FileDown size={14} /> Xuất lịch thi đấu đối kháng (PDF)
-        </button>
-        <button
-          className={styles.exportBtn}
-          onClick={() => window.open("/dashboard/in-so-do-doi-khang", "_blank")}
-        >
-          <FileDown size={14} /> Xuất sơ đồ đối kháng (PDF)
-        </button>
-      </div>
-
-      <div className={styles.body}>
-        <aside className={styles.sidebar}>
-          <div className={styles.eventList}>
-            {eventsInTab.map((ev) => {
-              const drawn = isEventDrawn(
-                ev,
-                bracketsByEvent,
-                orderByEvent,
-                squadOrderByEvent,
-              );
-              return (
-                <button
-                  key={ev.id}
-                  className={
-                    ev.id === selected?.id
-                      ? styles.eventItemActive
-                      : drawn
-                        ? styles.eventItemDrawn
-                        : styles.eventItem
-                  }
-                  onClick={() => setSelectedId(ev.id)}
-                >
-                  <span className={styles.eventName}>
-                    {ev.ten}
-                    {drawn && <CheckCircle2 size={13} className={styles.drawnIcon} />}
-                  </span>
-                  <span className={styles.eventMeta}>{formatEventNhomTuoi(ev.nhomTuoi)}</span>
-                </button>
-              );
-            })}
-            {eventsInTab.length === 0 && (
-              <p className={styles.emptyList}>Chưa có nội dung nào</p>
-            )}
-          </div>
-        </aside>
-
-        <section className={styles.main}>
-          {!selected ? (
-            <p>Chọn 1 nội dung ở danh sách bên trái.</p>
-          ) : (
-            <>
-              <h1 className={styles.title}>
-                {selected.ten} |{" "}
+      <div className={styles.tabsRow}>
+        <div className={styles.tabs} role="tablist" aria-label="Loại nội dung">
+          {TABS.map(({ loai, ten }) => {
+            const list = events.filter((ev) => ev.loai === loai);
+            return (
+              <button
+                key={loai}
+                type="button"
+                role="tab"
+                aria-selected={loai === tab}
+                className={loai === tab ? styles.tabActive : styles.tab}
+                onClick={() => setTab(loai)}
+              >
+                {ten}
                 <small>
-                  {nhomTuoiLabel === "Hỗn hợp"
-                    ? `Nhóm tuổi: ${nhomTuoiLabel}`
-                    : nhomTuoiLabel}
+                  <span>đã bốc </span>
+                  {list.filter((ev) => drawnIds.has(ev.id)).length}/{list.length}
                 </small>
-              </h1>
+              </button>
+            );
+          })}
+        </div>
+        <span className={styles.total}>
+          Tổng số trận: <strong>{tongSoTran}</strong>
+        </span>
+      </div>
 
-              <section className={styles.registeredSection}>
-                <h2 className={styles.registeredTitle}>
-                  {isTeamEvent ? "Danh sách đội đăng ký" : "Danh sách đăng ký"}{" "}
-                  <span>
-                    {isTeamEvent
-                      ? `(${squadsOfSelected.length} đội)`
-                      : `(${athletesOfSelected.length} người)`}
-                  </span>
-                </h2>
-                {isTeamEvent ? (
-                  squadsOfSelected.length > 0 ? (
-                    <PeopleTable
-                      isTeam
-                      individuals={[]}
-                      squads={squadsOfSelected}
-                      squadMembers={squadMembers}
-                      squadTeamOf={squadTeamOf}
-                      teams={teams}
-                    />
-                  ) : (
-                    <p className={styles.hint}>Chưa có đội đăng ký nội dung này</p>
-                  )
-                ) : athletesOfSelected.length > 0 ? (
-                  <PeopleTable
-                    isTeam={false}
-                    individuals={athletesOfSelected}
-                    squads={[]}
-                    squadMembers={squadMembers}
-                    squadTeamOf={squadTeamOf}
-                    teams={teams}
-                  />
-                ) : (
-                  <p className={styles.hint}>Chưa có VĐV đăng ký nội dung này</p>
-                )}
-              </section>
-
-              {selected.loai === "doi_khang" ? (
-                <>
-                  <BocThamButton
-                    onClick={handleBocTham}
-                    onReset={handleResetBocTham}
-                    count={athletesOfSelected.length}
-                    hasResult={!!bracket}
-                    itemLabel="VĐV đăng ký"
-                    busy={savingDraw || resettingEventId !== null}
-                    resetting={resettingEventId === selected.id}
-                    started={selected.daThi}
-                  />
-                  <BracketView
-                    matches={bracket ?? []}
-                    athletes={athletesOfSelected}
-                    teams={teams}
-                    soByMatchId={soByMatchId}
-                  />
-                </>
-              ) : isTeamEvent ? (
-                <>
-                  <BocThamButton
-                    onClick={handleBocThamSquads}
-                    onReset={handleResetBocTham}
-                    count={squadsOfSelected.length}
-                    hasResult={!!squadOrder}
-                    itemLabel="đội"
-                    busy={savingDraw || resettingEventId !== null}
-                    resetting={resettingEventId === selected.id}
-                    started={selected.daThi}
-                  />
-                  {squadOrder && (
-                    <div className={styles.registeredSection}>
-                      <h2 className={styles.registeredTitle}>Thứ tự thi diễn</h2>
-                      <PeopleTable
-                        isTeam
-                        individuals={[]}
-                        squads={squadOrder}
-                        squadMembers={squadMembers}
-                        squadTeamOf={squadTeamOf}
-                        teams={teams}
-                      />
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <BocThamButton
-                    onClick={handleBocThamQuyen}
-                    onReset={handleResetBocTham}
-                    count={athletesOfSelected.length}
-                    hasResult={!!order}
-                    itemLabel="VĐV đăng ký"
-                    busy={savingDraw || resettingEventId !== null}
-                    resetting={resettingEventId === selected.id}
-                    started={selected.daThi}
-                  />
-                  {order && (
-                    <div className={styles.registeredSection}>
-                      <h2 className={styles.registeredTitle}>Thứ tự thi diễn</h2>
-                      <PeopleTable
-                        isTeam={false}
-                        individuals={order}
-                        squads={[]}
-                        squadMembers={squadMembers}
-                        squadTeamOf={squadTeamOf}
-                        teams={teams}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </section>
+      <div className={styles.workspace}>
+        <div className={styles.workspaceGrid}>
+          <EventPanel
+            key={tab}
+            events={eventsInTab}
+            selectedId={selected?.id}
+            drawnIds={drawnIds}
+            soDangKy={draw.soDangKy}
+            onSelect={chonNoiDung}
+          />
+          <section ref={detailRef} className={styles.detail} aria-label="Chi tiết nội dung">
+            {selected ? (
+              <EventDetail draw={draw} />
+            ) : (
+              <p className={styles.emptyState}>
+                Chưa có nội dung nào. Thêm nội dung ở trang Thiết lập giải.
+              </p>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

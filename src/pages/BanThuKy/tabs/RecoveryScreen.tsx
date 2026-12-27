@@ -1,6 +1,7 @@
 /** @format */
 
 import { useEffect, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import type { Match } from "../../../types";
 import { publishMatchState } from "../../../lib/realtime/liveMatchStore";
 import { serverNow } from "../../../lib/realtime/serverClock";
@@ -114,7 +115,9 @@ export default function RecoveryScreen({
 
   return (
     <div className={styles.recoveryBox}>
-      <h3 className={styles.recoveryTitle}>⚠ Mất trạng thái trận đấu</h3>
+      <h3 className={styles.recoveryTitle}>
+        <TriangleAlert size={20} /> Mất trạng thái trận đấu
+      </h3>
       <p className={styles.recoveryDesc}>
         Trận này đang được đánh dấu "đang thi" trong hệ thống, nhưng máy chủ
         không còn dữ liệu điểm/hiệp sống — khả năng cao do máy chủ vừa khởi động
@@ -143,170 +146,179 @@ export default function RecoveryScreen({
           e.preventDefault();
           khoiPhuc();
         }}>
-        <label className={styles.field}>
-          <span>Đang ở hiệp</span>
-          <input
-            type="number"
-            min={1}
-            value={hiep}
-            onChange={(e) => setHiep(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Tổng số hiệp của trận</span>
-          <input
-            type="number"
-            required
-            {...COURT_LIMITS.tongSoHiep}
-            value={tongSoHiep}
-            onChange={(e) => setTongSoHiep(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Thời gian mỗi hiệp (giây)</span>
-          <input
-            type="number"
-            required
-            {...COURT_LIMITS.thoiGianHiepGiay}
-            value={thoiGianHiepGiay}
-            onChange={(e) => setThoiGianHiepGiay(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Thời gian CÒN LẠI trong hiệp hiện tại (giây)</span>
-          <input
-            type="number"
-            min={0}
-            value={thoiGianConLaiGiay}
-            onChange={(e) => setThoiGianConLaiGiay(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Thời gian nghỉ giữa hiệp (giây)</span>
-          <input
-            type="number"
-            required
-            {...COURT_LIMITS.thoiGianNghiGiay}
-            value={thoiGianNghiGiay}
-            onChange={(e) => setThoiGianNghiGiay(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Điểm Đỏ hiện tại</span>
-          <input
-            type="number"
-            value={diemDo}
-            onChange={(e) => setDiemDo(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần nhắc nhở Đỏ đã có (0–2)</span>
-          <input
-            type="number"
-            min={0}
-            max={2}
-            value={nhacNhoDo}
-            onChange={(e) => setNhacNhoDo(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần cảnh cáo Đỏ CẢ TRẬN đã có (0–3)</span>
-          <input
-            type="number"
-            min={0}
-            max={3}
-            value={soCanhCaoDo}
-            onChange={(e) => setSoCanhCaoDo(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần cảnh cáo Đỏ TRONG HIỆP NÀY đã có (0–2)</span>
-          <input
-            type="number"
-            min={0}
-            max={2}
-            value={soCanhCaoHiepDo}
-            onChange={(e) => setSoCanhCaoHiepDo(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần gọi y tế Đỏ CẢ TRẬN đã có (0–4)</span>
-          <input
-            type="number"
-            min={0}
-            max={4}
-            value={soLanYTeDo}
-            onChange={(e) => setSoLanYTeDo(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần gọi y tế Đỏ TRONG HIỆP NÀY đã có (0–2)</span>
-          <input
-            type="number"
-            min={0}
-            max={2}
-            value={soLanYTeHiepDo}
-            onChange={(e) => setSoLanYTeHiepDo(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Điểm Xanh hiện tại</span>
-          <input
-            type="number"
-            value={diemXanh}
-            onChange={(e) => setDiemXanh(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần nhắc nhở Xanh đã có (0–2)</span>
-          <input
-            type="number"
-            min={0}
-            max={2}
-            value={nhacNhoXanh}
-            onChange={(e) => setNhacNhoXanh(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần cảnh cáo Xanh CẢ TRẬN đã có (0–3)</span>
-          <input
-            type="number"
-            min={0}
-            max={3}
-            value={soCanhCaoXanh}
-            onChange={(e) => setSoCanhCaoXanh(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần cảnh cáo Xanh TRONG HIỆP NÀY đã có (0–2)</span>
-          <input
-            type="number"
-            min={0}
-            max={2}
-            value={soCanhCaoHiepXanh}
-            onChange={(e) => setSoCanhCaoHiepXanh(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần gọi y tế Xanh CẢ TRẬN đã có (0–4)</span>
-          <input
-            type="number"
-            min={0}
-            max={4}
-            value={soLanYTeXanh}
-            onChange={(e) => setSoLanYTeXanh(Number(e.target.value))}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Số lần gọi y tế Xanh TRONG HIỆP NÀY đã có (0–2)</span>
-          <input
-            type="number"
-            min={0}
-            max={2}
-            value={soLanYTeHiepXanh}
-            onChange={(e) => setSoLanYTeHiepXanh(Number(e.target.value))}
-          />
-        </label>
+        <fieldset className={styles.recoveryGroup}>
+          <legend>Trận đấu</legend>
+          <label className={styles.field}>
+            <span>Đang ở hiệp</span>
+            <input
+              type="number"
+              min={1}
+              value={hiep}
+              onChange={(e) => setHiep(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Tổng số hiệp của trận</span>
+            <input
+              type="number"
+              required
+              {...COURT_LIMITS.tongSoHiep}
+              value={tongSoHiep}
+              onChange={(e) => setTongSoHiep(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Thời gian mỗi hiệp (giây)</span>
+            <input
+              type="number"
+              required
+              {...COURT_LIMITS.thoiGianHiepGiay}
+              value={thoiGianHiepGiay}
+              onChange={(e) => setThoiGianHiepGiay(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Thời gian CÒN LẠI trong hiệp hiện tại (giây)</span>
+            <input
+              type="number"
+              min={0}
+              value={thoiGianConLaiGiay}
+              onChange={(e) => setThoiGianConLaiGiay(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Thời gian nghỉ giữa hiệp (giây)</span>
+            <input
+              type="number"
+              required
+              {...COURT_LIMITS.thoiGianNghiGiay}
+              value={thoiGianNghiGiay}
+              onChange={(e) => setThoiGianNghiGiay(Number(e.target.value))}
+            />
+          </label>
+        </fieldset>
+        <fieldset className={styles.recoveryDo}>
+          <legend>Đỏ</legend>
+          <label className={styles.field}>
+            <span>Điểm Đỏ hiện tại</span>
+            <input
+              type="number"
+              value={diemDo}
+              onChange={(e) => setDiemDo(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần nhắc nhở Đỏ đã có (0–2)</span>
+            <input
+              type="number"
+              min={0}
+              max={2}
+              value={nhacNhoDo}
+              onChange={(e) => setNhacNhoDo(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần cảnh cáo Đỏ CẢ TRẬN đã có (0–3)</span>
+            <input
+              type="number"
+              min={0}
+              max={3}
+              value={soCanhCaoDo}
+              onChange={(e) => setSoCanhCaoDo(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần cảnh cáo Đỏ TRONG HIỆP NÀY đã có (0–2)</span>
+            <input
+              type="number"
+              min={0}
+              max={2}
+              value={soCanhCaoHiepDo}
+              onChange={(e) => setSoCanhCaoHiepDo(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần gọi y tế Đỏ CẢ TRẬN đã có (0–4)</span>
+            <input
+              type="number"
+              min={0}
+              max={4}
+              value={soLanYTeDo}
+              onChange={(e) => setSoLanYTeDo(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần gọi y tế Đỏ TRONG HIỆP NÀY đã có (0–2)</span>
+            <input
+              type="number"
+              min={0}
+              max={2}
+              value={soLanYTeHiepDo}
+              onChange={(e) => setSoLanYTeHiepDo(Number(e.target.value))}
+            />
+          </label>
+        </fieldset>
+        <fieldset className={styles.recoveryXanh}>
+          <legend>Xanh</legend>
+          <label className={styles.field}>
+            <span>Điểm Xanh hiện tại</span>
+            <input
+              type="number"
+              value={diemXanh}
+              onChange={(e) => setDiemXanh(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần nhắc nhở Xanh đã có (0–2)</span>
+            <input
+              type="number"
+              min={0}
+              max={2}
+              value={nhacNhoXanh}
+              onChange={(e) => setNhacNhoXanh(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần cảnh cáo Xanh CẢ TRẬN đã có (0–3)</span>
+            <input
+              type="number"
+              min={0}
+              max={3}
+              value={soCanhCaoXanh}
+              onChange={(e) => setSoCanhCaoXanh(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần cảnh cáo Xanh TRONG HIỆP NÀY đã có (0–2)</span>
+            <input
+              type="number"
+              min={0}
+              max={2}
+              value={soCanhCaoHiepXanh}
+              onChange={(e) => setSoCanhCaoHiepXanh(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần gọi y tế Xanh CẢ TRẬN đã có (0–4)</span>
+            <input
+              type="number"
+              min={0}
+              max={4}
+              value={soLanYTeXanh}
+              onChange={(e) => setSoLanYTeXanh(Number(e.target.value))}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Số lần gọi y tế Xanh TRONG HIỆP NÀY đã có (0–2)</span>
+            <input
+              type="number"
+              min={0}
+              max={2}
+              value={soLanYTeHiepXanh}
+              onChange={(e) => setSoLanYTeHiepXanh(Number(e.target.value))}
+            />
+          </label>
+        </fieldset>
         <button type="submit" className={styles.btnPrimary}>
           Khôi phục — trận sẽ ở trạng thái Tạm dừng
         </button>

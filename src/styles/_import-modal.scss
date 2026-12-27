@@ -1,0 +1,187 @@
+// Hộp thoại nhập từ Excel, dùng chung cho nội dung thi và danh sách VĐV.
+@use './variables' as *;
+@use './admin-ui' as admin;
+
+.uploadArea {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-4;
+    padding: $space-6 0;
+}
+
+.dropZone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-3;
+    width: 100%;
+    padding: $space-6;
+    border: 2px dashed $color-border;
+    border-radius: $radius-md;
+    background: $color-bg;
+    color: $color-text-muted;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+
+    &:hover {
+        border-color: $color-do;
+        color: $color-do;
+    }
+}
+
+.templateLink {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    background: none;
+    border: none;
+    color: $color-text-muted;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: underline;
+
+    &:hover {
+        color: $color-text;
+    }
+}
+
+.reviewArea {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+}
+
+.summaryRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-3;
+}
+
+.summaryItem {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: $space-2;
+    background: $color-bg;
+    border-radius: $radius-md;
+    font-size: $text-sm;
+    color: $color-text-muted;
+}
+
+.summaryNum {
+    font-size: 22px;
+    font-weight: 700;
+    color: $color-text;
+    font-family: $font-mono;
+}
+
+.summaryOk .summaryNum {
+    color: $color-success;
+}
+
+.summaryError .summaryNum {
+    color: $color-danger;
+}
+
+.warnNote,
+.infoNote {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    margin: 0;
+    font-size: $text-sm;
+    padding: $space-2 $space-3;
+    border-radius: $radius-sm;
+}
+
+.warnNote {
+    background: rgba($color-warning, 0.12);
+    color: #8a6416;
+}
+
+.infoNote {
+    background: rgba($color-xanh, .08);
+    color: $color-xanh;
+}
+
+.checkOption {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    font-weight: 650;
+    cursor: pointer;
+
+    input {
+        width: 18px;
+        height: 18px;
+        accent-color: $color-do;
+    }
+}
+
+.tableWrap {
+    max-height: 320px;
+    overflow: auto;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: $text-sm;
+
+    th,
+    td {
+        text-align: left;
+        padding: $space-2 $space-3;
+        border-bottom: 1px solid $color-border;
+        white-space: nowrap;
+    }
+
+    th {
+        position: sticky;
+        top: 0;
+        background: $color-surface;
+        color: $color-text-muted;
+        font-weight: 600;
+        font-size: $text-xs;
+    }
+}
+
+.rowError {
+    background: rgba($color-danger, 0.04);
+}
+
+.table .errorCell {
+    color: $color-danger;
+    white-space: normal;
+    min-width: 260px;
+}
+
+.iconOk {
+    color: $color-success;
+}
+
+.iconError {
+    color: $color-danger;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: $space-3;
+    padding-top: $space-2;
+    border-top: 1px solid $color-border;
+}
+
+.btnGhost {
+    @include admin.button-secondary;
+}
+
+.btnPrimary {
+    @include admin.button-primary;
+}

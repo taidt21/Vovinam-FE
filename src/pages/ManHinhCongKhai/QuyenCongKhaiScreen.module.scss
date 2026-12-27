@@ -567,3 +567,143 @@ $white: #f7f7f7;
         font-size: min(14vw, 23vh);
     }
 }
+
+// Điện thoại nằm ngang: luôn hai cột, cả cá nhân lẫn đồng đội.
+@media (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+    .quyenScreen {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        min-height: 0;
+    }
+
+    .quyenEvent {
+        padding-top: 6px;
+    }
+
+    .quyenPerformerBig {
+        flex: 1;
+        flex-direction: row;
+        justify-content: space-between;
+        height: auto;
+        min-height: 0;
+        padding: 4px 16px 8px;
+        gap: 16px;
+    }
+
+    .quyenPerformerBig > .quyenIdentity {
+        flex: 0 0 42%;
+        max-width: 42%;
+        width: auto;
+        height: 100%;
+        gap: 4px;
+    }
+
+    .quyenPerformerBig > .quyenResultCol {
+        flex: 1;
+        width: auto;
+        height: 100%;
+        padding-top: 0;
+        padding-left: 16px;
+        border-top: 0;
+        box-shadow: none;
+    }
+
+    .quyenTeamPublicIdentity {
+        gap: 4px;
+    }
+
+    .quyenTeamLogoPlaceholder {
+        width: 76px;
+        border-width: 2px;
+        border-radius: 14px;
+    }
+
+    .quyenTeamUnitName,
+    .quyenName {
+        max-width: 38vw;
+        font-size: 22px;
+    }
+
+    .quyenUnit {
+        max-width: 38vw;
+        font-size: 15px;
+    }
+
+    .quyenClock {
+        font-size: 38px;
+    }
+
+    .quyenStatus,
+    .quyenLive {
+        padding: 4px 12px;
+        font-size: 12px;
+    }
+
+    // Cỡ ảnh do mã tính theo màn chiếu, trên máy cầm tay phải ghi đè.
+    .quyenIdentity > :first-child:not(.quyenTeamPublicIdentity):not(.quyenThanhVienRowBig) {
+        width: auto !important;
+        height: 30vh !important;
+        aspect-ratio: 3 / 4;
+    }
+
+    .quyenBangGiamDinh th {
+        font-size: 13px;
+    }
+}
+
+// Điện thoại dọc: chữ tính theo bề ngang bị quá nhỏ, đặt mức tối thiểu.
+@media (max-width: 640px) and (orientation: portrait) {
+    .quyenEvent {
+        font-size: 18px;
+    }
+
+    .quyenTeamLogoPlaceholder {
+        width: 88px;
+        border-width: 2px;
+        border-radius: 16px;
+    }
+
+    .quyenTeamUnitName,
+    .quyenName {
+        max-width: 92vw;
+        font-size: 24px;
+    }
+
+    .quyenUnit {
+        font-size: 16px;
+    }
+
+    .quyenStatus,
+    .quyenLive {
+        font-size: 13px;
+    }
+
+    // Cỡ ảnh do mã tính theo màn chiếu, trên máy cầm tay phải ghi đè.
+    .quyenIdentity > :first-child:not(.quyenTeamPublicIdentity):not(.quyenThanhVienRowBig) {
+        width: auto !important;
+        height: 17vh !important;
+        aspect-ratio: 3 / 4;
+    }
+
+    .quyenPerformerBig {
+        height: calc(100dvh - 128px);
+        gap: 8px;
+    }
+
+    .quyenBangGiamDinh tbody tr td {
+        padding-block: 5px;
+    }
+
+    .quyenBangGiamDinh th {
+        font-size: 13px;
+    }
+
+    .judgeIndexCell {
+        font-size: 20px;
+    }
+
+    .judgeScoreCell {
+        font-size: 26px;
+    }
+}

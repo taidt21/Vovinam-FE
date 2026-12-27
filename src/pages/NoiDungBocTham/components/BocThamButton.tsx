@@ -9,6 +9,7 @@ export default function BocThamButton({
   hasResult,
   itemLabel,
   resetting = false,
+  saving,
   busy,
   started = false,
 }: {
@@ -18,6 +19,7 @@ export default function BocThamButton({
   hasResult: boolean;
   itemLabel: string;
   resetting?: boolean;
+  saving: boolean;
   busy: boolean;
   started?: boolean;
 }) {
@@ -37,23 +39,30 @@ export default function BocThamButton({
   };
   return (
     <div className={styles.actions}>
-      <button className={styles.btnPrimary} onClick={handleClick} disabled={disabled || busy || started}>
-        <Shuffle size={16} /> {hasResult ? "Bốc thăm lại" : "Bốc thăm"}
-      </button>
-      {hasResult && (
-        <button className={styles.btnReset} onClick={onReset} disabled={busy || started}>
-          <RotateCcw size={16} />
-          {resetting ? "Đang reset..." : "Reset bốc thăm"}
+      <div>
+        {hasResult && (
+          <button
+            type="button"
+            className={styles.btnDanger}
+            onClick={onReset}
+            disabled={busy || started}
+          >
+            <RotateCcw size={16} />
+            {resetting ? "Đang reset..." : "Reset bốc thăm"}
+          </button>
+        )}
+        <button
+          type="button"
+          className={hasResult ? styles.btnGhost : styles.btnPrimary}
+          onClick={handleClick}
+          disabled={disabled || busy || started}
+        >
+          <Shuffle size={16} />
+          {saving ? "Đang bốc thăm..." : hasResult ? "Bốc thăm lại" : "Bốc thăm"}
         </button>
-      )}
-      {started && (
-        <span className={styles.hint}>
-          Nội dung đang hoặc đã thi đấu, không thể bốc thăm lại
-        </span>
-      )}
-      {disabled && (
-        <span className={styles.hint}>Cần tối thiểu 2 {itemLabel} để bốc thăm</span>
-      )}
+      </div>
+      {started && <p>Nội dung đang hoặc đã thi đấu, không thể bốc thăm lại</p>}
+      {disabled && <p>Cần tối thiểu 2 {itemLabel} để bốc thăm</p>}
     </div>
   );
 }

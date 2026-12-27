@@ -29,6 +29,15 @@ textarea {
     font: inherit;
 }
 
+// iPhone, iPad tự phóng to trang khi chạm vào ô nhập có chữ dưới 16px.
+@media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
 button,
 a,
 input,

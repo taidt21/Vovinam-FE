@@ -1,0 +1,370 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+.page {
+    @include admin.page-shell;
+    gap: $space-3;
+
+    button,
+    select {
+        touch-action: manipulation;
+    }
+}
+
+// Thấp hơn các trang khác để bảng điểm nằm gọn trong màn hình laptop.
+.topbar {
+    @include admin.page-banner;
+    align-items: center;
+    padding: 12px $space-4 12px 26px;
+}
+
+.topbarIdentity {
+    min-width: 0;
+
+    > strong {
+        color: $color-danger;
+        font-size: $text-sm;
+    }
+}
+
+.pageEyebrow {
+    @include admin.eyebrow;
+    margin-bottom: 4px;
+}
+
+.title {
+    @include admin.page-title;
+    font-size: 24px;
+}
+
+.topbarActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: $space-2;
+}
+
+.courtSelect,
+.courtLabel {
+    @include admin.control;
+    display: inline-flex;
+    align-items: center;
+    min-width: 150px;
+    padding: 0 $space-3;
+    font-size: $text-md;
+    font-weight: 750;
+}
+
+.tabsBar {
+    @include admin.segmented-tabs;
+}
+
+.tab,
+.tabActive {
+    @include admin.segmented-tab;
+    position: relative;
+}
+
+.tabActive,
+.tabActive:hover {
+    @include admin.segmented-tab-active;
+}
+
+.tabDot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: $color-danger;
+}
+
+.btnPrimary {
+    @include admin.button-primary;
+}
+
+.btnGhost {
+    @include admin.button-secondary;
+}
+
+.badge {
+    @include admin.badge;
+}
+
+.badgeDone {
+    @include admin.badge($color-success);
+}
+
+.badgeWarn {
+    @include admin.badge($color-danger);
+}
+
+.searchBox {
+    @include admin.search-box;
+}
+
+.errorBanner {
+    @include admin.error-banner;
+}
+
+.warningNote {
+    @include admin.warning-note;
+}
+
+.hint {
+    @include admin.hint;
+}
+
+.field {
+    @include admin.field;
+}
+
+.settingsForm {
+    @include admin.modal-form;
+}
+
+.modalActions {
+    @include admin.modal-actions;
+}
+
+.noMatch {
+    @include admin.empty-state;
+    justify-content: center;
+    min-height: 150px;
+    background: $color-surface;
+
+    p {
+        max-width: 68ch;
+        margin: 0;
+        line-height: 1.6;
+    }
+}
+
+.courtPicker {
+    @include admin.card($space-5);
+    text-align: center;
+
+    h2 {
+        @include admin.section-title;
+    }
+
+    p {
+        margin: 6px 0 $space-4;
+        color: $color-text-muted;
+    }
+
+    > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: $space-3;
+    }
+
+    button {
+        min-width: 160px;
+        min-height: 64px;
+        font-size: $text-lg;
+    }
+}
+
+// Màn khôi phục khi máy chủ mất trạng thái trận đang thi.
+.recoveryBox {
+    @include admin.card;
+    border-color: $color-warning;
+}
+
+.recoveryTitle {
+    @include admin.section-title;
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+}
+
+.recoveryDesc {
+    max-width: 90ch;
+    margin: $space-2 0 $space-4;
+    line-height: 1.6;
+}
+
+.recoveryLogRef {
+    margin-bottom: $space-4;
+}
+
+.recoveryLogRefHint {
+    margin: 0 0 $space-2;
+    font-weight: 650;
+}
+
+.recoveryGroup,
+.recoveryDo,
+.recoveryXanh {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    align-items: end;
+    gap: $space-3;
+    min-width: 0;
+    margin: 0;
+    padding: $space-4;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+
+    legend {
+        padding: 0 6px;
+        font-weight: 800;
+    }
+}
+
+.recoveryDo {
+    border-left: 4px solid $color-do;
+}
+
+.recoveryXanh {
+    border-left: 4px solid $color-xanh;
+}
+
+// Máy tính bảng và điện thoại.
+@media (max-width: 1024px) {
+    .page.page {
+
+        // Dưới 16px thì iPhone tự phóng to trang khi chạm vào ô nhập.
+        input,
+        select {
+            font-size: 16px;
+        }
+    }
+
+    .topbar {
+        flex-direction: row;
+        gap: $space-2 $space-3;
+        padding: $space-2 $space-2 $space-2 $space-4;
+
+        &::before {
+            display: none;
+        }
+    }
+
+    .pageEyebrow {
+        display: none;
+    }
+
+    .title {
+        font-size: 20px;
+    }
+
+    .topbarActions {
+        flex: 1;
+        flex-wrap: nowrap;
+
+        > button {
+            white-space: normal;
+        }
+    }
+
+    // Năm tab luôn thấy đủ, không phải vuốt ngang.
+    .tabsBar {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 2px;
+        width: 100%;
+        overflow: visible;
+    }
+
+    .tab,
+    .tabActive {
+        min-height: 44px;
+        padding: 4px;
+        line-height: 1.2;
+        white-space: normal;
+    }
+
+    .tabPhu {
+        display: none;
+    }
+}
+
+@media (max-width: 760px) {
+    .topbar:has(.topbarActions) .title {
+        display: none;
+    }
+
+    .topbarIdentity:has(+ .topbarActions):not(:has(strong)) {
+        display: none;
+    }
+
+    .topbar {
+        flex-wrap: wrap;
+        padding: 6px;
+    }
+
+    .topbarActions {
+        gap: 6px;
+
+        > button,
+        > select,
+        > .courtLabel {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        > button {
+            padding: 0 $space-2;
+            font-size: $text-xs;
+
+            > svg {
+                display: none;
+            }
+        }
+    }
+
+    .tab,
+    .tabActive {
+        padding-inline: 1px;
+        font-size: $text-xs;
+
+        > svg {
+            display: none;
+        }
+    }
+
+    .tabDot {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+    }
+}
+
+// Điện thoại cầm ngang: chiều cao rất ít.
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1024px) {
+    .page {
+        gap: 6px;
+    }
+
+    .topbar {
+        padding: 2px 4px;
+        box-shadow: none;
+    }
+
+    .topbarIdentity:has(+ .topbarActions):not(:has(strong)),
+    .topbar:has(.topbarActions) .title {
+        display: none;
+    }
+
+    .topbarActions > *,
+    .fullscreen button {
+        min-height: 38px;
+        height: 38px;
+    }
+
+    .tabsBar {
+        padding: 2px;
+    }
+
+    .tab,
+    .tabActive {
+        min-height: 36px;
+
+        > svg {
+            display: none;
+        }
+    }
+}

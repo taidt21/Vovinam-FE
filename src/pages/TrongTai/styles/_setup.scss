@@ -103,6 +103,12 @@
     flex-direction: column;
     gap: $space-3;
     position: relative;
+
+    @media (max-height: 500px) and (orientation: landscape) {
+        max-width: 860px;
+        gap: $space-2;
+        padding: $space-2 $space-3;
+    }
 }
 
 .topbar {
@@ -132,7 +138,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     padding: 3px 8px;
     border-radius: 999px;
@@ -149,8 +155,9 @@
 }
 
 .changeBtn {
-    font-size: 12px;
-    padding: 4px 10px;
+    min-height: 36px;
+    font-size: 13px;
+    padding: 4px 12px;
     border: 1px solid $color-border;
     border-radius: 6px;
     background: $color-surface;

@@ -1,5 +1,4 @@
-// Thứ tự nạp quyết định thứ tự ưu tiên của các quy tắc CSS.
-@use './styles/draw';
-@use './styles/admin-ui';
-@use './styles/theme';
-@use './styles/responsive';
+// Màu, chữ, nút, thẻ đều lấy từ src/styles.
+@use './styles/khung';
+@use './styles/danh-sach';
+@use './styles/chi-tiet';

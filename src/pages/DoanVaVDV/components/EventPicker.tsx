@@ -1,0 +1,85 @@
+import { useState } from "react";
+import { Search } from "lucide-react";
+import type { CompetitionEvent } from "../../../types";
+import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
+import { normalizeVi } from "../../../lib/utils/text";
+import styles from "../DoanVaVDV.module.scss";
+import type { AthleteFormState } from "../types";
+
+// Nội dung hợp giới tính và nhóm tuổi của VĐV xếp trước. Chỉ để dễ tìm, không chặn chọn.
+export default function EventPicker({
+  events,
+  form,
+  onToggle,
+}: {
+  events: CompetitionEvent[];
+  form: AthleteFormState;
+  onToggle: (eventId: string) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const phuHop = (ev: CompetitionEvent) =>
+    (ev.gioiTinh === "hon_hop" || ev.gioiTinh === form.gioiTinh) &&
+    (ev.nhomTuoi === "hon_hop" || ev.nhomTuoi === form.nhomTuoi);
+  // Đã bốc thăm thì không đổi được nữa, để xuống cuối nhóm.
+  const shown = events
+    .filter((ev) =>
+      normalizeVi(`${ev.ten} ${formatEventNhomTuoi(ev.nhomTuoi)}`).includes(normalizeVi(search)),
+    )
+    .sort((a, b) => Number(a.daBocTham ?? false) - Number(b.daBocTham ?? false));
+  const groups = [
+    { ten: "Hợp giới tính và nhóm tuổi", list: shown.filter(phuHop) },
+    { ten: "Nội dung khác", list: shown.filter((ev) => !phuHop(ev)) },
+  ];
+
+  return (
+    <fieldset className={styles.eventPicker}>
+      <legend>
+        Nội dung đăng ký <span className={styles.countBadge}>Đã chọn {form.eventIds.length}</span>
+      </legend>
+      <label className={styles.searchBox}>
+        <Search size={16} aria-hidden="true" />
+        <input
+          placeholder="Tìm nội dung..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+          aria-label="Tìm nội dung đăng ký"
+        />
+      </label>
+      <div className={styles.eventOptions}>
+        {groups.map(
+          ({ ten, list }) =>
+            list.length > 0 && (
+              <div key={ten}>
+                <h3>{ten}</h3>
+                <div>
+                  {list.map((ev) => (
+                    <label key={ev.id} className={styles.eventOption}>
+                      <input
+                        type="checkbox"
+                        checked={form.eventIds.includes(ev.id)}
+                        disabled={ev.daBocTham}
+                        onChange={() => onToggle(ev.id)}
+                      />
+                      <span>
+                        {ev.ten}
+                        <small>
+                          {formatEventNhomTuoi(ev.nhomTuoi)}
+                          {ev.daBocTham && " · đã bốc thăm, không đổi được"}
+                        </small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ),
+        )}
+        {shown.length === 0 && (
+          <p className={styles.teamsEmpty}>
+            {events.length === 0 ? "Giải chưa có nội dung thi nào." : "Không có nội dung phù hợp."}
+          </p>
+        )}
+      </div>
+    </fieldset>
+  );
+}

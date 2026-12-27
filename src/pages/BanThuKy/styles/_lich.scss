@@ -1,0 +1,344 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+// Lịch thi đấu đối kháng và quyền. Cuộn theo trang, không lồng khung cuộn.
+
+.schedule {
+    container: lich / inline-size;
+    border: 1px solid $color-border;
+    border-radius: $radius-lg;
+    background: $color-surface;
+    box-shadow: $shadow-card;
+}
+
+.busyBanner {
+    @include admin.warning-note;
+    margin: $space-3 $space-3 0;
+}
+
+// Luôn thấy ô tìm và bộ lọc khi cuộn xuống danh sách dài.
+.scheduleToolbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2 $space-4;
+    padding: $space-3;
+    border-bottom: 1px solid $color-border;
+    border-radius: $radius-lg $radius-lg 0 0;
+    background: $color-surface;
+
+    .searchBox {
+        flex: 1 1 260px;
+        max-width: 420px;
+    }
+}
+
+.scheduleFilters {
+    display: flex;
+    gap: 2px;
+    max-width: 100%;
+    overflow-x: auto;
+
+    button {
+        @include admin.segmented-tab;
+        flex: 0 0 auto;
+        gap: 6px;
+
+        span {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            opacity: .8;
+        }
+
+        &[aria-pressed='true'] {
+            @include admin.segmented-tab-active;
+        }
+    }
+}
+
+.scheduleRow {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) 250px;
+    align-items: center;
+    gap: $space-4;
+    padding: $space-3 $space-4;
+
+    + .scheduleRow {
+        border-top: 1px solid $color-border;
+    }
+}
+
+.scheduleRowLive {
+    background: $color-primary-soft;
+    box-shadow: inset 3px 0 0 $color-do;
+}
+
+.matchNumberBlock {
+    strong,
+    span {
+        display: block;
+    }
+
+    strong {
+        font-size: $text-lg;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    span {
+        color: $color-text-muted;
+        font-size: $text-xs;
+    }
+}
+
+.listInfo {
+    min-width: 0;
+}
+
+.eventMetaLine {
+    margin-bottom: 6px;
+    font-size: $text-sm;
+    font-weight: 650;
+
+    span {
+        color: $color-text-muted;
+        font-weight: 500;
+    }
+}
+
+.competitorPair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-3;
+}
+
+.competitorRed,
+.competitorBlue {
+    min-width: 0;
+    padding: 1px 0 1px $space-3;
+    border-left: 4px solid $color-do;
+
+    strong,
+    span {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+
+    strong {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    span {
+        color: $color-text-muted;
+        font-size: $text-sm;
+    }
+
+    .loserName {
+        color: $color-text-muted;
+        text-decoration: line-through;
+    }
+
+    .competitorUnknown {
+        color: $color-text-muted;
+        font-weight: 500;
+    }
+}
+
+.competitorBlue {
+    border-left-color: $color-xanh;
+}
+
+.performer {
+    strong {
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    span {
+        margin-left: $space-2;
+        color: $color-text-muted;
+        font-size: $text-sm;
+    }
+}
+
+.scheduleActionArea,
+.quyenProgressArea {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px $space-2;
+}
+
+.scheduleActionArea > button {
+    width: 100%;
+}
+
+.quickResultActions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+
+    > span {
+        color: $color-text-muted;
+        font-size: $text-xs;
+        white-space: nowrap;
+    }
+
+    > button {
+        @include admin.button-secondary;
+        flex: 1;
+        min-height: 34px;
+        padding: 0 $space-2;
+    }
+
+    .quickDo {
+        color: $color-do;
+    }
+
+    .quickXanh {
+        color: $color-xanh;
+
+        &:hover:not(:disabled) {
+            border-color: rgba($color-xanh, .4);
+            background: rgba($color-xanh, .07);
+        }
+    }
+}
+
+.listActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
+
+    button {
+        @include admin.button-secondary;
+        gap: 5px;
+        min-height: 34px;
+        padding: 0 10px;
+    }
+}
+
+.resultTag {
+    @include admin.badge($color-success);
+}
+
+.playingTag {
+    @include admin.badge($color-do);
+}
+
+.pausedTag {
+    @include admin.badge($color-danger);
+}
+
+.waitTag {
+    @include admin.badge;
+}
+
+.scoreResultBox {
+    display: flex;
+    align-items: baseline;
+    gap: $space-2;
+
+    span {
+        color: $color-text-muted;
+        font-size: $text-sm;
+    }
+
+    strong {
+        font-size: 20px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.empty {
+    margin: 0;
+    padding: $space-6 $space-4;
+    color: $color-text-muted;
+    text-align: center;
+}
+
+@container lich (max-width: 860px) {
+    .scheduleRow {
+        grid-template-columns: 76px minmax(0, 1fr);
+        row-gap: $space-2;
+    }
+
+    .scheduleActionArea,
+    .quyenProgressArea {
+        grid-column: 2;
+        justify-content: flex-start;
+    }
+
+    .scheduleActionArea > button {
+        flex: 1 1 180px;
+        width: auto;
+    }
+
+    .quickResultActions {
+        flex: 1 1 240px;
+        width: auto;
+    }
+
+    .listActions {
+        justify-content: flex-start;
+        width: auto;
+    }
+
+    .quickResultActions > button,
+    .listActions button {
+        min-height: 42px;
+    }
+}
+
+@container lich (max-width: 560px) {
+    .scheduleToolbar .searchBox {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .scheduleRow {
+        grid-template-columns: minmax(0, 1fr);
+        padding: $space-3;
+    }
+
+    .matchNumberBlock {
+        display: flex;
+        align-items: baseline;
+        gap: $space-2;
+    }
+
+    .competitorPair {
+        grid-template-columns: minmax(0, 1fr);
+        gap: $space-2;
+    }
+
+    .performer span {
+        display: block;
+        margin-left: 0;
+    }
+
+    .scheduleActionArea,
+    .quyenProgressArea {
+        grid-column: 1;
+    }
+
+    .scheduleActionArea > button,
+    .quyenProgressArea > button {
+        flex: 1 1 100%;
+    }
+
+    .quickResultActions {
+        flex-basis: 100%;
+    }
+}

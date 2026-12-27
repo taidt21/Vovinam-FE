@@ -1,0 +1,130 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/admin-ui' as admin;
+
+.tally {
+    @include admin.card;
+    display: flex;
+    flex-direction: column;
+    gap: $space-4;
+    min-width: 0;
+
+    @media (max-width: 720px) {
+        padding: $space-4;
+    }
+}
+
+.tallyHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3 $space-5;
+
+    > div:first-child {
+        flex: 1 1 320px;
+    }
+}
+
+.tallyTitle {
+    @include admin.section-title;
+}
+
+.hint {
+    @include admin.hint;
+}
+
+.sortToggle {
+    @include admin.segmented-tabs;
+
+    button {
+        @include admin.segmented-tab;
+
+        &[aria-pressed='true'] {
+            @include admin.segmented-tab-active;
+        }
+    }
+}
+
+.tableWrap {
+    @include admin.table-shell;
+    border-radius: $radius-md;
+}
+
+.tallyTable {
+    @include admin.table-base;
+    font-size: 15px;
+
+    .num {
+        width: 90px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    th:first-child,
+    td:first-child {
+        width: 72px;
+        text-align: center;
+    }
+
+    td:nth-child(2) {
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    // Cột đang quyết định thứ hạng.
+    .sorted {
+        background: $color-primary-soft;
+        color: $color-text;
+        font-weight: 800;
+    }
+
+    // Điện thoại: tên đoàn chiếm trọn dòng trên, các con số nằm dòng dưới.
+    @media (max-width: 560px) {
+        display: block;
+
+        thead,
+        tbody {
+            display: block;
+        }
+
+        tr {
+            display: grid;
+            grid-template-columns: 44px repeat(5, minmax(0, 1fr));
+            border-bottom: 1px solid $color-border;
+        }
+
+        tbody tr:last-child {
+            border-bottom: 0;
+        }
+
+        th,
+        td {
+            padding: $space-2 2px;
+            border-bottom: 0;
+        }
+
+        th {
+            letter-spacing: 0;
+        }
+
+        th:nth-child(2) {
+            display: none;
+        }
+
+        td:nth-child(2) {
+            grid-column: 2 / -1;
+            padding: 10px $space-3 2px;
+        }
+
+        th:first-child,
+        td:first-child,
+        .num {
+            width: auto;
+        }
+
+        td:first-child {
+            grid-row: 1 / span 2;
+            align-self: center;
+        }
+    }
+}

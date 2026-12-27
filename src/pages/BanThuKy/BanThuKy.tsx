@@ -1,6 +1,7 @@
 /** @format */
 
 import { useEffect, useRef, useState } from "react";
+import { MonitorUp, MonitorX } from "lucide-react";
 import type { Match } from "../../types";
 import type { LiveMatchState } from "../../types/live";
 import type { MatchLogEntry } from "../../lib/realtime/pressLightClient";
@@ -148,13 +149,13 @@ export default function BanThuKy() {
   )
     return (
       <div className={styles.page}>
-        <p className={styles.hint}>Đang tải dữ liệu...</p>
+        <div className={styles.noMatch}>Đang tải dữ liệu...</div>
       </div>
     );
   if (data.loadError || data.requiredData.includes("error"))
     return (
       <div className={styles.page}>
-        <p className={styles.hint}>
+        <p className={styles.errorBanner} role="alert">
           {data.loadError ?? "Chưa tải được dữ liệu thi đấu. Đang thử lại..."}
         </p>
       </div>
@@ -163,89 +164,96 @@ export default function BanThuKy() {
   if (!currentCourtId)
     return (
       <div className={styles.page}>
-        <div className={styles.noMatch}>
-          <p>Chọn sân cần điều hành. Trang này sẽ nhớ sân khi tải lại.</p>
-          <div className={styles.controlBtns}>
+        <header className={styles.topbar}>
+          <div className={styles.topbarIdentity}>
+            <span className={styles.pageEyebrow}>Điều hành thi đấu</span>
+            <h1 className={styles.title}>Bàn thư ký</h1>
+          </div>
+        </header>
+        <section className={styles.courtPicker}>
+          <h2>Chọn sân cần điều hành</h2>
+          <p>Trang này sẽ nhớ sân khi tải lại.</p>
+          <div>
             {courts.map((c) => (
               <button
                 key={c.id}
-                className={styles.btnPrimary}
+                type="button"
+                className={styles.btnGhost}
                 onClick={() => court.setCurrentCourtId(c.id)}>
                 {c.ten}
               </button>
             ))}
           </div>
-        </div>
+        </section>
       </div>
     );
 
   const courtName = courts.find((c) => c.id === currentCourtId)?.ten ?? "";
-  const currentTabLabel = TABS.find((item) => item.id === tab)?.label ?? "";
 
   return (
     <div className={styles.page} data-ban-thu-ky>
-      <FullscreenButton />
-      <div className={styles.topbar}>
+      <header className={styles.topbar}>
         <div className={styles.topbarIdentity}>
           <span className={styles.pageEyebrow}>Điều hành thi đấu</span>
           <h1 className={styles.title}>Bàn thư ký</h1>
-          {currentCourtId && !court.courtReady && (
+          {!court.courtReady && (
             <strong role="status">
               Đang đồng bộ sân · Tạm dừng tự mở lượt
             </strong>
           )}
-          <p className={styles.pageSubtitle}>
-            {courtName ? `${courtName} · ${currentTabLabel}` : currentTabLabel}
-          </p>
         </div>
 
         <div className={styles.topbarActions}>
-          <div className={styles.courtControl}>
-            <span className={styles.courtControlLabel}>Sân đang thao tác</span>
-            {court.ganSan ? (
-              <span className={styles.courtLabel}>{courtName}</span>
-            ) : (
-              <select
-                className={styles.courtSelect}
-                value={currentCourtId}
-                aria-label="Chọn sân đang thao tác"
-                onChange={(e) => court.setCurrentCourtId(e.target.value)}>
-                {courts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.ten}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+          {court.ganSan ? (
+            <span className={styles.courtLabel}>{courtName}</span>
+          ) : (
+            <select
+              className={styles.courtSelect}
+              value={currentCourtId}
+              aria-label="Chọn sân đang thao tác"
+              title="Sân đang thao tác"
+              onChange={(e) => court.setCurrentCourtId(e.target.value)}>
+              {courts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.ten}
+                </option>
+              ))}
+            </select>
+          )}
           {publicScreen.coTheDungMayChu ? (
             <>
               <button
-                className={styles.publicScreenLink}
+                type="button"
+                className={styles.btnGhost}
                 onClick={publicScreen.openPublicScreenExtended}
                 disabled={publicScreen.dangMoManHinh}>
+                <MonitorUp size={16} />
                 {publicScreen.dangMoManHinh
                   ? "Đang mở..."
-                  : "Mở màn hình công khai (máy chủ)"}{" "}
-                <span aria-hidden="true">↗</span>
+                  : "Mở màn hình công khai (máy chủ)"}
               </button>
               {publicScreen.manHinhCKDangChay && (
                 <button
-                  className={styles.publicScreenLink}
+                  type="button"
+                  className={styles.btnGhost}
                   onClick={publicScreen.closePublicScreenExtended}>
-                  Đóng màn hình công khai (máy chủ)
+                  <MonitorX size={16} /> Đóng màn hình công khai (máy chủ)
                 </button>
               )}
             </>
           ) : (
             <button
-              className={styles.publicScreenLink}
+              type="button"
+              className={styles.btnGhost}
               onClick={publicScreen.openPublicScreenTab}>
-              Mở màn hình công khai <span aria-hidden="true">↗</span>
+              <MonitorUp size={16} /> Mở màn hình công khai
             </button>
           )}
+          <span className={styles.fullscreen}>
+            <FullscreenButton />
+          </span>
         </div>
-      </div>
+      </header>
 
       <div
         className={styles.tabsBar}
@@ -261,7 +269,7 @@ export default function BanThuKy() {
             onClick={() => handleTabClick(id)}>
             <Icon size={16} />{" "}
             <span>
-              {/* Điện thoại hẹp thì bỏ chữ "thi đấu", xem _cam-tay.scss. */}
+              {/* Điện thoại hẹp thì bỏ chữ "thi đấu", xem _khung.scss. */}
               {label.startsWith("Lịch") ? (
                 <>
                   Lịch <span className={styles.tabPhu}>thi đấu </span>

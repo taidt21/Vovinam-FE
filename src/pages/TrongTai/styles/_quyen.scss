@@ -187,7 +187,7 @@
 // Số VĐV/team của nội dung đang thi — dòng phụ nhỏ, mờ hơn hẳn tên nội
 // dung ngay phía trên để không cạnh tranh sự chú ý.
 .soLuongThamGia {
-    font-size: 11px;
+    font-size: 12px;
     color: $color-text-muted;
 }
 
@@ -208,5 +208,106 @@
     &:disabled {
         opacity: 0.35;
         cursor: not-allowed;
+    }
+}
+
+// Ảnh thay thế có chữ trắng, làm cho nền sáng; trên thẻ trắng thì không thấy gì.
+.performerCard > :first-child:not(.performerInfo) {
+    border-color: $color-border;
+    background: $color-bg;
+    color: $color-text-muted;
+}
+
+// Điện thoại nằm ngang: thông tin bên trái, bàn phím bên phải, không phải cuộn.
+@media (max-height: 500px) and (orientation: landscape) {
+    .scoreWrap {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto 1fr auto;
+        gap: $space-2 $space-3;
+
+        > .keypadGrid {
+            grid-row: 1 / span 3;
+            grid-column: 2;
+        }
+
+        > .btnPrimaryBig {
+            grid-row: 3;
+            grid-column: 1;
+            padding: $space-3;
+        }
+    }
+
+    .scoreDisplay,
+    .waitingNotice,
+    .lockedNotice {
+        justify-content: center;
+        padding: $space-2;
+    }
+
+    .performerCard {
+        padding: $space-2;
+    }
+
+    .performerName {
+        font-size: 17px;
+        line-height: 1.25;
+    }
+
+    .scoreDisplayNum {
+        font-size: 32px;
+        line-height: 1.1;
+    }
+
+    .savedNote {
+        grid-column: 1 / -1;
+        margin: 0;
+    }
+
+    .keypadBtn,
+    .keypadBtnXoa {
+        min-height: clamp(44px, 14vh, 56px);
+        padding: 0;
+    }
+}
+
+// Điện thoại thấp: thu gọn để nút Gửi điểm luôn nằm trong màn hình.
+@media (max-height: 740px) and (orientation: portrait) {
+    .scoreWrap {
+        gap: $space-2;
+    }
+
+    .performerCard,
+    .scoreDisplay,
+    .waitingNotice,
+    .lockedNotice {
+        padding: $space-2 $space-3;
+    }
+
+    .performerName {
+        font-size: 17px;
+        line-height: 1.25;
+    }
+
+    .scoreDisplayNum {
+        font-size: 32px;
+        line-height: 1.1;
+    }
+
+    .keypadGrid {
+        gap: 6px;
+    }
+
+    .keypadBtn,
+    .keypadBtnXoa {
+        padding: 9px 0;
+    }
+
+    .btnPrimaryBig {
+        padding: $space-3;
+    }
+
+    .savedNote {
+        margin: 0;
     }
 }

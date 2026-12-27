@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import Modal from "../../../components/Modal/Modal";
 import DownloadDataButton from "./DownloadDataButton";
 import { apiDelete } from "../../../lib/api/api";
@@ -26,18 +27,15 @@ export default function ResetAllDangerZone() {
 
   return (
     <section className={styles.dangerZone}>
-      <h2 className={styles.dangerTitle}>Vùng nguy hiểm</h2>
-      <p className={styles.dangerDesc}>
-        Xóa sạch toàn bộ dữ liệu giải hiện tại — thông tin giải, nội dung, đoàn, VĐV, đăng ký,
-        kết quả bốc thăm. Không đụng tới tài khoản đăng nhập của cổng đăng ký trưởng đoàn.{" "}
-        <strong>Không thể hoàn tác.</strong>
-      </p>
-      <button
-        type="button"
-        className={styles.dangerZoneBtn}
-        onClick={() => setShowModal(true)}
-      >
-        Reset toàn bộ dữ liệu
+      <div>
+        <h2 className={styles.cardTitle}>Xóa toàn bộ dữ liệu</h2>
+        <p className={styles.hint}>
+          Xóa thông tin giải, nội dung, đoàn, VĐV, đăng ký và kết quả bốc thăm. Tài khoản của
+          cổng đăng ký trưởng đoàn không bị ảnh hưởng. <strong>Không thể hoàn tác.</strong>
+        </p>
+      </div>
+      <button type="button" className={styles.btnDanger} onClick={() => setShowModal(true)}>
+        <Trash2 size={16} /> Xóa toàn bộ dữ liệu
       </button>
 
       {showModal && (
@@ -48,7 +46,7 @@ export default function ResetAllDangerZone() {
               dung/hạng cân/nhóm tuổi, toàn bộ đoàn và VĐV, toàn bộ đăng ký, toàn bộ kết quả
               bốc thăm và thứ tự thi diễn.
             </p>
-            <p>Nên tải dữ liệu về trước. Tệp này nhập lại được sau khi reset để xem lại giải.</p>
+            <p>Nên tải dữ liệu về trước. Tệp này nhập lại được sau khi xóa để xem lại giải.</p>
             <DownloadDataButton />
             <p>
               Gõ đúng <strong>{RESET_CONFIRM_PHRASE}</strong> vào ô dưới để mở khóa nút xóa:
@@ -58,11 +56,12 @@ export default function ResetAllDangerZone() {
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder={RESET_CONFIRM_PHRASE}
+              aria-label="Gõ cụm từ xác nhận"
               autoFocus
             />
             <button
               type="button"
-              className={styles.dangerZoneBtn}
+              className={styles.btnDanger}
               disabled={confirmText !== RESET_CONFIRM_PHRASE || resetting}
               onClick={doReset}
             >

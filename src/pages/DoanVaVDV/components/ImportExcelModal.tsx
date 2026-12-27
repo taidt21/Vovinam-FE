@@ -79,7 +79,7 @@ export default function ImportExcelModal({
   );
 
   return (
-    <Modal title="Import toàn bộ danh sách từ Excel" onClose={onClose} size="lg">
+    <Modal title="Nhập đoàn, VĐV và cán bộ từ Excel" onClose={onClose} size="lg">
       {!rows ? (
         <div className={styles.uploadArea}>
           <button
@@ -90,7 +90,7 @@ export default function ImportExcelModal({
             <Upload size={28} />
             <span>Bấm để chọn file Excel (.xlsx)</span>
           </button>
-          <label>
+          <label className={styles.checkOption}>
             <input
               type="checkbox"
               checked={updateExisting}
@@ -173,13 +173,13 @@ export default function ImportExcelModal({
                   <th></th>
                   <th>Dòng</th>
                   <th>Họ tên</th>
+                  <th>Lỗi</th>
                   <th>Năm sinh</th>
                   <th>Giới tính</th>
                   <th>Nhóm tuổi</th>
                   <th>Đơn vị</th>
                   <th>Nội dung</th>
                   <th>Ảnh</th>
-                  <th>Ghi chú lỗi</th>
                 </tr>
               </thead>
               <tbody>
@@ -197,6 +197,7 @@ export default function ImportExcelModal({
                     </td>
                     <td>{r.rowNumber}</td>
                     <td>{r.hoTen || "—"}</td>
+                    <td className={styles.errorCell}>{r.errors.join("; ")}</td>
                     <td>{r.namSinh ?? "—"}</td>
                     <td>{r.gioiTinh ? (r.gioiTinh === "nam" ? "Nam" : "Nữ") : "—"}</td>
                     <td>{r.nhomTuoi || "—"}</td>
@@ -216,7 +217,6 @@ export default function ImportExcelModal({
                         "—"
                       )}
                     </td>
-                    <td className={styles.errorCell}>{r.errors.join("; ")}</td>
                   </tr>
                 ))}
               </tbody>

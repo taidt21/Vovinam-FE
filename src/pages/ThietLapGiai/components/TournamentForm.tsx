@@ -1,297 +1,192 @@
+import type { ReactNode } from "react";
+import { CheckCircle2, CircleAlert } from "lucide-react";
 import styles from "../ThietLapGiai.module.scss";
 import type { TournamentSettings } from "../hooks/useTournamentSettings";
 
-export default function TournamentForm({ settings }: { settings: TournamentSettings }) {
-  const { tournament, form, setForm, savingTournament, handleSubmitTournament } = settings;
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
   return (
-    <form
-      className={`${styles.card} ${styles.tournamentCard}`}
-      onSubmit={handleSubmitTournament}
-    >
-      <div className={styles.tournamentHeader}>
-        <div>
-          <span className={styles.sectionEyebrow}>Cấu hình giải đấu</span>
-          <h2 className={styles.tournamentTitle}>Thông tin & quy tắc vận hành</h2>
-          <p className={styles.tournamentIntro}>
-            Những thiết lập này ảnh hưởng trực tiếp đến Bàn thư ký, cách xử lý kết quả và bảng
-            tổng sắp. Nên kiểm tra lại trước khi giải bắt đầu.
-          </p>
-        </div>
-
-        {tournament && (
-          <span className={styles.savedBadge}>
-            <span className={styles.savedDot} />
-            Đã có cấu hình
-          </span>
-        )}
+    <section className={styles.settingSection}>
+      <div>
+        <h2>{title}</h2>
+        <p className={styles.hint}>{hint}</p>
       </div>
+      <div>{children}</div>
+    </section>
+  );
+}
 
-      <div className={styles.tournamentContent}>
-        <section className={styles.settingSection}>
-          <div className={styles.settingSectionHead}>
-            <div>
-              <span className={styles.settingIndex}>01</span>
-              <div>
-                <h3>Thông tin cơ bản</h3>
-                <p>Tên giải và số sân/thảm được sử dụng trong suốt quá trình vận hành.</p>
-              </div>
-            </div>
-          </div>
+const MEDALS = [
+  { key: "heSoVang", label: "Vàng", name: "HCV", className: styles.medalGold },
+  { key: "heSoBac", label: "Bạc", name: "HCB", className: styles.medalSilver },
+  { key: "heSoDong", label: "Đồng", name: "HCĐ", className: styles.medalBronze },
+] as const;
 
-          <div className={styles.basicInfoGrid}>
-            <label className={`${styles.field} ${styles.tournamentNameField}`}>
-              <span className={styles.fieldLabel}>
-                Tên giải <span className={styles.required}>*</span>
-              </span>
-              <input
-                className={styles.largeInput}
-                type="text"
-                value={form.ten}
-                onChange={(e) => setForm({ ...form, ten: e.target.value })}
-                placeholder="VD: Giải Vovinam Trẻ Toàn quốc 2026"
-                required
-              />
-            </label>
+export default function TournamentForm({ settings }: { settings: TournamentSettings }) {
+  const { tournament, form, setForm, savingTournament, dirty, handleSubmitTournament } =
+    settings;
 
-            <label className={styles.field}>
-              <span className={styles.fieldLabel}>
-                Số sân / thảm <span className={styles.required}>*</span>
-              </span>
-              <div className={styles.courtInputWrap}>
-                <input
-                  className={styles.largeInput}
-                  type="number"
-                  min={1}
-                  value={form.soSan}
-                  onChange={(e) => setForm({ ...form, soSan: Number(e.target.value) })}
-                  required
-                />
-                <span className={styles.inputSuffix}>sân</span>
-              </div>
-            </label>
-          </div>
-        </section>
+  const rule = (key: "choPhepHiepPhu" | "choPhepDongHangBaQuyen", ten: string, moTa: string) => (
+    <label className={styles.ruleRow}>
+      <span>
+        <strong>{ten}</strong>
+        <small>{moTa}</small>
+      </span>
+      <span className={styles.switch}>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={ten}
+          checked={form[key]}
+          onChange={(e) => setForm({ ...form, [key]: e.target.checked })}
+        />
+        <span aria-hidden="true">{form[key] ? "Bật" : "Tắt"}</span>
+      </span>
+    </label>
+  );
 
-        <section className={styles.settingSection}>
-          <div className={styles.settingSectionHead}>
-            <div>
-              <span className={styles.settingIndex}>02</span>
-              <div>
-                <h3>Luật xử lý kết quả</h3>
-                <p>Bật hoặc tắt các quy tắc đặc biệt của Đối kháng và Quyền.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.ruleGrid}>
-            <label className={styles.ruleOption}>
-              <div className={styles.ruleOptionMain}>
-                <input
-                  className={styles.ruleCheckbox}
-                  type="checkbox"
-                  checked={form.choPhepHiepPhu}
-                  onChange={(e) => setForm({ ...form, choPhepHiepPhu: e.target.checked })}
-                />
-                <span className={styles.switchVisual} aria-hidden="true">
-                  <span />
-                </span>
-                <div>
-                  <strong>Hiệp phụ điểm vàng</strong>
-                  <span>
-                    Khi hoà sau hiệp cuối, thi thêm hiệp phụ và ai ghi điểm trước sẽ thắng.
-                  </span>
-                </div>
-              </div>
-              <span
-                className={`${styles.ruleStatus} ${
-                  form.choPhepHiepPhu ? styles.ruleStatusOn : ""
-                }`}
-              >
-                {form.choPhepHiepPhu ? "Đang bật" : "Đang tắt"}
-              </span>
-            </label>
-
-            <div className={styles.ruleOption}>
-              <div className={styles.ruleOptionMain}>
-                <div>
-                  <strong>Cửa sổ đồng thuận đối kháng</strong>
-                  <span>
-                    Đủ 3/5 trọng tài bấm cùng màu (đỏ/xanh) trong đúng khoảng thời gian này
-                    thì hệ thống chốt điểm ngay.
-                  </span>
-                </div>
-              </div>
-              <span className={styles.coefficientInput}>
-                <input
-                  type="number"
-                  min={0.5}
-                  max={5}
-                  step={0.1}
-                  aria-label="Cửa sổ đồng thuận (giây)"
-                  value={form.cuaSoDongThuanGiay}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      cuaSoDongThuanGiay: Number(e.target.value),
-                    })
-                  }
-                />
-                <span>giây</span>
-              </span>
-            </div>
-
-            <label className={styles.ruleOption}>
-              <div className={styles.ruleOptionMain}>
-                <input
-                  className={styles.ruleCheckbox}
-                  type="checkbox"
-                  checked={form.choPhepDongHangBaQuyen}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      choPhepDongHangBaQuyen: e.target.checked,
-                    })
-                  }
-                />
-                <span className={styles.switchVisual} aria-hidden="true">
-                  <span />
-                </span>
-                <div>
-                  <strong>Đồng huy chương đồng nội dung Quyền</strong>
-                  <span>
-                    Hạng 4 cũng nhận HCĐ như hạng 3, dù điểm thấp hơn. Chỉ áp dụng cho Quyền,
-                    không áp dụng cho Đối kháng.
-                  </span>
-                </div>
-              </div>
-              <span
-                className={`${styles.ruleStatus} ${
-                  form.choPhepDongHangBaQuyen ? styles.ruleStatusOn : ""
-                }`}
-              >
-                {form.choPhepDongHangBaQuyen ? "Đang bật" : "Đang tắt"}
-              </span>
-            </label>
-          </div>
-        </section>
-
-        <section className={styles.settingSection}>
-          <div className={styles.settingSectionHead}>
-            <div>
-              <span className={styles.settingIndex}>03</span>
-              <div>
-                <h3>Hệ số tổng sắp huy chương</h3>
-                <p>Điểm đoàn được tính từ số huy chương nhân với hệ số tương ứng.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.medalCoefficientGrid}>
-            <label className={`${styles.medalCoefficient} ${styles.medalGold}`}>
-              <span className={styles.medalLabel}>
-                <strong>HCV</strong>
-                <span>Huy chương vàng</span>
-              </span>
-              <span className={styles.coefficientInput}>
-                <input
-                  type="number"
-                  min={0}
-                  aria-label="Hệ số HCV"
-                  value={form.heSoVang}
-                  onChange={(e) => setForm({ ...form, heSoVang: Number(e.target.value) })}
-                />
-                <span>điểm</span>
-              </span>
-            </label>
-
-            <label className={`${styles.medalCoefficient} ${styles.medalSilver}`}>
-              <span className={styles.medalLabel}>
-                <strong>HCB</strong>
-                <span>Huy chương bạc</span>
-              </span>
-              <span className={styles.coefficientInput}>
-                <input
-                  type="number"
-                  min={0}
-                  aria-label="Hệ số HCB"
-                  value={form.heSoBac}
-                  onChange={(e) => setForm({ ...form, heSoBac: Number(e.target.value) })}
-                />
-                <span>điểm</span>
-              </span>
-            </label>
-
-            <label className={`${styles.medalCoefficient} ${styles.medalBronze}`}>
-              <span className={styles.medalLabel}>
-                <strong>HCĐ</strong>
-                <span>Huy chương đồng</span>
-              </span>
-              <span className={styles.coefficientInput}>
-                <input
-                  type="number"
-                  min={0}
-                  aria-label="Hệ số HCĐ"
-                  value={form.heSoDong}
-                  onChange={(e) => setForm({ ...form, heSoDong: Number(e.target.value) })}
-                />
-                <span>điểm</span>
-              </span>
-            </label>
-          </div>
-
-          <div className={styles.formulaPreview}>
-            <span>Công thức hiện tại</span>
-            <strong>
-              HCV × {form.heSoVang} + HCB × {form.heSoBac} + HCĐ × {form.heSoDong}
-            </strong>
-          </div>
-        </section>
-
-        <section className={styles.settingSection}>
-          <div className={styles.settingSectionHead}>
-            <div>
-              <span className={styles.settingIndex}>04</span>
-              <div>
-                <h3>Tiêu đề in trên thẻ</h3>
-                <p>
-                  Hiện phía trên MỌI loại thẻ (VĐV, trọng tài...) — để trống thì không in dòng
-                  nào. Gõ nhiều dòng nếu cần, ví dụ tên đơn vị tổ chức + tên giải.
-                </p>
-              </div>
-            </div>
-          </div>
-          <textarea
-            className={styles.tieuDeTheInput}
-            rows={3}
-            placeholder={"GIẢI VOVINAM HOÀ BÌNH MỞ RỘNG 2026"}
-            value={form.tieuDeThe}
-            onChange={(e) => setForm({ ...form, tieuDeThe: e.target.value })}
-          />
-        </section>
-      </div>
-
-      <div className={styles.tournamentFooter}>
-        <div className={styles.savedSummary}>
-          <span className={styles.savedDot} />
-          <span>
-            {tournament ? (
-              <>
-                Đã lưu: <strong>{tournament.ten}</strong> · {tournament.soSan} sân
-              </>
-            ) : (
-              "Chưa có cấu hình được lưu"
-            )}
-          </span>
-        </div>
-
-        <button
-          type="submit"
-          className={`${styles.btnPrimary} ${styles.saveTournamentBtn}`}
-          disabled={savingTournament}
+  return (
+    <form className={styles.tournamentCard} onSubmit={handleSubmitTournament}>
+      <div className={styles.saveBar}>
+        <span
+          className={`${styles.saveState} ${dirty ? styles.saveStateDirty : ""}`}
+          role="status"
         >
+          {dirty ? (
+            <>
+              <CircleAlert size={18} aria-hidden="true" /> Có thay đổi chưa lưu
+            </>
+          ) : tournament ? (
+            <>
+              <CheckCircle2 size={18} aria-hidden="true" /> Đã lưu cấu hình
+            </>
+          ) : (
+            "Chưa tải được cấu hình"
+          )}
+        </span>
+        <button type="submit" className={styles.btnPrimary} disabled={savingTournament}>
           {savingTournament ? "Đang lưu..." : "Lưu cấu hình"}
         </button>
       </div>
+
+      <Section title="Thông tin cơ bản" hint="Tên giải và số sân dùng ở mọi màn hình.">
+        <div className={styles.basicInfoGrid}>
+          <label className={styles.field}>
+            <span>
+              Tên giải <span className={styles.required}>*</span>
+            </span>
+            <input
+              type="text"
+              value={form.ten}
+              onChange={(e) => setForm({ ...form, ten: e.target.value })}
+              placeholder="VD: Giải Vovinam Trẻ Toàn quốc 2026"
+              required
+            />
+          </label>
+          <label className={styles.field}>
+            <span>
+              Số sân / thảm <span className={styles.required}>*</span>
+            </span>
+            <input
+              type="number"
+              min={1}
+              value={form.soSan}
+              onChange={(e) => setForm({ ...form, soSan: Number(e.target.value) })}
+              required
+            />
+          </label>
+        </div>
+      </Section>
+
+      <Section title="Luật thi" hint="Áp dụng cho tất cả các sân ngay sau khi lưu.">
+        <div className={styles.ruleList}>
+          {rule(
+            "choPhepHiepPhu",
+            "Hiệp phụ điểm vàng",
+            "Hòa sau hiệp cuối thì thi thêm hiệp phụ, ai ghi điểm trước sẽ thắng.",
+          )}
+          <div className={styles.ruleRow}>
+            <span>
+              <strong>Cửa sổ đồng thuận đối kháng</strong>
+              <small>
+                Ít nhất 3/5 giám định bấm cùng màu trong khoảng này thì ghi điểm, theo mức có
+                nhiều phiếu hơn.
+              </small>
+            </span>
+            <span className={styles.numberInput}>
+              <input
+                type="number"
+                min={0.5}
+                max={5}
+                step={0.1}
+                aria-label="Cửa sổ đồng thuận (giây)"
+                value={form.cuaSoDongThuanGiay}
+                onChange={(e) =>
+                  setForm({ ...form, cuaSoDongThuanGiay: Number(e.target.value) })
+                }
+              />
+              giây
+            </span>
+          </div>
+          {rule(
+            "choPhepDongHangBaQuyen",
+            "Đồng huy chương đồng nội dung Quyền",
+            "Hạng 4 cũng nhận HCĐ như hạng 3. Không áp dụng cho Đối kháng.",
+          )}
+        </div>
+      </Section>
+
+      <Section
+        title="Hệ số huy chương"
+        hint="Số điểm mỗi huy chương mang về cho đoàn khi xếp hạng theo điểm."
+      >
+        <div className={styles.medalGrid}>
+          {MEDALS.map((m) => (
+            <label key={m.key} className={`${styles.medal} ${m.className}`}>
+              <span>
+                <span className={styles.medalDot} aria-hidden="true" /> {m.label}
+              </span>
+              <span className={styles.numberInput}>
+                <input
+                  type="number"
+                  min={0}
+                  aria-label={`Hệ số ${m.name}`}
+                  value={form[m.key]}
+                  onChange={(e) => setForm({ ...form, [m.key]: Number(e.target.value) })}
+                />
+                điểm
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className={styles.formula}>
+          Điểm đoàn ={" "}
+          <strong>
+            HCV × {form.heSoVang} + HCB × {form.heSoBac} + HCĐ × {form.heSoDong}
+          </strong>
+        </p>
+      </Section>
+
+      <Section
+        title="Tiêu đề in trên thẻ"
+        hint="In phía trên mọi loại thẻ, có thể gõ nhiều dòng. Để trống thì không in."
+      >
+        <textarea
+          className={styles.cardHeadingInput}
+          rows={3}
+          aria-label="Tiêu đề in trên thẻ"
+          placeholder="GIẢI VOVINAM HÒA BÌNH MỞ RỘNG 2026"
+          value={form.tieuDeThe}
+          onChange={(e) => setForm({ ...form, tieuDeThe: e.target.value })}
+        />
+      </Section>
     </form>
   );
 }
