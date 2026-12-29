@@ -1,0 +1,342 @@
+@use '../../styles/variables' as *;
+@use '../../styles/admin-ui' as admin;
+
+.upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-4;
+    padding: $space-3 0;
+}
+
+.dropZone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-2;
+    width: 100%;
+    padding: $space-6;
+    border: 2px dashed $color-border;
+    border-radius: $radius-md;
+    background: $color-bg;
+    color: $color-text;
+    cursor: pointer;
+    font-size: 14px;
+
+    span {
+        max-width: 480px;
+        color: $color-text-muted;
+        font-size: $text-sm;
+        line-height: 1.5;
+    }
+
+    &:hover:not(:disabled) {
+        border-color: $color-do;
+        color: $color-do;
+    }
+
+    &:disabled {
+        cursor: progress;
+    }
+}
+
+.templateLink {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    background: none;
+    border: none;
+    color: $color-text-muted;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: underline;
+
+    &:hover {
+        color: $color-text;
+    }
+}
+
+.review {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+}
+
+.fileName,
+.done,
+.error {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    margin: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.done,
+.error {
+    padding: $space-2 $space-3;
+    border-radius: $radius-sm;
+    font-weight: 600;
+
+    svg {
+        flex: 0 0 auto;
+    }
+}
+
+.done {
+    background: rgba($color-success, .1);
+    color: $color-success;
+}
+
+.error {
+    margin-bottom: $space-3;
+    background: rgba($color-danger, .08);
+    color: $color-danger;
+}
+
+.review > .error {
+    margin-bottom: 0;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: $space-3;
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: $space-2;
+        border-radius: $radius-md;
+        background: $color-bg;
+        color: $color-text-muted;
+        font-size: $text-sm;
+    }
+
+    strong {
+        color: $color-text;
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tileError strong {
+        color: $color-danger;
+    }
+}
+
+.checkOption {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-2;
+    padding: $space-3;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    font-weight: 650;
+    cursor: pointer;
+
+    input {
+        flex: 0 0 auto;
+        width: 18px;
+        height: 18px;
+        margin: 1px 0 0;
+        accent-color: $color-do;
+    }
+
+    small {
+        display: block;
+        margin-top: 2px;
+        color: $color-text-muted;
+        font-size: $text-sm;
+        font-weight: 400;
+    }
+}
+
+.notes {
+    border-radius: $radius-sm;
+    background: rgba($color-warning, .12);
+    color: #6f4f10;
+    font-size: $text-sm;
+
+    summary {
+        padding: $space-2 $space-3;
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+    small {
+        display: block;
+        margin: 2px 0 0 15px;
+        font-size: inherit;
+        font-weight: 400;
+    }
+
+    ul {
+        max-height: 132px;
+        margin: 0;
+        padding: 0 $space-3 $space-3 $space-6;
+        overflow: auto;
+    }
+}
+
+.tabs {
+    @include admin.segmented-tabs;
+    align-self: flex-start;
+    background: $color-bg;
+
+    button {
+        @include admin.segmented-tab;
+
+        &[aria-pressed='true'] {
+            background: $color-surface;
+            color: $color-do;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+        }
+    }
+}
+
+.tableWrap {
+    max-height: 340px;
+    overflow: auto;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+}
+
+.table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    font-size: $text-sm;
+
+    th,
+    td {
+        padding: $space-2 $space-3;
+        border-bottom: 1px solid $color-border;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    th {
+        position: sticky;
+        top: 0;
+        background: $color-surface;
+        color: $color-text-muted;
+        font-size: $text-xs;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    small {
+        display: block;
+        color: $color-text-muted;
+        white-space: nowrap;
+    }
+}
+
+.rowError {
+    background: rgba($color-danger, .04);
+}
+
+.resultCell {
+    min-width: 220px;
+
+    p {
+        margin: 3px 0 0;
+        color: $color-text-muted;
+        line-height: 1.45;
+    }
+}
+
+.rowError .resultCell p {
+    color: $color-danger;
+}
+
+// Màn hình hẹp: mỗi dòng thành một khối, để không phải kéo ngang mới thấy kết quả.
+@media (max-width: 720px) {
+    .tableWrap {
+        max-height: none;
+    }
+
+    .table {
+        min-width: 0;
+
+        thead {
+            display: none;
+        }
+
+        tr,
+        td {
+            display: block;
+        }
+
+        tr {
+            padding: $space-3;
+            border-bottom: 1px solid $color-border;
+        }
+
+        tr:last-child {
+            border-bottom: 0;
+        }
+
+        td {
+            padding: 1px 0;
+            border: 0;
+        }
+
+        td[data-nhan]::before {
+            content: attr(data-nhan) ' ';
+            color: $color-text-muted;
+        }
+    }
+
+    .resultCell {
+        margin-top: $space-1;
+    }
+}
+
+.moi {
+    @include admin.badge($color-success);
+}
+
+.cap_nhat {
+    @include admin.badge($color-xanh);
+}
+
+.da_co {
+    @include admin.badge;
+}
+
+.loi {
+    @include admin.badge($color-danger);
+}
+
+// Luôn thấy nút, dù danh sách phía trên dài.
+.actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: $space-3;
+    margin: 0 (-$space-5) (-$space-5);
+    padding: $space-3 $space-5;
+    border-top: 1px solid $color-border;
+    background: $color-surface;
+
+    > span {
+        flex: 1 1 220px;
+        color: $color-text-muted;
+        font-size: $text-sm;
+    }
+}
+
+.btnGhost {
+    @include admin.button-secondary;
+}
+
+.btnPrimary {
+    @include admin.button-primary;
+}

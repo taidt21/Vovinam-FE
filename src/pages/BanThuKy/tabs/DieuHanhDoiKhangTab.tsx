@@ -61,11 +61,12 @@ export default function DieuHanhDoiKhangTab({
   so: number | undefined;
   athleteName: (id: string | null) => string | null;
   athleteTeam: (id: string | null) => string;
-  onEndMatch: (lyDo: LyDoKetThuc, thang: "do" | "xanh") => void | Promise<void>;
+  onEndMatch: (lyDo: LyDoKetThuc, thang: "do" | "xanh", live: LiveMatchState) => void | Promise<void>;
   isLastMatchOfEvent: boolean;
   onEndMatchAndShowSummary: (
     lyDo: LyDoKetThuc,
     thang: "do" | "xanh",
+    live: LiveMatchState,
   ) => void | Promise<void>;
   onGoTranChoBatDau: () => void | Promise<void>;
   dangGoTranChoBatDau: boolean;
@@ -119,6 +120,7 @@ export default function DieuHanhDoiKhangTab({
   const score = useCombatScore(live);
   const { patch, writeError, restartMatch } = score;
   const {
+    choPhieuGiay,
     remaining,
     dangChay,
     dangNghi,
@@ -163,10 +165,10 @@ export default function DieuHanhDoiKhangTab({
   };
   const lyDo = live.lyDoKetThuc ?? "thang_diem";
   const confirmFinish = () => {
-    if (live.nguoiThang) onEndMatch(lyDo, live.nguoiThang);
+    if (live.nguoiThang) onEndMatch(lyDo, live.nguoiThang, live);
   };
   const confirmFinishAndShowSummary = () => {
-    if (live.nguoiThang) onEndMatchAndShowSummary(lyDo, live.nguoiThang);
+    if (live.nguoiThang) onEndMatchAndShowSummary(lyDo, live.nguoiThang, live);
   };
   const huyKetThuc = () =>
     patch({ trangThai: "tam_dung", nguoiThang: null, lyDoKetThuc: undefined });
@@ -253,17 +255,18 @@ export default function DieuHanhDoiKhangTab({
               <p className={styles.endedReason}>
                 {LY_DO_OPTIONS.find((o) => o.value === lyDo)?.label ?? lyDo}
               </p>
-              <button className={styles.mainBtnGo} onClick={confirmFinish}>
-                <Check size={18} /> Chốt, qua trận tiếp
+              <button className={styles.mainBtnGo} onClick={confirmFinish} disabled={choPhieuGiay > 0}>
+                {choPhieuGiay > 0 ? `Chờ phiếu bổ sung (${choPhieuGiay}s)` : <><Check size={18} /> Chốt, qua trận tiếp</>}
               </button>
               {isLastMatchOfEvent && (
                 <button
                   className={styles.btnSummary}
+                  disabled={choPhieuGiay > 0}
                   onClick={confirmFinishAndShowSummary}>
                   <Trophy size={16} /> Chốt, xem tổng kết
                 </button>
               )}
-              <button className={styles.linkBtn} onClick={huyKetThuc}>
+              <button className={styles.linkBtn} onClick={huyKetThuc} disabled={choPhieuGiay > 0}>
                 Bấm nhầm, chọn lại
               </button>
             </div>

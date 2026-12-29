@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Plus, FileSpreadsheet, Printer } from "lucide-react";
 import { laAdmin } from "../../lib/api/adminAuth";
-import ImportExcelModal from "./components/ImportExcelModal";
+import { importRegistrationExcel } from "../../lib/api/registrationImportApi";
+import { downloadRegistrationTemplate } from "../../lib/excel/importTemplates";
+import ImportExcelDialog from "../../components/ImportExcelDialog/ImportExcelDialog";
 import styles from "./DoanVaVDV.module.scss";
 import { acceptPhoto } from "./photos";
 import { useDirectory } from "./hooks/useDirectory";
@@ -8,7 +11,6 @@ import { useAthleteEditor } from "./hooks/useAthleteEditor";
 import { useTeamEditor } from "./hooks/useTeamEditor";
 import { usePhotoPicker } from "./hooks/usePhotoPicker";
 import { useRegistrationData } from "./hooks/useRegistrationData";
-import { useRegistrationImport } from "./hooks/useRegistrationImport";
 import AthleteList from "./components/AthleteList";
 import TeamList from "./components/TeamList";
 import AthleteDialog from "./components/AthleteDialog";
@@ -31,13 +33,8 @@ export default function DoanVaVDV() {
     directory.toggleTeamFilter,
     data,
   );
-  const {
-    showImportModal,
-    setShowImportModal,
-    imageWarnings,
-    importing,
-    handleImportConfirm,
-  } = useRegistrationImport(reloadTeamsAndAthletes);
+  const [showImport, setShowImport] = useState(false);
+  const [imageWarnings, setImageWarnings] = useState<string[]>([]);
 
   const chuaDangKy = athletes.filter((a) => a.eventIds.length === 0).length;
   const totalRegistrations = athletes.reduce(
@@ -105,11 +102,9 @@ export default function DoanVaVDV() {
               <button
                 type="button"
                 className={styles.btnGhost}
-                disabled={importing}
-                onClick={() => setShowImportModal(true)}
+                onClick={() => setShowImport(true)}
               >
-                <FileSpreadsheet size={17} />
-                {importing ? "Đang nhập..." : "Nhập từ Excel"}
+                <FileSpreadsheet size={17} /> Nhập từ Excel
               </button>
               <button className={styles.btnPrimary} onClick={openAddAthlete}>
                 <Plus size={17} /> Thêm VĐV
@@ -125,8 +120,8 @@ export default function DoanVaVDV() {
             Đã nhập dữ liệu · {imageWarnings.length} ảnh hoặc logo cần kiểm tra
           </summary>
           <p>
-            Bạn có thể bổ sung ảnh sau. Đơn vị đã có logo sẽ giữ logo hiện tại nếu link mới bị
-            lỗi.
+            Khi có internet, hãy nhập lại file này để lấy các ảnh còn thiếu. Ai đã có ảnh thì vẫn
+            giữ ảnh cũ.
           </p>
           <ul>
             {imageWarnings.map((message, i) => (
@@ -182,23 +177,19 @@ export default function DoanVaVDV() {
         <AthleteDialog editor={athleteEditor} teams={teams} events={events} />
       )}
 
-      {showImportModal && (
-        <ImportExcelModal
-          existingTeamNames={teams.map((team) => team.ten)}
-          events={events}
-          existingAthletes={athletes.map((a) => ({
-            hoTen: a.hoTen,
-            namSinh: a.namSinh,
-            donVi: teams.find((t) => t.id === a.teamId)?.ten ?? "",
-          }))}
-          importing={importing}
-          onClose={() => !importing && setShowImportModal(false)}
-          onConfirm={handleImportConfirm}
+      {showImport && (
+        <ImportExcelDialog
+          title="Nhập nội dung thi, đoàn và VĐV từ Excel"
+          huongDan="Trong trang quản trị web, mở Đăng ký giải đấu và bấm Tải Excel cho phần mềm. File đó có đủ nội dung thi, đơn vị, VĐV và cán bộ đoàn."
+          taiFileMau={downloadRegistrationTemplate}
+          hoiCapNhat
+          nhap={importRegistrationExcel}
+          onImported={(result) => {
+            setImageWarnings(result.canhBaoAnh);
+            return data.loadAll();
+          }}
+          onClose={() => setShowImport(false)}
         />
-      )}
-
-      {importing && (
-        <div className={styles.importingOverlay}>Đang nhập dữ liệu, vui lòng đợi...</div>
       )}
     </div>
   );

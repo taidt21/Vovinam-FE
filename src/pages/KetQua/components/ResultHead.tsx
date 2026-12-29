@@ -4,7 +4,7 @@ import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import type { TienDo } from "../types";
 import styles from "../KetQua.module.scss";
 
-// Tên nội dung, các nhãn phân loại và tiến độ thi.
+// Tên nội dung, nhóm tuổi và tiến độ thi. Tên đầy đủ đã có hình thức thi, giới tính và hạng cân.
 export default function ResultHead({
   event,
   tienDo: { xong, tong, coKetQua, choPhanHang },
@@ -14,29 +14,13 @@ export default function ResultHead({
   tienDo: TienDo;
   donVi: string;
 }) {
-  const gioiTinh =
-    event.gioiTinh === "nam" ? "Nam" : event.gioiTinh === "nu" ? "Nữ" : "Nam và nữ";
-  // Tên nội dung thường đã ghi hạng cân kèm "dưới" hoặc "trên", không lặp lại.
-  const hangCan =
-    event.hangCan != null && !event.ten.includes(String(event.hangCan)) ? event.hangCan : null;
-
   return (
     <div className={styles.detailHead}>
       <div>
-        <h2 className={styles.detailTitle}>{event.ten}</h2>
+        <h2 className={styles.detailTitle}>{event.tenDayDu}</h2>
         <div className={styles.badges}>
-          <span className={styles.badge}>
-            {event.nhomTuoi === "hon_hop"
-              ? "Nhóm tuổi hỗn hợp"
-              : formatEventNhomTuoi(event.nhomTuoi)}
-          </span>
-          <span className={styles.badge}>{gioiTinh}</span>
-          {hangCan != null && <span className={styles.badge}>{hangCan} kg</span>}
-          {event.loai === "quyen" && (
-            <span className={styles.badge}>
-              {event.hinhThucThi === "doi" ? "Đồng đội" : "Cá nhân"}
-            </span>
-          )}
+          <span className={styles.badge}>{formatEventNhomTuoi(event.nhomTuoi)}</span>
+          {event.gioiTinh === "hon_hop" && <span className={styles.badge}>Nam và nữ</span>}
           {coKetQua ? (
             <span className={styles.badgeDone}>
               <CheckCircle2 size={14} aria-hidden="true" /> Đã có kết quả

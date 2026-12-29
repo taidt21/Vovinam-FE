@@ -129,7 +129,7 @@ export default function DoiKhangScheduleTab({
       const event = eventOf(item.event.id);
       const searchable = [
         `#${item.so}`,
-        event?.ten ?? item.event.ten,
+        event?.tenDayDu ?? item.event.tenDayDu,
         formatEventNhomTuoi(event?.nhomTuoi ?? item.event.nhomTuoi),
         nhanVong(item.match.vong),
         athleteName(item.match.athleteRedId) ?? "",
@@ -210,7 +210,7 @@ export default function DoiKhangScheduleTab({
 
               <div className={styles.listInfo}>
                 <div className={styles.eventMetaLine}>
-                  {currentEvent.ten}
+                  {currentEvent.tenDayDu}
                   <span> · {formatEventNhomTuoi(currentEvent.nhomTuoi)}</span>
                 </div>
 
@@ -322,7 +322,7 @@ export default function DoiKhangScheduleTab({
 
       {editingItem && (
         <Modal
-          title={`Sửa kết quả — #${editingItem.so} ${editingItem.event.ten}`}
+          title={`Sửa kết quả — #${editingItem.so} ${editingItem.event.tenDayDu}`}
           onClose={() => setEditingItem(null)}>
           <div className={styles.settingsForm}>
             <label className={styles.field}>
@@ -373,7 +373,7 @@ export default function DoiKhangScheduleTab({
 
       {quickFinishItem && (
         <Modal
-          title={`Xác nhận kết quả nhanh — #${quickFinishItem.so} ${quickFinishItem.event.ten}`}
+          title={`Xác nhận kết quả nhanh — #${quickFinishItem.so} ${quickFinishItem.event.tenDayDu}`}
           onClose={() => setQuickFinishItem(null)}>
           <div className={styles.settingsForm}>
             <p>

@@ -6,7 +6,7 @@ import { apiGet } from "../../lib/api/api";
 import { compareNhomTuoi, formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
 import styles from "./InLichThiDauQuyen.module.scss";
 import { teamName, individualOrders, squadOrders } from "../../lib/domain/performanceOrders";
-import { gioiTinhLabel } from "../../lib/pdf/scheduleLabels";
+import { gioiTinhLabel } from "../../lib/utils/eventLabels";
 import type { PerformanceOrderWire } from "../../lib/api/performanceOrderApi";
 import { exportSchedule } from "./exportSchedule";
 
@@ -66,7 +66,7 @@ export default function InLichThiDauQuyen() {
       )
       .sort((a, b) => {
         const byAge = compareNhomTuoi(a.nhomTuoi, b.nhomTuoi);
-        return byAge !== 0 ? byAge : a.ten.localeCompare(b.ten, "vi");
+        return byAge !== 0 ? byAge : a.tenDayDu.localeCompare(b.tenDayDu, "vi");
       });
   }, [events, orderByEvent, squadOrderByEvent]);
 
@@ -131,13 +131,10 @@ export default function InLichThiDauQuyen() {
         nhomTuoiList.map((nt) => {
           const eventList = quyenEventsReady.filter((e) => e.nhomTuoi === nt);
           if (eventList.length === 0) return null;
-          const nhomTuoiLabel = formatEventNhomTuoi(nt);
 
           return (
             <section key={nt} className={styles.ntBlock}>
-              <h3 className={styles.ntTitle}>
-                {nhomTuoiLabel === "Hỗn hợp" ? `Nhóm tuổi: ${nhomTuoiLabel}` : nhomTuoiLabel}
-              </h3>
+              <h3 className={styles.ntTitle}>{formatEventNhomTuoi(nt)}</h3>
 
               <div className={styles.eventList}>
                 {eventList.map((event) => {

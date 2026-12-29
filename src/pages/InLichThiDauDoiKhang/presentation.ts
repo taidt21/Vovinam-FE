@@ -1,22 +1,7 @@
-import type { CompetitionEvent } from "../../types";
-import { gioiTinhLabel } from "../../lib/pdf/scheduleLabels";
-
 // Vòng 32 và Vòng 16 gộp chung nhãn "Vòng loại" khi in — các vòng khác
 // (Tứ kết, Bán kết, Chung kết...) giữ nguyên như dữ liệu gốc.
 export function nhanVong(vong: string): string {
   return vong === "Vòng 32" || vong === "Vòng 16" ? "Vòng loại" : vong;
-}
-
-// "Đối kháng Nam - 41kg" -> "41kg" ; "Đối kháng Nữ - Dưới 35kg" -> "Dưới
-// 35kg". Chỉ bỏ đúng tiền tố "Đối kháng <giới tính>" ở đầu tên, giữ
-// nguyên phần hạng cân dù viết dạng số thường hay "Dưới/Trên X kg" (hệ
-// thống không có field riêng cho dạng hạng cân mở, chỉ có tên tự do).
-// Không khớp được tiền tố thì giữ nguyên tên gốc, tránh mất chữ.
-export function tenHangCan(ten: string, gioiTinh: CompetitionEvent["gioiTinh"]): string {
-  const nhan = gioiTinhLabel(gioiTinh);
-  const re = new RegExp(`^\\s*đối\\s*kháng\\s*${nhan}\\s*[-–—:]?\\s*`, "i");
-  const con = ten.replace(re, "").trim();
-  return con || ten;
 }
 
 // Bảng màu badge — dùng chung cho preview (web) và PDF, tách hẳn khỏi

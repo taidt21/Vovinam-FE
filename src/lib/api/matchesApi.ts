@@ -11,8 +11,11 @@ export function fetchMatches(): Promise<Match[]> {
 
 export function confirmMatchResult(
   id: string, nguoiThangId: string, lyDoKetThuc: LyDoKetThuc, courtId: string | null,
+  live?: LiveMatchState,
 ): Promise<Match> {
-  return apiPut<Match>(`/matches/${id}/finish`, { nguoiThangId, lyDoKetThuc, courtId });
+  return apiPut<Match>(`/matches/${id}/finish`, {
+    nguoiThangId, lyDoKetThuc, courtId, matchRunId: live?.matchRunId, expectedUpdatedAt: live?.capNhatLuc,
+  });
 }
 
 export type MatchRevision =

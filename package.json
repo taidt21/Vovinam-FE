@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "node --test tests/domain.test.mjs",
-    "test:integration": "node --test --test-concurrency=1 tests/integration.test.mjs tests/consensus.test.mjs tests/secretary.test.mjs",
+    "test:archive-large": "node --test tests/archive-large.test.mjs",
+    "test:integration": "node --test --test-concurrency=1 tests/integration.test.mjs tests/import.test.mjs tests/consensus.test.mjs tests/secretary.test.mjs",
     "check": "npm run lint && npm test && npm run build && npm run test:integration"
   },
   "dependencies": {

@@ -17,7 +17,9 @@ export function useCombatClock(
   choPhepHiepPhu: boolean,
   patch: CombatScore["patch"],
 ) {
-  useClockTick(() => (live ? `${tinhThoiGianConLai(live)}/${tinhYTeConLai(live)}` : ""));
+  const deadline = Math.max(live?.donVuaGhi?.do ?? 0, live?.donVuaGhi?.xanh ?? 0);
+  const waitSeconds = () => Math.max(0, Math.ceil((deadline - serverNow()) / 1000));
+  useClockTick(() => (live ? `${tinhThoiGianConLai(live)}/${tinhYTeConLai(live)}/${waitSeconds()}` : ""));
 
   const remaining = live ? tinhThoiGianConLai(live) : 0;
   const dangChay = live?.trangThai === "dang_thi";
@@ -103,6 +105,7 @@ export function useCombatClock(
   const yTeHetGio = dangYTe && yTeConLaiGiay <= 0;
 
   return {
+    choPhieuGiay: waitSeconds(),
     remaining,
     dangChay,
     dangNghi,

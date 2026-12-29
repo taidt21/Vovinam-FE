@@ -89,7 +89,7 @@ export function useQuyenSchedule(
       eventId: item.event.id,
       athleteId: item.athleteId,
       teamId: item.teamId,
-      eventTen: item.event.ten,
+      eventTen: item.event.tenDayDu,
       performerLabel: item.label,
       performerSub: item.sub,
       photoUrl,

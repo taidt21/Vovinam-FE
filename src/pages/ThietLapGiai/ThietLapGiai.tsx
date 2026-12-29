@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Database, IdCard, ListChecks, Trophy } from "lucide-react";
-import ImportEventsExcelModal from "./components/ImportEventsExcelModal";
+import ImportExcelDialog from "../../components/ImportExcelDialog/ImportExcelDialog";
+import { importEventsExcel } from "../../lib/api/registrationImportApi";
+import { downloadEventsTemplate } from "../../lib/excel/importTemplates";
 import BanThuKyAccountsSection from "./components/BanThuKyAccountsSection";
 import TheVdvLogosSection from "./components/TheVdvLogosSection";
 import RefereeCardSection from "./components/RefereeCardSection";
@@ -29,14 +31,7 @@ export default function ThietLapGiai() {
 
   const settings = useTournamentSettings(setLoadError);
   const catalog = useEventCatalog(setLoadError);
-  const {
-    events,
-    showEventModal,
-    showImportEventsModal,
-    setShowImportEventsModal,
-    importingEvents,
-    handleImportEventsConfirm,
-  } = catalog;
+  const { showEventModal, showImportEventsModal, setShowImportEventsModal } = catalog;
 
   return (
     <div className={styles.page}>
@@ -99,14 +94,14 @@ export default function ThietLapGiai() {
 
       {showEventModal && <EventEditor catalog={catalog} />}
       {showImportEventsModal && (
-        <ImportEventsExcelModal
-          existingEvents={events}
+        <ImportExcelDialog
+          title="Nhập nội dung thi từ Excel"
+          huongDan="Nội dung chưa có thì thêm mới. Nội dung đã có thì sửa số người và thời gian theo file. Không xóa nội dung nào."
+          taiFileMau={downloadEventsTemplate}
+          nhap={importEventsExcel}
+          onImported={catalog.reloadEvents}
           onClose={() => setShowImportEventsModal(false)}
-          onConfirm={handleImportEventsConfirm}
         />
-      )}
-      {importingEvents && (
-        <div className={styles.importingOverlay}>Đang import, vui lòng đợi...</div>
       )}
     </div>
   );

@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Search, Trash2, Upload, FileSpreadsheet } from "lucide-react";
-import { apiGet, apiPost } from "../../lib/api/api";
-import { normalizeVi } from "../../lib/utils/text";
-import { parseStaffWorkbook } from "../../lib/excel/staffExcelImport";
+import { Plus, Search, Trash2, Upload } from "lucide-react";
+import { apiGet } from "../../lib/api/api";
 import type { Team } from "../../types/tournament";
 import {
   fetchCanBoDoan,
@@ -44,9 +42,6 @@ export default function InTheCanBoDoan() {
   const [vaiTroMoi, setVaiTroMoi] = useState(VAI_TRO_OPTIONS[0].value);
   const [teamIdMoi, setTeamIdMoi] = useState("");
   const [dangThem, setDangThem] = useState(false);
-  const [dangImport, setDangImport] = useState(false);
-  const [importLoi, setImportLoi] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     Promise.all([fetchCanBoDoan(), apiGet<Team[]>("/dashboard/teams")])
@@ -124,64 +119,6 @@ export default function InTheCanBoDoan() {
     }
   };
 
-  // Hỗ trợ cả file cán bộ riêng và workbook 3 sheet do WordPress xuất.
-  // Đọc theo tên cột thay vì vị trí để hai định dạng dùng chung importer.
-  const nhapExcel = async (file: File) => {
-    setDangImport(true);
-    setImportLoi(null);
-    try {
-      const buffer = await file.arrayBuffer();
-      const parsed = parseStaffWorkbook(buffer);
-      if (parsed.fileError) {
-        setImportLoi(parsed.fileError);
-        return;
-      }
-
-      const idByTeamName = new Map(teams.map((t) => [normalizeVi(t.ten), t.id] as const));
-      let listMoi = [...list];
-      let soLoi = 0;
-
-      for (const row of parsed.rows) {
-        if (row.errors.length > 0 || !row.vaiTro) {
-          soLoi++;
-          continue;
-        }
-
-        const { hoTen, vaiTro, donVi } = row;
-
-        let teamId = idByTeamName.get(normalizeVi(donVi));
-        if (!teamId) {
-          // Chưa có đơn vị này — tạo mới, y hệt cách VĐV đang làm.
-          const created = await apiPost<Team>("/dashboard/teams", {
-            ten: donVi,
-          });
-          teamId = created.id;
-          idByTeamName.set(normalizeVi(donVi), teamId);
-          setTeams((prev) => [...prev, created]);
-        }
-
-        const created = await createCanBoDoan({
-          hoTen,
-          vaiTro,
-          teamId,
-          anhDaiDien: row.anhDaiDien || null,
-        });
-        listMoi = [...listMoi, { ...created, teamTen: donVi }];
-      }
-
-      setList(listMoi);
-      if (soLoi > 0) {
-        setImportLoi(
-          `Đã import xong, nhưng ${soLoi} dòng thiếu dữ liệu hoặc có vai trò không hợp lệ — bị bỏ qua.`,
-        );
-      }
-    } catch (err) {
-      setImportLoi(err instanceof Error ? `Import lỗi: ${err.message}` : "Import thất bại.");
-    } finally {
-      setDangImport(false);
-    }
-  };
-
   if (loading)
     return (
       <div className={sharedStyles.page}>
@@ -227,26 +164,6 @@ export default function InTheCanBoDoan() {
           </button>
         </div>
 
-        <button
-          className={styles.importBtn}
-          onClick={() => fileInputRef.current?.click()}
-          disabled={dangImport}
-        >
-          <FileSpreadsheet size={16} />
-          {dangImport ? "Đang import..." : "Import Excel"}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx,.xls"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) nhapExcel(file);
-            }}
-          />
-        </button>
-
         <div className={sharedStyles.searchBox}>
           <Search size={14} />
           <input
@@ -262,13 +179,13 @@ export default function InTheCanBoDoan() {
           filename="the-truong-doan-hlv.pdf"
           errorMessage="Xuất PDF thất bại — thử lại."
         />
-
-        {importLoi && <p className={sharedStyles.exportLoi}>{importLoi}</p>}
       </div>
 
       {sorted.length === 0 && (
         <p className={sharedStyles.hint}>
-          Chưa có Trưởng đoàn/HLV nào — thêm tay ở trên hoặc Import Excel.
+          {list.length === 0
+            ? "Chưa có Trưởng đoàn/HLV nào. Hãy nhập file Excel ở trang Đoàn & VĐV, hoặc thêm tay ở trên."
+            : "Không tìm thấy ai theo từ khóa này."}
         </p>
       )}
 

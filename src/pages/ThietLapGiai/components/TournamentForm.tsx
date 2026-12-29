@@ -97,10 +97,14 @@ export default function TournamentForm({ settings }: { settings: TournamentSetti
             <input
               type="number"
               min={1}
+              max={50}
               value={form.soSan}
               onChange={(e) => setForm({ ...form, soSan: Number(e.target.value) })}
               required
             />
+            {tournament && form.soSan < tournament.soSan && (
+              <small>Hãy giải phóng các sân sắp bỏ và kiểm tra lại phân công thư ký, giám định.</small>
+            )}
           </label>
         </div>
       </Section>

@@ -515,17 +515,3 @@
         background: $color-surface;
     }
 }
-
-// Che cả màn hình trong lúc nhập dữ liệu.
-@mixin busy-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, .4);
-    color: white;
-    font-size: $text-lg;
-    font-weight: 700;
-}

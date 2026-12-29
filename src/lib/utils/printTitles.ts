@@ -7,15 +7,8 @@ export function reportTitle(name?: string | null): string {
 }
 
 export function bracketTitle(
-  event: Pick<CompetitionEvent, "ten" | "nhomTuoi" | "hangCan">,
+  event: Pick<CompetitionEvent, "tenDayDu" | "nhomTuoi">,
   separator = " · ",
 ): string {
-  const parts = [event.ten, formatEventNhomTuoi(event.nhomTuoi)];
-  // Tên có thể đã chứa hạng cân, kể cả dạng "Dưới 45 kg" hoặc "Trên 45kg".
-  const weights = event.ten.matchAll(/(\d+(?:[.,]\d+)?)\s*kg\b/gi);
-  const inName = Array.from(weights).some(
-    (match) => Number(match[1].replace(",", ".")) === event.hangCan,
-  );
-  if (event.hangCan && !inName) parts.push(`${event.hangCan}kg`);
-  return parts.join(separator);
+  return event.tenDayDu + separator + formatEventNhomTuoi(event.nhomTuoi);
 }

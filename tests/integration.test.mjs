@@ -93,9 +93,9 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
       hinhThucThi: "ca_nhan",
       ...extra,
     });
-  const dk = await makeEvent("Đối kháng Nam 45kg", "doi_khang", { hangCan: 45 });
+  const dk = await makeEvent("", "doi_khang", { hangCan: 45 });
   const q = await makeEvent("Long hổ quyền", "quyen");
-  const teamEvent = await makeEvent("Đồng đội", "quyen", {
+  const teamEvent = await makeEvent("Võ nhạc", "quyen", {
     hinhThucThi: "doi",
     nhomTuoi: 0,
   });
@@ -117,7 +117,7 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
       2006,
       "Nam",
       1,
-      [dk.ten, q.ten, teamEvent.ten].join(";"),
+      [dk.tenNgan, q.tenDayDu, teamEvent.tenNgan].join(";"),
     ]),
   ]);
   const form = new FormData();
@@ -201,6 +201,9 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
     { id: final, vong: "Chung kết" },
   ];
   const byEvent = "matches/by-event/" + dk.id;
+  await api("PUT", byEvent, [{ id: randomUUID(), athleteRedId: a, athleteBlueId: b, vong: "Chung kết" }], 409);
+  await api("PUT", byEvent, [draw[0], { ...draw[1], athleteBlueId: a }, draw[2]], 409);
+  assert.deepEqual(await get("matches"), []);
   await api("PUT", byEvent, draw);
   for (const invalid of [
     [draw[0], draw[0]],
@@ -218,12 +221,14 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   await api("POST", "dashboard/teams", { ten: "ĐOÀN ĐÀ NẴNG" }, 409);
   await api("PUT", "dashboard/teams/" + accent.id, { ten: "đoàn đà nẵng" }, 204);
   await api("DELETE", "dashboard/teams/" + accent.id, undefined, 204);
-  const eventBody = { ten: "Đối kháng Nam 45kg", loai: "doi_khang", gioiTinh: "nam", nhomTuoi: 1, hinhThucThi: "ca_nhan", hangCan: 45 };
-  await api("POST", "events", { ...eventBody, ten: "ĐỐI KHÁNG NAM 45KG" }, 409);
-  await api("POST", "events", { ...eventBody, ten: "Khác", loai: "sai" }, 400);
+  const eventBody = { loai: "doi_khang", gioiTinh: "nam", nhomTuoi: 1, hinhThucThi: "ca_nhan", hangCan: 45 };
+  const soloBody = { ...eventBody, ten: q.ten, loai: "quyen", hangCan: null };
+  await api("POST", "events", eventBody, 409);
+  await api("POST", "events", { ...soloBody, ten: "ĐƠN LUYỆN LONG HỔ QUYỀN NAM" }, 409);
+  await api("POST", "events", { ...eventBody, loai: "sai" }, 400);
   await api("PUT", "events/" + q.id, { ...eventBody, loai: "sai" }, 400);
-  await api("PUT", "events/" + dk.id, { ...eventBody, loai: "quyen" }, 409);
-  await api("PUT", "events/" + q.id, { ...eventBody, ten: q.ten, loai: "quyen", hangCan: null }, 204);
+  await api("PUT", "events/" + dk.id, { ...soloBody, ten: "Khác" }, 409);
+  await api("PUT", "events/" + q.id, soloBody, 204);
   assert.match(await api("DELETE", "dashboard/athletes/" + a, undefined, 409), /đã bốc thăm: Đối kháng/);
   const { id: _id, ...profile } = athletes[0];
   await api("PUT", "dashboard/athletes/" + a, { ...profile, eventIds: [q.id, teamEvent.id] }, 409);
@@ -616,7 +621,9 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
     api(
       "PUT",
       "matches/" + id + "/finish",
-      { nguoiThangId, lyDoKetThuc: "điểm", courtId },
+      { nguoiThangId, lyDoKetThuc: "điểm", courtId, ...(courtId && {
+        matchRunId: state.matchState.matchRunId, expectedUpdatedAt: state.matchState.capNhatLuc,
+      }) },
       code,
     );
   await asCourt2("PUT", "matches/" + first + "/finish", {
@@ -624,6 +631,10 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
     lyDoKetThuc: "điểm",
     courtId: "c1",
   });
+  const endFirst = () => hub.invoke("PatchMatchState", "c1", first, state.matchState.matchRunId,
+    { trangThai: "da_ket_thuc", nguoiThang: "do", lyDoKetThuc: "điểm" }, { trangThai: state.matchState.trangThai }, null);
+  await finish(first, a, "c1", 409);
+  await endFirst();
   await finish(first, a, "c1");
   await finish(first, a, "c1");
   const revision = {
@@ -677,6 +688,7 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
     [],
     "Không đưa nhật ký lần đấu cũ lên sân sau khi mở lại trận",
   );
+  await endFirst();
   await finish(first, a, "c1");
   await edit(a, b, 204);
   assert.equal((await get("matches")).find((m) => m.id === final).athleteRedId, b);
@@ -697,6 +709,13 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   );
 
   const orderPath = "performance-orders/by-event/";
+  await api("PUT", orderPath + teamEvent.id, [{ teamId: teams[0].id, thuTu: 0 }], 409);
+  await api("PUT", orderPath + q.id, [a, b].map((athleteId, thuTu) => ({ athleteId, thuTu })), 409);
+  assert.deepEqual(await get("performance-orders"), []);
+  // Hai VĐV chỉ thi đối kháng và đồng đội, rút khỏi quyền cá nhân trước khi bốc thăm.
+  for (const athlete of athletes.slice(2))
+    await api("PUT", "dashboard/athletes/" + athlete.id, { ...athlete, eventIds: [dk.id, teamEvent.id] }, 204);
+  t.diagnostic("Không bốc thăm nếu thiếu VĐV, thiếu đội hoặc một VĐV xuất hiện hai lần");
   await api(
     "PUT",
     orderPath + teamEvent.id,
@@ -720,6 +739,7 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
       );
     }
     await hub.invoke("PublishQuyenState", "c1", waiting);
+    await api("DELETE", "events/" + q.id, undefined, 409);
     const score = (i, diem, code) =>
       api(
         "PUT",
@@ -734,12 +754,14 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
       const step = (trangThai, extra = {}) =>
         hub.invoke("PublishQuyenState", "c1", { ...turn, trangThai, ...extra, expected: state.quyenState });
       await step("dang_thi");
+      await api("DELETE", "events/" + q.id, undefined, 409);
       await sleep(1500);
       const openedAt = state.quyenState.capNhatDongHoLuc;
       const ran = (Date.now() - openedAt) / 1000;
       await app.restart(() => sleep(3000));
       ({ hub, state } = await connect(secretary.token));
       assert.equal(state.quyenState.trangThai, "tam_dung");
+      await api("DELETE", "events/" + q.id, undefined, 409);
       assert.equal(state.quyenState.dungDoMayChu, true);
       const elapsed = state.quyenState.thoiGianDaTroiGiay;
       assert.ok(elapsed <= ran + 0.5, `Đã thi ${ran}s, ghi ${elapsed}s`);
@@ -754,6 +776,7 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
       trangThai: "da_ket_thuc",
       expected: state.quyenState,
     });
+    await api("DELETE", "events/" + q.id, undefined, 409);
     if (order === orders[0]) {
       const saved = state.quyenState;
       await app.restart();
@@ -914,6 +937,9 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
 
   // Xuất cả giải kèm ảnh. Chỉ nhập lại được khi phần mềm trống.
   const archive = "admin/du-lieu";
+  const customCourt = { courtId: "c2", tongSoHiep: 5, thoiGianHiepGiay: 180, thoiGianNghiGiay: 90 };
+  await api("PUT", "court-settings/c2", customCourt, 204);
+  assert.deepEqual(await get("court-settings/c2"), customCourt);
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   const logoForm = new FormData();
   logoForm.append("file", new Blob([png]), "logo.png");
@@ -921,6 +947,15 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   await api("GET", archive, undefined, 403, secretary.token);
   await api("GET", archive, undefined, 401, null);
   const exported = await get(archive);
+  assert.equal(exported.soAnh, Object.keys(exported.anh).length);
+  const logoPath = join(dirname(app.dbPath), "wwwroot", logo.duongDan);
+  const { rename } = await import("node:fs/promises");
+  await rename(logoPath, logoPath + ".tam");
+  try {
+    assert.match(await api("GET", archive, undefined, 409), /Thiếu ảnh/);
+  } finally {
+    await rename(logoPath + ".tam", logoPath);
+  }
   const publicData = ["matches", "events", "dashboard/athletes", "dashboard/teams", "performance-orders",
     "can-bo-doan", "the-vdv-logos", "quyen-judge-scores", "quyen-judge-scores/locks", "quyen-luot-hoan-thanh",
     "results/standings", "tournament", "court-settings/c2", "matches/" + first + "/xem-lai"];
@@ -933,6 +968,9 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   await api("POST", archive, exported, 409);
 
   await api("DELETE", "admin/reset-all");
+  assert.deepEqual(await get("court-settings/c2"), {
+    courtId: "c2", tongSoHiep: 2, thoiGianHiepGiay: 60, thoiGianNghiGiay: 30,
+  });
   for (const path of [
     "matches",
     "events",
@@ -947,7 +985,7 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   assert.equal(clean.state.matchState, null);
   assert.equal(clean.state.quyenState, null);
   assert.equal((await login(clerk.username, clerk.password)).role, "BanThuKy");
-  t.diagnostic("Đặt lại giải thử vẫn giữ tài khoản thư ký");
+  t.diagnostic("Đặt lại giải trả thông số sân về mặc định và vẫn giữ tài khoản thư ký");
 
   assert.equal((await get(archive + "/trang-thai")).trong, true);
   await api("POST", archive, exported, 403, secretary.token);
@@ -964,8 +1002,10 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
     variant((f) => (f.duLieu.vdv[0].teamId = randomUUID())),
     variant((f) => (f.duLieu.vdv[0].id = "sai")),
     variant((f) => (f.duLieu.vdv[0] = null)),
-    variant((f) => (f.anh["../../ngoai.png"] = "AAAA")),
-    variant((f) => (f.anh["logos/a.exe"] = "AAAA")),
+    variant((f) => delete f.anh[Object.keys(f.anh)[0]]),
+    variant((f) => { f.duLieu.logo[0].duongDan = "/uploads/logos/thieu.png"; }),
+    variant((f) => { delete f.soAnh; f.anh["../../ngoai.png"] = "AAAA"; }),
+    variant((f) => { delete f.soAnh; f.anh["logos/a.exe"] = "AAAA"; }),
     variant((f) => (f.anh["logos/a.png"] = "không phải ảnh")),
   ]) {
     await api("POST", archive, bad, 400);

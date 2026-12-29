@@ -25,7 +25,7 @@ export default function AthleteList({
     page,
     setPage,
     teamName,
-    eventName,
+    eventsOf,
     filtered,
     totalPages,
     pageItems,
@@ -121,7 +121,7 @@ export default function AthleteList({
               </button>
               <div className={styles.eventChips}>
                 {a.eventIds.length > 0 ? (
-                  a.eventIds.map((eid) => <span key={eid}>{eventName(eid)}</span>)
+                  eventsOf(a).map((ev) => <span key={ev.id}>{ev.tenNgan}</span>)
                 ) : (
                   <span className={styles.warnBadge}>Chưa đăng ký</span>
                 )}

@@ -28,6 +28,9 @@ export default function AthleteDialog({
     toggleEventIdInForm,
     submitAthlete,
   } = editor;
+  const khoaDoan = !!editingId && events.some(ev =>
+    ev.daBocTham && ev.hinhThucThi === "doi" && athleteForm.eventIds.includes(ev.id),
+  );
   return (
     <Modal
       title={editingId ? "Sửa VĐV" : "Thêm VĐV"}
@@ -48,6 +51,7 @@ export default function AthleteDialog({
             <span>Đoàn</span>
             <select
               value={athleteForm.teamId}
+              disabled={khoaDoan}
               onChange={(e) => setAthleteForm({ ...athleteForm, teamId: e.target.value })}
               required
             >
@@ -60,6 +64,7 @@ export default function AthleteDialog({
                 </option>
               ))}
             </select>
+            {khoaDoan && <small>Đã bốc thăm nội dung đồng đội nên không thể chuyển đoàn.</small>}
           </label>
         </div>
         <div className={styles.modalGrid3}>

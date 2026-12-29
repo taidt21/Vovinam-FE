@@ -1,5 +1,6 @@
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import BracketView from "../../../components/BracketView/BracketView";
+import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import styles from "../NoiDungBocTham.module.scss";
 import type { Draw } from "../useDraw";
 import BocThamButton from "./BocThamButton";
@@ -9,7 +10,6 @@ import PeopleTable from "./PeopleTable";
 export default function EventDetail({ draw }: { draw: Draw }) {
   const {
     selected,
-    nhomTuoiLabel,
     teams,
     athletesOfSelected,
     squadsOfSelected,
@@ -35,11 +35,9 @@ export default function EventDetail({ draw }: { draw: Draw }) {
     <>
       <div className={styles.detailHead}>
         <div>
-          <h2 className={styles.detailTitle}>{selected.ten}</h2>
+          <h2 className={styles.detailTitle}>{selected.tenDayDu}</h2>
           <div className={styles.badges}>
-            <span className={styles.badge}>
-              {nhomTuoiLabel === "Hỗn hợp" ? "Nhóm tuổi hỗn hợp" : nhomTuoiLabel}
-            </span>
+            <span className={styles.badge}>{formatEventNhomTuoi(selected.nhomTuoi)}</span>
             <span className={styles.badge}>
               {count} {donVi} đăng ký
             </span>

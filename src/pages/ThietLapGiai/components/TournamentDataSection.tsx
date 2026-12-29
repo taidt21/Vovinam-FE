@@ -25,6 +25,10 @@ export default function TournamentDataSection() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (file.size > 8 * 1024 ** 3) {
+      window.alert("Tệp vượt giới hạn nhập 8 GiB.");
+      return;
+    }
     setImporting(true);
     try {
       await apiSendFile("/admin/du-lieu", file);
@@ -43,7 +47,7 @@ export default function TournamentDataSection() {
           <h2 className={styles.cardTitle}>Tải dữ liệu về máy</h2>
           <p className={styles.hint}>
             Lưu thông tin giải, đoàn, VĐV, sơ đồ, điểm, nhật ký trận và ảnh thành một tệp JSON.
-            Tệp có thông tin cá nhân của VĐV, không gồm tài khoản đăng nhập.
+            Tệp có thông tin cá nhân của VĐV, không gồm tài khoản đăng nhập. Giới hạn 8 GiB.
           </p>
         </div>
         <DownloadDataButton />

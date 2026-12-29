@@ -133,7 +133,8 @@ export default function BracketView({
   const layout = useMemo(() => {
     if (rounds.length === 0) return null;
     const feedersOf = (matchId: string) =>
-      matches.filter((m) => m.nextMatchId === matchId);
+      matches.filter((m) => m.nextMatchId === matchId)
+        .sort((a, b) => (a.nextMatchSlot ?? "").localeCompare(b.nextMatchSlot ?? "") || a.id.localeCompare(b.id));
     const finalMatch = matches.find((m) => !m.nextMatchId);
 
     // Bước 1 — gán số hàng "gốc" cho từng chỗ thật sự cần 1 hàng riêng:

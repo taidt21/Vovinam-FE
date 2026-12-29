@@ -8,7 +8,7 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
 }
 
 export default function Modal({
@@ -20,7 +20,7 @@ export default function Modal({
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div
-        className={`${styles.dialog} ${size === "lg" ? styles.dialogLg : ""}`}
+        className={`${styles.dialog} ${size === "lg" ? styles.dialogLg : size === "xl" ? styles.dialogXl : ""}`}
         onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
           <h2>{title}</h2>

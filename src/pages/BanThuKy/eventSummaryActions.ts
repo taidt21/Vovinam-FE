@@ -1,6 +1,6 @@
 /** @format */
 
-import type { LyDoKetThuc, Match } from "../../types";
+import type { LiveMatchState, LyDoKetThuc, Match } from "../../types";
 import { fetchStandings } from "../../lib/api/standingsApi";
 import {
   clearEventSummary,
@@ -23,8 +23,9 @@ export function createEventSummaryActions(
     eventId: string,
     lyDo: LyDoKetThuc,
     thang: "do" | "xanh",
+    live: LiveMatchState,
   ) => {
-    const finished = await finishMatch(match, eventId, lyDo, thang);
+    const finished = await finishMatch(match, eventId, lyDo, thang, live);
     if (!finished) return;
 
     const event = eventOf(eventId);
@@ -37,7 +38,7 @@ export function createEventSummaryActions(
       await publishEventSummary({
         courtId: currentCourtId,
         eventId,
-        eventTen: event.ten,
+        eventTen: event.tenDayDu,
         loai: "doi_khang",
         items: [
           {
@@ -95,7 +96,7 @@ export function createEventSummaryActions(
     await publishEventSummary({
       courtId: currentCourtId,
       eventId: marked.eventId,
-      eventTen: event.ten,
+      eventTen: event.tenDayDu,
       loai: "quyen",
       items: ranking
         .filter((r) => r.huyChuong !== null)

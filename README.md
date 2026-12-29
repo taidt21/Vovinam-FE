@@ -9,7 +9,7 @@ Phần mềm chạy trong mạng LAN tại nơi thi đấu. Mỗi máy chỉ c�
 | Màn hình | Đường dẫn | Chức năng |
 |---|---|---|
 | Thiết lập giải | `/dashboard/thiet-lap-giai` | Thông tin giải, luật thi, nội dung, tài khoản Bàn thư ký, logo thẻ, tải và nhập dữ liệu giải |
-| Đoàn & VĐV | `/dashboard/doan-vdv` | Hồ sơ đoàn, vận động viên, đăng ký nội dung, nhập từ Excel |
+| Đoàn & VĐV | `/dashboard/doan-vdv` | Hồ sơ đoàn, vận động viên, đăng ký nội dung, nhập tệp Excel của trang đăng ký |
 | Nội dung & bốc thăm | `/dashboard/noi-dung-boc-tham` | Bốc thăm sơ đồ đối kháng, xếp thứ tự thi quyền |
 | Bàn thư ký | `/dashboard/ban-thu-ky` | Lịch thi, điều hành đối kháng và quyền, phân công giám định |
 | Kết quả & báo cáo | `/dashboard/ket-qua` | Kết quả từng nội dung, tổng sắp huy chương, xuất Word và PDF |
@@ -55,6 +55,8 @@ Mở `http://localhost:5173`. Vite tự chuyển các yêu cầu API, SignalR v�
 | `npm run check` | Chạy toàn bộ các bước trên |
 
 Kiểm thử tích hợp cần Windows, .NET SDK 8 và thư mục `vovinam-backend` đặt cạnh thư mục này.
+
+Chạy riêng `npm run test:archive-large` để kiểm tra xuất và nhập lại tệp JSON vượt 1.000.000.000 byte. Phép thử dùng 144 tệp ảnh giả lập, đối chiếu từng byte sau khi khôi phục và cần tối thiểu 3 GiB trống trên ổ tạm. Lệnh này chạy độc lập với `npm run check`.
 
 Bản cài đặt cho máy thi đấu được đóng gói từ backend bằng `build-publish.bat`. Script tự build giao diện và đưa vào cùng máy chủ.
 

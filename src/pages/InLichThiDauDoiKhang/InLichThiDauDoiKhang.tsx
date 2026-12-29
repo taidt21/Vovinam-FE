@@ -7,10 +7,9 @@ import { numberDoiKhangMatches, winnerLabel } from "../../lib/domain/bracket";
 import { compareNhomTuoi, formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
 import styles from "./InLichThiDauDoiKhang.module.scss";
 import { teamName } from "../../lib/domain/performanceOrders";
-import { gioiTinhLabel } from "../../lib/pdf/scheduleLabels";
+import { gioiTinhLabel, hangCanLabel } from "../../lib/utils/eventLabels";
 import {
   nhanVong,
-  tenHangCan,
   type MauBadge,
   rgbCss,
   mauVong,
@@ -190,7 +189,7 @@ export default function InLichThiDauDoiKhang() {
                         <td className={styles.colEvent}>
                           <Badge
                             mau={MAU_HANG_CAN}
-                            text={tenHangCan(event.ten, event.gioiTinh)}
+                            text={hangCanLabel(event)}
                             vienThoi
                           />
                         </td>

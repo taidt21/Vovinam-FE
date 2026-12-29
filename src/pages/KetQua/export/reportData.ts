@@ -3,7 +3,7 @@
 // Word và PDF dùng cùng kết quả đã được máy chủ tính cho màn hình.
 import type { AthleteRecord, CompetitionEvent } from "../../../types";
 import type { Standings } from "../../../lib/domain/medals";
-import { compareNhomTuoi, formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
+import { compareNhomTuoi } from "../../../lib/utils/nhomTuoi";
 
 export interface KetQuaRow {
   stt: number;
@@ -27,9 +27,8 @@ export interface NoiDungReport {
 }
 
 export interface LuaTuoiReport {
-  nhomTuoi: number;
   soLaMa: string; // "I", "II", "III"... theo thứ tự xuất hiện, dùng làm số mục lớn
-  tieuDe: string; // "LỨA TUỔI 1", "LỨA TUỔI 2", ... (đúng số nhóm tuổi thật)
+  tieuDe: string; // "LỨA TUỔI 1", "LỨA TUỔI HỖN HỢP"
   noiDungs: NoiDungReport[];
 }
 
@@ -105,7 +104,7 @@ export function buildReport(params: Pick<Standings, "doiKhang" | "quyen" | "orde
     ];
     doiKhangNoiDung.set(ev.id, {
       soThuTu: 0,
-      tenNoiDung: ev.ten,
+      tenNoiDung: ev.tenDayDu,
       rows,
       laDongDoi: false,
     });
@@ -127,50 +126,24 @@ export function buildReport(params: Pick<Standings, "doiKhang" | "quyen" | "orde
     });
     quyenNoiDung.set(ev.id, {
       soThuTu: 0,
-      tenNoiDung: ev.ten,
+      tenNoiDung: ev.tenDayDu,
       rows,
       laDongDoi: ev.hinhThucThi === "doi",
     });
   }
 
-  // ---- Gom theo Lứa tuổi ----
-  // Dùng đúng cách sắp xếp/hiển thị nhóm tuổi đã có sẵn trong code (compareNhomTuoi,
-  // formatEventNhomTuoi) thay vì tự đoán cấu trúc thật của field `nhomTuoi`, để không
-  // vỡ nếu nhomTuoi không phải một số đơn giản.
-  const eventsWithResult = events.filter(
-    (e) => quyenNoiDung.has(e.id) || doiKhangNoiDung.has(e.id),
-  );
-  const sortedEvents = [...eventsWithResult].sort((a, b) =>
-    compareNhomTuoi(a.nhomTuoi, b.nhomTuoi),
-  );
+  // ---- Gom theo lứa tuổi, trong mỗi lứa tuổi quyền đứng trước đối kháng ----
+  const coKetQua = events.filter((e) => quyenNoiDung.has(e.id) || doiKhangNoiDung.has(e.id));
+  const cacNhom = [...new Set(coKetQua.map((e) => e.nhomTuoi))].sort(compareNhomTuoi);
 
-  const groupKeys: string[] = [];
-  const groupedByKey = new Map<string, CompetitionEvent[]>();
-  for (const ev of sortedEvents) {
-    const key = formatEventNhomTuoi(ev.nhomTuoi);
-    if (!groupedByKey.has(key)) {
-      groupedByKey.set(key, []);
-      groupKeys.push(key);
-    }
-    groupedByKey.get(key)!.push(ev);
-  }
-
-  return groupKeys.map((key, groupIndex) => {
-    const evThisGroup = groupedByKey.get(key)!;
-    const quyenList = evThisGroup.filter((e) => quyenNoiDung.has(e.id));
-    const doiKhangList = evThisGroup.filter((e) => doiKhangNoiDung.has(e.id));
-    const ordered = [...quyenList, ...doiKhangList];
-    const noiDungs = ordered.map((ev, i) => {
-      const nd = quyenNoiDung.get(ev.id) ?? doiKhangNoiDung.get(ev.id)!;
-      return { ...nd, soThuTu: i + 1 };
-    });
+  return cacNhom.map((nhomTuoi, i) => {
+    const trongNhom = coKetQua.filter((e) => e.nhomTuoi === nhomTuoi);
     return {
-      // GHI CHÚ: `nhomTuoi` số ở đây chỉ để tương thích kiểu dữ liệu — hiển thị
-      // thật dùng `tieuDe` (dựa trên formatEventNhomTuoi, luôn đúng định dạng có sẵn).
-      nhomTuoi: groupIndex + 1,
-      soLaMa: romanOf(groupIndex + 1),
-      tieuDe: `LỨA TUỔI ${key}`.toUpperCase(),
-      noiDungs,
+      soLaMa: romanOf(i + 1),
+      tieuDe: `LỨA TUỔI ${nhomTuoi === "hon_hop" ? "HỖN HỢP" : nhomTuoi}`,
+      noiDungs: [quyenNoiDung, doiKhangNoiDung]
+        .flatMap((byEvent) => trongNhom.flatMap((e) => byEvent.get(e.id) ?? []))
+        .map((nd, j) => ({ ...nd, soThuTu: j + 1 })),
     };
   });
 }

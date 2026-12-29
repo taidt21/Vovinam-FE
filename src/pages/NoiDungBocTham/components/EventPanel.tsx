@@ -26,12 +26,9 @@ export default function EventPanel({
   const shown = events.filter(
     (ev) =>
       (!chiChuaBoc || !drawnIds.has(ev.id)) &&
-      khopTuKhoa(ev.ten, search),
+      khopTuKhoa(ev.tenDayDu, search),
   );
   const groups = [...new Set(shown.map((ev) => ev.nhomTuoi))];
-
-  const tenNhom = (nhom: CompetitionEvent["nhomTuoi"]) =>
-    nhom === "hon_hop" ? "Nhóm tuổi hỗn hợp" : formatEventNhomTuoi(nhom);
 
   const trangThai = (ev: CompetitionEvent) => {
     const so = soDangKy.get(ev.id) ?? 0;
@@ -65,8 +62,8 @@ export default function EventPanel({
 
       <div className={styles.eventRows}>
         {groups.map((nhom) => (
-          <div key={nhom} role="group" aria-label={tenNhom(nhom)}>
-            <h3 className={styles.groupTitle}>{tenNhom(nhom)}</h3>
+          <div key={nhom} role="group" aria-label={formatEventNhomTuoi(nhom)}>
+            <h3 className={styles.groupTitle}>{formatEventNhomTuoi(nhom)}</h3>
             {shown
               .filter((ev) => ev.nhomTuoi === nhom)
               .map((ev) => (
@@ -78,7 +75,7 @@ export default function EventPanel({
                   onClick={() => onSelect(ev.id)}
                 >
                   <span>
-                    <strong>{ev.ten}</strong>
+                    <strong>{ev.tenDayDu}</strong>
                     <small>{trangThai(ev)}</small>
                   </span>
                   {drawnIds.has(ev.id) && (

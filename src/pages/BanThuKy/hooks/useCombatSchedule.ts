@@ -1,7 +1,7 @@
 /** @format */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { LyDoKetThuc, Match } from "../../../types";
+import type { LiveMatchState, LyDoKetThuc, Match } from "../../../types";
 import { numberDoiKhangMatches } from "../../../lib/domain/bracket";
 import {
   confirmMatchResult,
@@ -73,6 +73,7 @@ export function useCombatSchedule(
     eventId: string,
     lyDo: LyDoKetThuc,
     thangSide: "do" | "xanh",
+    live?: LiveMatchState,
   ) => {
     const winnerId =
       thangSide === "do" ? match.athleteRedId : match.athleteBlueId;
@@ -89,6 +90,7 @@ export function useCombatSchedule(
         winnerId,
         lyDo,
         match.courtId,
+        live,
       );
       setBracketsByEvent((prev) => ({
         ...prev,

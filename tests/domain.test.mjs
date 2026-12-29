@@ -56,6 +56,18 @@ test("Sơ đồ 0 đến 64 VĐV có đủ người, đúng số trận và th�
     }
   }
 });
+test("Giữ số trận khi thứ tự nội dung và thứ tự dòng trong sơ đồ thay đổi", () => {
+  const events = ["b", "a"].map(id => ({ id, loai: "doi_khang", nhomTuoi: 1, hangCan: 45, gioiTinh: "nam" }));
+  const draw = (id, size) => generateBracket(Array.from({ length: size }, (_, i) => ({ id: String(i) })), id);
+  const a = draw("a", 16), b = draw("b", 13);
+  const ids = rows => rows.map(x => x.match.id);
+  const first = ids(numberDoiKhangMatches(events, { a, b }));
+  assert.equal(first.length, 27);
+  assert.deepEqual(first.filter(id => a.some(m => m.id === id)), a.map(m => m.id));
+  const reload = numberDoiKhangMatches(events.reverse(), { a: a.reverse(), b: b.reverse() });
+  assert.deepEqual(ids(reload), first);
+});
+
 test("Bỏ qua nhánh bị đứt hoặc có vòng lặp", () => {
   for (const nextMatchId of ["a", "missing"]) {
     const match = { id: "a", nextMatchId };
@@ -84,10 +96,10 @@ test("Lịch quyền tách cá nhân và đội, giữ đúng thứ tự và th�
     { teamId: "t", eventId: "d", thuTu: 1 },
     { athleteId: "b", eventId: "q", thuTu: 1 },
   ];
-  const solo = individualOrders(rows, people, [{ id: "q", ten: "Quyền" }]);
+  const solo = individualOrders(rows, people, [{ id: "q", tenDayDu: "Đơn luyện Quyền Nam" }]);
   assert.deepEqual(
-    solo.q.map((a) => a.id),
-    ["b", "a"],
+    solo.q.map((a) => [a.id, a.noiDung[0]]),
+    [["b", "Đơn luyện Quyền Nam"], ["a", "Đơn luyện Quyền Nam"]],
   );
   assert.equal(solo.d, undefined);
   assert.deepEqual(squadOrders(rows, people, [{ id: "t", ten: "A" }]).d, [
@@ -159,19 +171,15 @@ test("Đánh số đủ 330 trận trong 22 nội dung của bộ dữ liệu g�
   }
 });
 
-test("Tiêu đề báo cáo và sơ đồ không lặp tiền tố hoặc hạng cân", async () => {
+test("Tiêu đề báo cáo và sơ đồ không lặp tiền tố", async () => {
   const { reportTitle, bracketTitle } = await load("lib/utils/printTitles");
   assert.equal(reportTitle(" Giải Vovinam "), "Giải Vovinam");
   assert.equal(reportTitle("GIẢI MỞ RỘNG"), "GIẢI MỞ RỘNG");
   assert.equal(reportTitle("Hà Nội"), "Giải Hà Nội");
   assert.equal(reportTitle(), "Giải Vovinam");
-  const event = { ten: "Đối kháng Nam - Dưới 45 kg", hangCan: 45, nhomTuoi: 1 };
-  assert.equal(bracketTitle(event), event.ten + " · Nhóm tuổi 1");
-  assert.equal(bracketTitle({ ...event, ten: "Nữ" }, " - "), "Nữ - Nhóm tuổi 1 - 45kg");
-  assert.equal(
-    bracketTitle({ ...event, ten: "Nữ 45,5kg", hangCan: 45.5 }),
-    "Nữ 45,5kg · Nhóm tuổi 1",
-  );
+  const event = { tenDayDu: "Đối kháng Nam - dưới 45kg", nhomTuoi: 1 };
+  assert.equal(bracketTitle(event), "Đối kháng Nam - dưới 45kg · Nhóm tuổi 1");
+  assert.equal(bracketTitle(event, " - "), "Đối kháng Nam - dưới 45kg - Nhóm tuổi 1");
 });
 
 test("Lịch đối kháng phân biệt sân bận, trận chờ, đủ VĐV và đã chốt", async () => {
@@ -262,17 +270,22 @@ test("Đồng hồ chỉ về 0 khi thật sự hết giờ, không nhảy số 
   assert.equal(left("tam_dung", 42.3), left("dang_thi", 60, 17.7));
 });
 
-test("Hạng cân đọc Dưới, Trên từ tên nội dung", async () => {
+test("Hạng cân và số người mỗi đội ghép từ các cột riêng", async () => {
   const { moTaHangCan } = await load("pages/ThietLapGiai/eventLabels");
-  for (const [ten, hangCan, nhan, phu, thuTu] of [
-    ["Đối kháng Nam - dưới 30kg (trên 27kg)", 30, "Dưới 30 kg", "trên 27kg", -1],
-    ["Đối kháng Nam - 33kg", 33, "33 kg", "", 0],
-    ["đối kháng nam - Trên 39 kg", 39, "Trên 39 kg", "", 1],
-    ["Đối kháng Nam 51-54 kg", 54, "54 kg", "51-54 kg", 0],
-    ["Đối kháng Nam - trên 39kg", 40, "40 kg", "trên 39kg", 0],
-    ["Đối kháng Nam - 130kg", 30, "30 kg", "130kg", 0],
-    ["Đối kháng Nam - dưới 30kg".normalize("NFD"), 30, "Dưới 30 kg", "", -1],
-    ["Hạng tự do", undefined, "Chưa đặt hạng cân", "Hạng tự do", 0],
+  const { hangCanLabel, soNguoiLabel } = await load("lib/utils/eventLabels");
+  for (const [kieuHangCan, hangCan, canTu, nhan, phu, thuTu, label] of [
+    ["duoi", 42, 39, "Dưới 42 kg", "trên 39 kg", -1, "dưới 42kg (trên 39kg)"],
+    ["duoi", 30, null, "Dưới 30 kg", "", -1, "dưới 30kg"],
+    ["dung", 45, null, "45 kg", "", 0, "45kg"],
+    ["tren", 60, null, "Trên 60 kg", "", 1, "trên 60kg"],
+    ["dung", null, null, "Chưa đặt hạng cân", "", 0, ""],
+  ]) {
+    const event = { kieuHangCan, hangCan, canTu };
+    assert.deepEqual(moTaHangCan(event), { nhan, phu, thuTu });
+    assert.equal(hangCanLabel(event), label);
+  }
+  for (const [soNguoiToiThieu, soNguoiToiDa, label] of [
+    [4, 6, "4–6 người"], [5, 5, "5 người"], [4, null, "ít nhất 4 người"], [null, 6, "tối đa 6 người"], [null, null, ""],
   ])
-    assert.deepEqual(moTaHangCan({ ten, gioiTinh: "nam", hangCan }), { nhan, phu, thuTu }, ten);
+    assert.equal(soNguoiLabel({ soNguoiToiThieu, soNguoiToiDa }), label);
 });

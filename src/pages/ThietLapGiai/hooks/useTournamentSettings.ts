@@ -42,8 +42,8 @@ export function useTournamentSettings(setLoadError: (message: string) => void) {
     try {
       const updated = await apiPut<Tournament>("/tournament", form);
       setTournament(updated);
-    } catch {
-      setLoadError("Lưu thông tin giải thất bại — kiểm tra backend đã chạy chưa");
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Lưu thông tin giải thất bại.");
     } finally {
       setSavingTournament(false);
     }

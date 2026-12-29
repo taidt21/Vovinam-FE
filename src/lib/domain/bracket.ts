@@ -25,21 +25,25 @@ type Entrant =
   | { kind: 'athlete'; athleteId: string }
   | { kind: 'pending'; matchId: string };
 
-// Đếm số bước từ 1 trận tới chung kết, bằng cách lần theo nextMatchId —
-// không suy đoán qua tên vòng hay số trận trong vòng. Chung kết
-// (không có nextMatchId) = 0. Trả -1 nếu chuỗi bị đứt hoặc lặp.
-export function distanceFromFinal(match: Match, matchesInEvent: Match[]): number {
+// Vị trí từ chung kết đến trận này. Nhánh đỏ đứng trước xanh như lúc tạo sơ đồ.
+// Dữ liệu cũ có thể thiếu màu, khi đó dùng mã trận để phân biệt các vị trí trùng.
+function bracketPath(match: Match, byId: Map<string, Match>): string | null {
   const visited = new Set<string>();
-  let distance = 0;
-  let current: Match | undefined = match;
-  while (current?.nextMatchId) {
-    if (visited.has(current.id)) return -1;
+  let path = '';
+  let current = match;
+  while (current.nextMatchId) {
+    if (visited.has(current.id)) return null;
     visited.add(current.id);
-    current = matchesInEvent.find((m) => m.id === current!.nextMatchId);
-    if (!current) return -1;
-    distance++;
+    path = (current.nextMatchSlot === 'do' ? '0' : current.nextMatchSlot === 'xanh' ? '1' : '2') + path;
+    const next = byId.get(current.nextMatchId);
+    if (!next) return null;
+    current = next;
   }
-  return distance;
+  return path;
+}
+
+export function distanceFromFinal(match: Match, matchesInEvent: Match[]): number {
+  return bracketPath(match, new Map(matchesInEvent.map(m => [m.id, m])))?.length ?? -1;
 }
 
 // Chấm 1 cặp nhánh gặp nhau ở vòng chính. Mỗi nhánh là 1 VĐV được miễn vòng
@@ -256,9 +260,8 @@ export function groupByRound(matches: Match[]): Match[][] {
  *      chung kết theo đúng thứ tự tự nhiên.
  *   3. Cùng nhóm tuổi + cùng layer thì hạng cân nhỏ trước (so bằng số
  *      hangCan, không phải thứ tự khai báo).
- *   4. Cùng cả 3 tầng trên (nhiều trận trong đúng 1 hạng cân, cùng layer)
- *      thì giữ nguyên đúng thứ tự trận đã có sẵn (sort ổn định, không
- *      thêm khoá sắp xếp nào khác).
+ *   4. Cùng hạng cân thì phân biệt nội dung và vị trí nhánh theo các khóa
+ *      cố định, để thứ tự dòng Firebird trả về không làm đổi số trận.
  *
  * Ràng buộc duy nhất khi chọn trận kế tiếp: 2 trận nuôi vào nó (nếu có)
  * phải đã được xếp số trước — đảm bảo trận nguồn luôn có số nhỏ hơn trận
@@ -278,6 +281,7 @@ export function numberDoiKhangMatches(
     event: CompetitionEvent;
     match: Match;
     layer: number;
+    path: string;
   }
 
   const allItems: Item[] = events
@@ -285,54 +289,27 @@ export function numberDoiKhangMatches(
     .flatMap((e) => {
       const matches = bracketsByEvent[e.id];
       if (!matches || matches.length === 0) return [];
-      const distances = matches.map((m) => distanceFromFinal(m, matches));
-      if (distances.includes(-1)) return [];
-      const maxDist = Math.max(...distances);
-      return matches.map((m, i) => ({
-        event: e,
-        match: m,
-        layer: maxDist - distances[i],
+      const byId = new Map(matches.map(m => [m.id, m]));
+      const paths = matches.map(m => bracketPath(m, byId));
+      if (paths.includes(null)) return [];
+      const maxDist = Math.max(...paths.map(path => path!.length));
+      return matches.map((match, i) => ({
+        event: e, match, path: paths[i]!, layer: maxDist - paths[i]!.length,
       }));
     });
 
-  const byId = new Map(allItems.map((it) => [it.match.id, it]));
-  const feedersByTarget = new Map<string, Item[]>();
-  for (const it of allItems) {
-    if (!it.match.nextMatchId) continue;
-    if (!feedersByTarget.has(it.match.nextMatchId)) feedersByTarget.set(it.match.nextMatchId, []);
-    feedersByTarget.get(it.match.nextMatchId)!.push(it);
-  }
-
-  const scheduledIds = new Set<string>();
-  const remaining = new Set(allItems.map((it) => it.match.id));
-  const result: Item[] = [];
-
-  // Chỉ 1 điều kiện: cả 2 trận nuôi vào nó (nếu có) đã được xếp chưa —
-  // không xét gì thêm về thời gian.
-  const duDieuKienNuoi = (it: Item) =>
-    (feedersByTarget.get(it.match.id) ?? []).every((f) => scheduledIds.has(f.match.id));
-
-  const sapUuTien = (a: Item, b: Item) =>
+  // Mỗi trận nguồn có layer nhỏ hơn trận kế tiếp đúng 1, nên luôn được xếp trước.
+  const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+  allItems.sort((a, b) =>
     compareNhomTuoi(a.event.nhomTuoi, b.event.nhomTuoi) ||
     a.layer - b.layer ||
-    (a.event.hangCan ?? 0) - (b.event.hangCan ?? 0);
-  // Số thứ tự trận (khi 3 tầng trên bằng nhau hết) không cần so gì thêm ở
-  // đây — sort ổn định nên tự giữ nguyên đúng thứ tự trận đã có sẵn trong
-  // bracketsByEvent[eventId] (thứ tự backend trả về).
-
-  while (remaining.size > 0) {
-    // [...remaining] giữ nguyên thứ tự đưa vào ban đầu (thứ tự events ×
-    // thứ tự trận trong bracket) — sort ổn định nên khi layer+nhóm tuổi
-    // bằng nhau, thứ tự hạng cân hiện có không đổi.
-    const pool = [...remaining].map((id) => byId.get(id)!).filter(duDieuKienNuoi);
-    pool.sort(sapUuTien);
-    const best = pool[0];
-    scheduledIds.add(best.match.id);
-    result.push(best);
-    remaining.delete(best.match.id);
-  }
-
-  return result.map((it, i) => ({ event: it.event, match: it.match, so: i + 1 }));
+    (a.event.hangCan ?? 0) - (b.event.hangCan ?? 0) ||
+    compare(a.event.gioiTinh, b.event.gioiTinh) ||
+    compare(a.event.id, b.event.id) ||
+    compare(a.path, b.path) ||
+    compare(a.match.id, b.match.id),
+  );
+  return allItems.map((it, i) => ({ event: it.event, match: it.match, so: i + 1 }));
 }
 
 /**

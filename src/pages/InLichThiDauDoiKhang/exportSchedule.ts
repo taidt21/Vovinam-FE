@@ -1,10 +1,9 @@
 import type { CompetitionEvent, Match } from "../../types";
 import { numberDoiKhangMatches } from "../../lib/domain/bracket";
 import { formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
-import { gioiTinhLabel } from "../../lib/pdf/scheduleLabels";
+import { gioiTinhLabel, hangCanLabel } from "../../lib/utils/eventLabels";
 import {
   nhanVong,
-  tenHangCan,
   mauVong,
   MAU_HANG_CAN,
   RGB_DO,
@@ -234,7 +233,7 @@ export async function exportSchedule({ nhomTuoiList, doiKhangNumbered, vdvSide }
           return [
             String(so),
             nhanVong(match.vong),
-            tenHangCan(event.ten, event.gioiTinh),
+            hangCanLabel(event),
             gioiTinhLabel(event.gioiTinh),
             doSide.ten,
             doSide.doi ?? "",

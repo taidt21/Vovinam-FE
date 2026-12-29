@@ -21,7 +21,7 @@ export async function exportBrackets(
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
     const el = elements.get(ev.id);
-    if (!el) throw new Error("Thiếu sơ đồ của " + ev.ten);
+    if (!el) throw new Error("Thiếu sơ đồ của " + ev.tenDayDu);
 
     const canvas = await html2canvas(el, {
       scale: 2,

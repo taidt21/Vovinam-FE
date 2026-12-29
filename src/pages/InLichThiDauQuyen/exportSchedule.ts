@@ -1,7 +1,7 @@
 import type { Athlete, AthleteRecord, CompetitionEvent, Squad } from "../../types";
 import { formatEventNhomTuoi } from "../../lib/utils/nhomTuoi";
 import { teamName } from "../../lib/domain/performanceOrders";
-import { gioiTinhLabel } from "../../lib/pdf/scheduleLabels";
+import { gioiTinhLabel } from "../../lib/utils/eventLabels";
 
 interface Schedule {
   nhomTuoiList: CompetitionEvent["nhomTuoi"][];
@@ -71,10 +71,7 @@ export async function exportSchedule({
       doc.setFontSize(11);
       doc.setFont("RobotoVN", "bold");
       doc.setTextColor(91, 72, 25);
-      const nhomTuoiPdf = formatEventNhomTuoi(nt);
-      const nhomTuoiPdfLabel =
-        nhomTuoiPdf === "Hỗn hợp" ? `Nhóm tuổi: ${nhomTuoiPdf}` : nhomTuoiPdf;
-      doc.text(nhomTuoiPdfLabel.toUpperCase(), margin + 3, y + 1);
+      doc.text(formatEventNhomTuoi(nt).toUpperCase(), margin + 3, y + 1);
       y += 10;
 
       for (const event of eventList) {

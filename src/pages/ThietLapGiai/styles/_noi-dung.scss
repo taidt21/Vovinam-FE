@@ -191,7 +191,7 @@
 .quyenTableHead,
 .quyenRow {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 110px 110px 100px 80px;
+    grid-template-columns: minmax(0, 1fr) 100px 100px 130px 90px 80px;
     align-items: center;
     gap: $space-3;
     padding: 0 $space-4;
@@ -245,7 +245,8 @@
         padding: 0;
     }
 
-    .quyenTableHead {
+    .quyenTableHead,
+    .chuaDat {
         display: none;
     }
 

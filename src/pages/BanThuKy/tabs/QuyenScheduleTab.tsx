@@ -75,7 +75,7 @@ export default function QuyenScheduleTab({
       if (filter === "da_xong" && !done) return false;
       const searchable = [
         `#${item.so}`,
-        item.event.ten,
+        item.event.tenDayDu,
         formatEventNhomTuoi(item.event.nhomTuoi),
         item.label,
         item.sub,
@@ -124,7 +124,7 @@ export default function QuyenScheduleTab({
 
               <div className={styles.listInfo}>
                 <div className={styles.eventMetaLine}>
-                  {item.event.ten}
+                  {item.event.tenDayDu}
                   <span> · {formatEventNhomTuoi(item.event.nhomTuoi)}</span>
                 </div>
                 <div className={styles.performer}>

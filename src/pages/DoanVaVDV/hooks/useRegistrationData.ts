@@ -11,23 +11,6 @@ export function useRegistrationData() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadAll = () =>
-    Promise.all([
-      fetchEvents(),
-      apiGet<Team[]>("/dashboard/teams"),
-      apiGet<Athlete[]>("/dashboard/athletes"),
-    ]).then(([eventsData, teamsData, athletesData]) => {
-      setEvents(eventsData);
-      setTeams(teamsData);
-      setAthletes(athletesData);
-    });
-
-  useEffect(() => {
-    loadAll()
-      .catch(() => setLoadError("Không tải được dữ liệu — kiểm tra backend đã chạy chưa"))
-      .finally(() => setLoading(false));
-  }, []);
-
   // Tải lại đúng teams + athletes sau mỗi lần sửa — để cột "số VĐV" mỗi
   // đoàn (soVdv, server tự đếm) luôn khớp thật, không phải tự cộng trừ
   // tay ở phía trình duyệt.
@@ -36,9 +19,28 @@ export function useRegistrationData() {
       apiGet<Team[]>("/dashboard/teams"),
       apiGet<Athlete[]>("/dashboard/athletes"),
     ]);
-    setTeams(teamsData);
-    setAthletes(athletesData);
+    // Xếp theo tên đoàn rồi tên VĐV để dễ dò với danh sách của từng đoàn.
+    const teamNames = new Map(teamsData.map((t) => [t.id, t.ten]));
+    const byName = (a: string, b: string) => a.localeCompare(b, "vi");
+    setTeams(teamsData.sort((a, b) => byName(a.ten, b.ten)));
+    setAthletes(
+      athletesData.sort(
+        (a, b) =>
+          byName(teamNames.get(a.teamId) ?? "", teamNames.get(b.teamId) ?? "") ||
+          byName(a.hoTen, b.hoTen),
+      ),
+    );
   };
+  const loadAll = async () => {
+    await Promise.all([fetchEvents().then(setEvents), reloadTeamsAndAthletes()]);
+  };
+
+  useEffect(() => {
+    loadAll()
+      .catch(() => setLoadError("Không tải được dữ liệu — kiểm tra backend đã chạy chưa"))
+      .finally(() => setLoading(false));
+  }, []);
+
   return {
     teams,
     setTeams,
@@ -47,6 +49,7 @@ export function useRegistrationData() {
     events,
     loading,
     loadError,
+    loadAll,
     reloadTeamsAndAthletes,
   };
 }

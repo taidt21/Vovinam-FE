@@ -1,178 +1,213 @@
-import type { EventKind, GioiTinh } from "../../../types";
+import type { EventForm, EventKind, GioiTinh } from "../../../types";
 import Modal from "../../../components/Modal/Modal";
-import { EVENT_NHOM_TUOI_OPTIONS, formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
+import { NHOM_TUOI_OPTIONS, formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import styles from "../ThietLapGiai.module.scss";
 import type { EventCatalog } from "../hooks/useEventCatalog";
 
+function NumberField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  hint,
+  required,
+}: {
+  label: string;
+  value?: number | null;
+  onChange: (value: number | undefined) => void;
+  placeholder?: string;
+  hint?: string;
+  required?: boolean;
+}) {
+  return (
+    <label className={styles.field}>
+      <span>{label}</span>
+      <input
+        type="number"
+        min={required ? 1 : 0}
+        max={9999}
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}
+        placeholder={placeholder}
+        required={required}
+      />
+      {hint && <span className={styles.fieldHint}>{hint}</span>}
+    </label>
+  );
+}
+
+// Mỗi thông tin một ô. Tên đầy đủ do máy chủ ghép từ các ô này.
 export default function EventEditor({ catalog }: { catalog: EventCatalog }) {
   const {
     setShowEventModal,
     editingEventId,
     submittingEvent,
-    eventForm,
+    eventForm: form,
     setEventForm,
     submitEvent,
   } = catalog;
+  const doiKhang = form.loai === "doi_khang";
+  const dongDoi = !doiKhang && form.hinhThucThi === "doi";
+
+  // Chỉ quyền đồng đội mới có giới tính và nhóm tuổi hỗn hợp.
+  const doiLoai = (thayDoi: Partial<EventForm>) => {
+    const next = { ...form, ...thayDoi };
+    if (next.loai === "doi_khang") next.hinhThucThi = "ca_nhan";
+    if (next.hinhThucThi !== "doi") {
+      if (next.gioiTinh === "hon_hop") next.gioiTinh = "nam";
+      if (next.nhomTuoi === "hon_hop") next.nhomTuoi = 1;
+    }
+    setEventForm(next);
+  };
+  const doi = (thayDoi: Partial<EventForm>) => setEventForm({ ...form, ...thayDoi });
+
   return (
     <Modal
       title={editingEventId ? "Sửa nội dung" : "Thêm nội dung"}
       onClose={() => setShowEventModal(false)}
     >
       <form onSubmit={submitEvent} className={styles.modalForm}>
-        <label className={styles.field}>
-          <span>Tên nội dung</span>
-          <input
-            value={eventForm.ten}
-            onChange={(e) => setEventForm({ ...eventForm, ten: e.target.value })}
-            placeholder={
-              eventForm.loai === "doi_khang"
-                ? "VD: Đối kháng Nam - trên 39kg"
-                : "VD: Long hổ quyền"
-            }
-            required
-          />
-          {eventForm.loai === "doi_khang" && (
-            <span className={styles.fieldHint}>
-              Hạng cân mở thì ghi "dưới" hoặc "trên" ngay trong tên, VD "Đối kháng Nam - dưới 30kg
-              (trên 27kg)".
-            </span>
-          )}
-        </label>
         <div className={styles.modalGrid}>
-        <label className={styles.field}>
-          <span>Loại</span>
-          <select
-            value={eventForm.loai}
-            onChange={(e) =>
-              setEventForm({
-                ...eventForm,
-                loai: e.target.value as EventKind,
-                hangCan: e.target.value === "quyen" ? undefined : eventForm.hangCan,
-                thoiGianBaiGiay:
-                  e.target.value === "doi_khang" ? undefined : eventForm.thoiGianBaiGiay,
-                hinhThucThi:
-                  e.target.value === "doi_khang" ? "ca_nhan" : eventForm.hinhThucThi,
-              })
-            }
-          >
-            <option value="doi_khang">Đối kháng</option>
-            <option value="quyen">Quyền</option>
-          </select>
-        </label>
-        {eventForm.loai === "quyen" && (
           <label className={styles.field}>
-            <span>Hình thức thi</span>
+            <span>Loại</span>
             <select
-              value={eventForm.hinhThucThi ?? "ca_nhan"}
-              onChange={(e) => {
-                const v = e.target.value as "ca_nhan" | "doi";
-                setEventForm({
-                  ...eventForm,
-                  hinhThucThi: v,
-                  gioiTinh:
-                    v === "ca_nhan" && eventForm.gioiTinh === "hon_hop"
-                      ? "nam"
-                      : eventForm.gioiTinh,
-                });
-              }}
+              value={form.loai}
+              onChange={(e) => doiLoai({ loai: e.target.value as EventKind })}
             >
-              <option value="ca_nhan">Cá nhân</option>
-              <option value="doi">Đội</option>
+              <option value="doi_khang">Đối kháng</option>
+              <option value="quyen">Quyền</option>
             </select>
           </label>
-        )}
-        <label className={styles.field}>
-          <span>Giới tính</span>
-          <select
-            value={eventForm.gioiTinh}
-            onChange={(e) =>
-              setEventForm({
-                ...eventForm,
-                gioiTinh: e.target.value as GioiTinh | "hon_hop",
-              })
-            }
-          >
-            <option value="nam">Nam</option>
-            <option value="nu">Nữ</option>
-            {eventForm.hinhThucThi === "doi" && (
-              <option value="hon_hop">Hỗn hợp nam nữ</option>
-            )}
-          </select>
-          {eventForm.hinhThucThi === "doi" && eventForm.gioiTinh === "hon_hop" && (
-            <span className={styles.fieldHint}>
-              Đội được phép có cả VĐV nam lẫn nữ cùng thi đấu chung 1 đội.
-            </span>
+          {!doiKhang && (
+            <label className={styles.field}>
+              <span>Hình thức thi</span>
+              <select
+                value={form.hinhThucThi ?? "ca_nhan"}
+                onChange={(e) => doiLoai({ hinhThucThi: e.target.value as "ca_nhan" | "doi" })}
+              >
+                <option value="ca_nhan">Cá nhân</option>
+                <option value="doi">Đồng đội</option>
+              </select>
+            </label>
           )}
-        </label>
-        <label className={styles.field}>
-          <span>Nhóm tuổi</span>
-          <select
-            value={eventForm.nhomTuoi}
-            onChange={(e) => {
-              const v = e.target.value;
-              setEventForm({
-                ...eventForm,
-                nhomTuoi: v === "hon_hop" ? "hon_hop" : Number(v),
-              });
-            }}
-          >
-            {EVENT_NHOM_TUOI_OPTIONS.map((nt) => (
-              <option key={nt} value={nt}>
-                {formatEventNhomTuoi(nt)}
-              </option>
-            ))}
-          </select>
-          {eventForm.nhomTuoi === "hon_hop" && (
-            <span className={styles.fieldHint}>
-              {eventForm.hinhThucThi === "doi"
-                ? "Đội được phép có VĐV thuộc nhiều nhóm tuổi khác nhau cùng thi đấu chung 1 đội."
-                : "Nội dung mở cho VĐV thuộc nhiều nhóm tuổi khác nhau cùng đăng ký."}
-            </span>
-          )}
-        </label>
-        {eventForm.loai === "doi_khang" && (
+        </div>
+        {!doiKhang && (
           <label className={styles.field}>
-            <span>Hạng cân (kg)</span>
+            <span>Tên nội dung</span>
             <input
-              type="number"
-              min={1}
-              value={eventForm.hangCan ?? ""}
-              onChange={(e) =>
-                setEventForm({
-                  ...eventForm,
-                  hangCan: e.target.value ? Number(e.target.value) : undefined,
-                })
-              }
+              value={form.ten}
+              onChange={(e) => doi({ ten: e.target.value })}
+              placeholder="VD: Long hổ quyền"
               required
             />
+            <span className={styles.fieldHint}>
+              Chỉ ghi tên bài, không ghi nam, nữ hay đồng đội.
+            </span>
           </label>
         )}
-        {eventForm.loai === "quyen" && (
+        <div className={styles.modalGrid}>
           <label className={styles.field}>
-            <span>Thời gian tham chiếu (giây)</span>
-            <input
-              type="number"
-              min={1}
-              value={eventForm.thoiGianBaiGiay ?? ""}
+            <span>Giới tính</span>
+            <select
+              value={form.gioiTinh}
+              onChange={(e) => doi({ gioiTinh: e.target.value as GioiTinh | "hon_hop" })}
+            >
+              <option value="nam">Nam</option>
+              <option value="nu">Nữ</option>
+              {(dongDoi || form.gioiTinh === "hon_hop") && (
+                <option value="hon_hop">Hỗn hợp nam nữ</option>
+              )}
+            </select>
+          </label>
+          <label className={styles.field}>
+            <span>Nhóm tuổi</span>
+            <select
+              value={form.nhomTuoi}
               onChange={(e) =>
-                setEventForm({
-                  ...eventForm,
-                  thoiGianBaiGiay: e.target.value ? Number(e.target.value) : undefined,
+                doi({
+                  nhomTuoi: e.target.value === "hon_hop" ? "hon_hop" : Number(e.target.value),
                 })
               }
-              placeholder="VD: 45"
-            />
+            >
+              {NHOM_TUOI_OPTIONS.map((nt) => (
+                <option key={nt} value={nt}>
+                  {formatEventNhomTuoi(nt)}
+                </option>
+              ))}
+              {(dongDoi || form.nhomTuoi === "hon_hop") && (
+                <option value="hon_hop">Hỗn hợp mọi nhóm tuổi</option>
+              )}
+            </select>
           </label>
-        )}
+
+          {doiKhang && (
+            <>
+              <label className={styles.field}>
+                <span>Kiểu hạng cân</span>
+                <select
+                  value={form.kieuHangCan}
+                  onChange={(e) =>
+                    doi({ kieuHangCan: e.target.value as EventForm["kieuHangCan"] })
+                  }
+                >
+                  <option value="dung">Đúng số cân</option>
+                  <option value="duoi">Dưới</option>
+                  <option value="tren">Trên</option>
+                </select>
+              </label>
+              <NumberField
+                label="Hạng cân (kg)"
+                value={form.hangCan}
+                onChange={(hangCan) => doi({ hangCan })}
+                required
+              />
+              {form.kieuHangCan === "duoi" && (
+                <NumberField
+                  label="Phải trên (kg)"
+                  value={form.canTu}
+                  onChange={(canTu) => doi({ canTu })}
+                  hint="Không giới hạn thì để trống."
+                />
+              )}
+            </>
+          )}
+
+          {dongDoi && (
+            <>
+              <NumberField
+                label="Số người tối thiểu"
+                value={form.soNguoiToiThieu}
+                onChange={(soNguoiToiThieu) => doi({ soNguoiToiThieu })}
+              />
+              <NumberField
+                label="Số người tối đa"
+                value={form.soNguoiToiDa}
+                onChange={(soNguoiToiDa) => doi({ soNguoiToiDa })}
+              />
+            </>
+          )}
+          {!doiKhang && (
+            <NumberField
+              label="Thời gian tham chiếu (giây)"
+              value={form.thoiGianBaiGiay}
+              onChange={(thoiGianBaiGiay) => doi({ thoiGianBaiGiay })}
+              placeholder="0"
+              hint="0 là không giới hạn."
+            />
+          )}
         </div>
-          <div className={styles.modalActions}>
-            <button type="button" className={styles.btnGhost} onClick={() => setShowEventModal(false)}>
-              Hủy
-            </button>
-            <button type="submit" className={styles.btnPrimary} disabled={submittingEvent}>
-              {submittingEvent ? "Đang lưu..." : editingEventId ? "Lưu" : "Thêm"}
-            </button>
-          </div>
+        <div className={styles.modalActions}>
+          <button
+            type="button"
+            className={styles.btnGhost}
+            onClick={() => setShowEventModal(false)}
+          >
+            Hủy
+          </button>
+          <button type="submit" className={styles.btnPrimary} disabled={submittingEvent}>
+            {submittingEvent ? "Đang lưu..." : editingEventId ? "Lưu" : "Thêm"}
+          </button>
+        </div>
       </form>
     </Modal>
   );

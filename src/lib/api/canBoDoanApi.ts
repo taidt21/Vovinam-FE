@@ -13,10 +13,6 @@ export interface CanBoDoanUpsertPayload {
   hoTen: string;
   vaiTro: string;
   teamId: string;
-  // Chỉ áp dụng lúc TẠO MỚI (import Excel) — backend tự tải ảnh từ URL
-  // này về lưu local, không lưu thẳng URL ngoài (tránh lỗi CORS lúc in
-  // PDF). Không dùng khi sửa (PUT) — đổi ảnh sau đó qua uploadCanBoDoanAnh.
-  anhDaiDien?: string | null;
 }
 
 export function fetchCanBoDoan(): Promise<CanBoDoanWire[]> {

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 import type { CompetitionEvent } from "../../../types";
+import { gioiTinhLabel, soNguoiLabel } from "../../../lib/utils/eventLabels";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
-import { normalizeVi } from "../../../lib/utils/text";
+import { khopTuKhoa } from "../../../lib/utils/text";
 import styles from "../DoanVaVDV.module.scss";
 import type { AthleteFormState } from "../types";
 
@@ -22,9 +23,7 @@ export default function EventPicker({
     (ev.nhomTuoi === "hon_hop" || ev.nhomTuoi === form.nhomTuoi);
   // Đã bốc thăm thì không đổi được nữa, để xuống cuối nhóm.
   const shown = events
-    .filter((ev) =>
-      normalizeVi(`${ev.ten} ${formatEventNhomTuoi(ev.nhomTuoi)}`).includes(normalizeVi(search)),
-    )
+    .filter((ev) => khopTuKhoa(`${ev.tenDayDu} ${formatEventNhomTuoi(ev.nhomTuoi)}`, search))
     .sort((a, b) => Number(a.daBocTham ?? false) - Number(b.daBocTham ?? false));
   const groups = [
     { ten: "Hợp giới tính và nhóm tuổi", list: shown.filter(phuHop) },
@@ -62,10 +61,16 @@ export default function EventPicker({
                         onChange={() => onToggle(ev.id)}
                       />
                       <span>
-                        {ev.ten}
+                        {ev.tenNgan}
                         <small>
-                          {formatEventNhomTuoi(ev.nhomTuoi)}
-                          {ev.daBocTham && " · đã bốc thăm, không đổi được"}
+                          {[
+                            gioiTinhLabel(ev.gioiTinh),
+                            formatEventNhomTuoi(ev.nhomTuoi),
+                            soNguoiLabel(ev),
+                            ev.daBocTham && "đã bốc thăm, không đổi được",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </small>
                       </span>
                     </label>

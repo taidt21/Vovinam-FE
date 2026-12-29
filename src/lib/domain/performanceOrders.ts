@@ -12,7 +12,7 @@ export function individualOrders(
   events: CompetitionEvent[],
 ) {
   const byEvent: Record<string, Athlete[]> = {};
-  const eventTenById = new Map(events.map((e) => [e.id, e.ten]));
+  const eventTenById = new Map(events.map((e) => [e.id, e.tenDayDu]));
   const grouped = new Map<string, PerformanceOrderWire[]>();
 
   for (const o of orders.filter((o) => o.athleteId)) {

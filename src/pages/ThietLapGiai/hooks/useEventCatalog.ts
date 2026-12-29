@@ -1,24 +1,19 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { CompetitionEvent, EventKind } from "../../../types";
+import type { CompetitionEvent, EventForm, EventKind } from "../../../types";
 import { apiDelete } from "../../../lib/api/api";
 import { fetchEvents, createEvent, updateEvent } from "../../../lib/api/eventsApi";
-import {
-  EVENT_NHOM_TUOI_OPTIONS,
-  formatEventNhomTuoi,
-  compareNhomTuoi,
-} from "../../../lib/utils/nhomTuoi";
-import type { EventImportRow } from "../../../lib/excel/eventExcelImport";
-import { gioiTinhLabel, hinhThucLabel } from "../eventLabels";
+import { gioiTinhLabel } from "../../../lib/utils/eventLabels";
+import { formatEventNhomTuoi, compareNhomTuoi } from "../../../lib/utils/nhomTuoi";
+import { khopTuKhoa } from "../../../lib/utils/text";
+import { hinhThucLabel } from "../eventLabels";
 
-type EventFormState = Omit<CompetitionEvent, "id" | "tournamentId">;
-const EMPTY_EVENT_FORM: EventFormState = {
+const EMPTY_EVENT_FORM: EventForm = {
   ten: "",
   loai: "doi_khang",
   gioiTinh: "nam",
-  nhomTuoi: EVENT_NHOM_TUOI_OPTIONS[0],
+  nhomTuoi: 1,
   hinhThucThi: "ca_nhan",
-  hangCan: undefined,
-  thoiGianBaiGiay: undefined,
+  kieuHangCan: "dung",
 };
 
 export function useEventCatalog(setLoadError: (message: string) => void) {
@@ -27,14 +22,15 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
   const [showEventModal, setShowEventModal] = useState(false);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [submittingEvent, setSubmittingEvent] = useState(false);
-  const [eventForm, setEventForm] = useState<EventFormState>(EMPTY_EVENT_FORM);
+  const [eventForm, setEventForm] = useState<EventForm>(EMPTY_EVENT_FORM);
   const [showImportEventsModal, setShowImportEventsModal] = useState(false);
-  const [importingEvents, setImportingEvents] = useState(false);
 
   const [activeEventTab, setActiveEventTab] = useState<EventKind>("doi_khang");
   const [eventSearch, setEventSearch] = useState("");
   const [nhomTuoiFilter, setNhomTuoiFilter] = useState("all");
   const [gioiTinhFilter, setGioiTinhFilter] = useState("all");
+  // Tên hiển thị do máy chủ ghép, nên sau mỗi lần ghi đều tải lại danh sách.
+  const reloadEvents = () => fetchEvents().then(setEvents);
   useEffect(() => {
     fetchEvents()
       .then(setEvents)
@@ -45,13 +41,7 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
   }, [setLoadError]);
   const openAddEvent = () => {
     setEditingEventId(null);
-    setEventForm({
-      ...EMPTY_EVENT_FORM,
-      loai: activeEventTab,
-      hangCan: activeEventTab === "doi_khang" ? EMPTY_EVENT_FORM.hangCan : undefined,
-      thoiGianBaiGiay:
-        activeEventTab === "quyen" ? EMPTY_EVENT_FORM.thoiGianBaiGiay : undefined,
-    });
+    setEventForm({ ...EMPTY_EVENT_FORM, loai: activeEventTab });
     setShowEventModal(true);
   };
 
@@ -62,9 +52,13 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
       loai: ev.loai,
       gioiTinh: ev.gioiTinh,
       nhomTuoi: ev.nhomTuoi,
-      hinhThucThi: ev.loai === "doi_khang" ? "ca_nhan" : ev.hinhThucThi,
+      hinhThucThi: ev.hinhThucThi,
+      kieuHangCan: ev.kieuHangCan,
       hangCan: ev.hangCan,
+      canTu: ev.canTu,
       thoiGianBaiGiay: ev.thoiGianBaiGiay,
+      soNguoiToiThieu: ev.soNguoiToiThieu,
+      soNguoiToiDa: ev.soNguoiToiDa,
     });
     setShowEventModal(true);
   };
@@ -73,17 +67,13 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
     e.preventDefault();
     setSubmittingEvent(true);
     try {
-      if (editingEventId) {
-        await updateEvent(editingEventId, eventForm);
-        setEvents((prev) =>
-          prev.map((ev) => (ev.id === editingEventId ? { ...ev, ...eventForm } : ev)),
-        );
-      } else {
-        const created = await createEvent(eventForm);
-        setEvents((prev) => [created, ...prev]);
-      }
+      if (editingEventId) await updateEvent(editingEventId, eventForm);
+      else await createEvent(eventForm);
       setActiveEventTab(eventForm.loai);
       setShowEventModal(false);
+      await reloadEvents().catch(() =>
+        setLoadError("Đã lưu nội dung nhưng chưa tải lại được danh sách. Hãy tải lại trang."),
+      );
     } catch (err) {
       window.alert(
         err instanceof Error
@@ -98,7 +88,7 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
   const deleteEvent = async (ev: CompetitionEvent) => {
     if (
       !window.confirm(
-        `Xóa nội dung "${ev.ten}"? Các đoàn đã đăng ký VĐV vào nội dung này sẽ không còn thấy được nữa. Không thể hoàn tác.`,
+        `Xóa nội dung "${ev.tenDayDu}"? Các đoàn đã đăng ký VĐV vào nội dung này sẽ không còn thấy được nữa. Không thể hoàn tác.`,
       )
     )
       return;
@@ -110,37 +100,13 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
     }
   };
 
-  const handleImportEventsConfirm = async (validRows: EventImportRow[]) => {
-    setImportingEvents(true);
-    try {
-      for (const r of validRows) {
-        const created = await createEvent({
-          ten: r.ten,
-          loai: r.loai!,
-          gioiTinh: r.gioiTinh!,
-          hinhThucThi: r.hinhThucThi,
-          nhomTuoi: r.nhomTuoi!,
-          hangCan: r.hangCan ?? undefined,
-          thoiGianBaiGiay: r.thoiGianBaiGiay ?? undefined,
-        });
-        setEvents((prev) => [created, ...prev]);
-      }
-      setShowImportEventsModal(false);
-    } catch (err) {
-      window.alert(
-        err instanceof Error
-          ? `Import gặp lỗi giữa chừng: ${err.message} — 1 số dòng có thể đã được tạo, kiểm tra lại danh sách trước khi import lại.`
-          : "Import thất bại",
-      );
-    } finally {
-      setImportingEvents(false);
-    }
-  };
-
   const quyenEvents = [...events]
     .filter((e) => e.loai === "quyen")
     .sort(
-      (a, b) => compareNhomTuoi(a.nhomTuoi, b.nhomTuoi) || a.ten.localeCompare(b.ten, "vi"),
+      (a, b) =>
+        compareNhomTuoi(a.nhomTuoi, b.nhomTuoi) ||
+        a.ten.localeCompare(b.ten, "vi") ||
+        a.tenDayDu.localeCompare(b.tenDayDu, "vi"),
     );
   const doiKhangEvents = [...events]
     .filter((e) => e.loai === "doi_khang")
@@ -153,23 +119,16 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
     compareNhomTuoi,
   );
   const activeEvents = activeEventTab === "doi_khang" ? doiKhangEvents : quyenEvents;
-  const normalizedSearch = eventSearch.trim().toLocaleLowerCase("vi");
   const filteredEvents = activeEvents.filter((ev) => {
     if (nhomTuoiFilter !== "all" && String(ev.nhomTuoi) !== nhomTuoiFilter) return false;
     if (gioiTinhFilter !== "all" && ev.gioiTinh !== gioiTinhFilter) return false;
-    if (!normalizedSearch) return true;
-
     const searchable = [
-      ev.ten,
+      ev.tenDayDu,
       formatEventNhomTuoi(ev.nhomTuoi),
       gioiTinhLabel(ev.gioiTinh),
       hinhThucLabel(ev.hinhThucThi),
-      ev.hangCan ? `${ev.hangCan}kg` : "",
-      ev.thoiGianBaiGiay ? `${ev.thoiGianBaiGiay}s` : "",
-    ]
-      .join(" ")
-      .toLocaleLowerCase("vi");
-    return searchable.includes(normalizedSearch);
+    ].join(" ");
+    return khopTuKhoa(searchable, eventSearch);
   });
 
   const hasEventFilters =
@@ -210,8 +169,7 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
     submitEvent,
     showEventModal,
     showImportEventsModal,
-    importingEvents,
-    handleImportEventsConfirm,
+    reloadEvents,
   };
 }
 

@@ -57,6 +57,10 @@
     width: 720px;
 }
 
+.dialogXl {
+    width: 1080px;
+}
+
 @media (max-width: 560px) {
     .dialog {
         max-width: calc(100vw - #{$space-4});

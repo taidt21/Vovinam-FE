@@ -9,7 +9,7 @@ import {
 import { apiGet, apiPut } from "../../lib/api/api";
 import { laAdmin } from "../../lib/api/adminAuth";
 import { fetchEvents } from "../../lib/api/eventsApi";
-import { formatEventNhomTuoi, compareNhomTuoi } from "../../lib/utils/nhomTuoi";
+import { compareNhomTuoi } from "../../lib/utils/nhomTuoi";
 import {
   countRegistrations,
   deriveSquadsForEvent,
@@ -84,9 +84,8 @@ export function useDraw() {
     [events, athletes],
   );
   const selected = eventsInTab.find((ev) => ev.id === selectedId) ?? eventsInTab[0];
-  const nhomTuoiLabel = selected ? formatEventNhomTuoi(selected.nhomTuoi) : "";
   const athletesOfSelected = selected
-    ? getAthletesForEvent(athletes, selected.id, selected.ten)
+    ? getAthletesForEvent(athletes, selected.id, selected.tenDayDu)
     : [];
   const squadMembers = (s: Squad): Athlete[] =>
     s.athleteIds
@@ -182,7 +181,7 @@ export function useDraw() {
         : "thứ tự thi";
 
     const confirmed = window.confirm(
-      `Reset bốc thăm nội dung “${selected.ten}”?\n\nThao tác này sẽ xóa ${loaiDuLieu} của nội dung này. Danh sách VĐV/đội đăng ký vẫn được giữ nguyên.`,
+      `Reset bốc thăm nội dung “${selected.tenDayDu}”?\n\nThao tác này sẽ xóa ${loaiDuLieu} của nội dung này. Danh sách VĐV/đội đăng ký vẫn được giữ nguyên.`,
     );
     if (!confirmed) return;
 
@@ -237,7 +236,6 @@ export function useDraw() {
     resettingEventId,
     eventsInTab,
     selected,
-    nhomTuoiLabel,
     athletesOfSelected,
     squadMembers,
     squadTeamOf,

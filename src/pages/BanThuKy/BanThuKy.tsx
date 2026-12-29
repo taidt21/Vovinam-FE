@@ -129,7 +129,7 @@ export default function BanThuKy() {
       }
       setReviewMatch({
         match: item.match,
-        eventTen: item.event.ten,
+        eventTen: item.event.tenDayDu,
         so: item.so,
         matchState: review.matchState,
         log: review.log,
@@ -359,27 +359,29 @@ export default function BanThuKy() {
             key={activeOnMyCourt.id}
             match={activeOnMyCourt}
             trongTaiList={data.trongTaiList}
-            eventTen={activeEvent.ten}
+            eventTen={activeEvent.tenDayDu}
             so={
               combat.numbered.find((x) => x.match.id === activeOnMyCourt.id)?.so
             }
             athleteName={data.athleteName}
             athleteTeam={data.athleteTeam}
-            onEndMatch={async (lyDo, thang) => {
+            onEndMatch={async (lyDo, thang, live) => {
               await combat.finishMatch(
                 activeOnMyCourt,
                 activeEvent.id,
                 lyDo,
                 thang,
+                live,
               );
             }}
             isLastMatchOfEvent={!activeOnMyCourt.nextMatchId}
-            onEndMatchAndShowSummary={(lyDo, thang) =>
+            onEndMatchAndShowSummary={(lyDo, thang, live) =>
               summary.publishDoiKhangSummary(
                 activeOnMyCourt,
                 activeEvent.id,
                 lyDo,
                 thang,
+                live,
               )
             }
             onGoTranChoBatDau={combat.boTranChoBatDauDoiKhang}

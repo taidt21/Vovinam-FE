@@ -158,10 +158,6 @@
     @include admin.modal-actions;
 }
 
-.importingOverlay {
-    @include admin.busy-overlay;
-}
-
 @media (max-width: 720px) {
     .sectionTabs {
         display: grid;

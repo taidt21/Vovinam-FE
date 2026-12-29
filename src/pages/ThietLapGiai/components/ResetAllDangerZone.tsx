@@ -30,8 +30,8 @@ export default function ResetAllDangerZone() {
       <div>
         <h2 className={styles.cardTitle}>Xóa toàn bộ dữ liệu</h2>
         <p className={styles.hint}>
-          Xóa thông tin giải, nội dung, đoàn, VĐV, đăng ký và kết quả bốc thăm. Tài khoản của
-          cổng đăng ký trưởng đoàn không bị ảnh hưởng. <strong>Không thể hoàn tác.</strong>
+          Xóa dữ liệu giải, ảnh, kết quả và cài đặt từng sân. Tài khoản Bàn thư ký được giữ lại.
+          <strong> Không thể hoàn tác.</strong>
         </p>
       </div>
       <button type="button" className={styles.btnDanger} onClick={() => setShowModal(true)}>
@@ -42,11 +42,11 @@ export default function ResetAllDangerZone() {
         <Modal title="Xác nhận xóa sạch dữ liệu" onClose={() => setShowModal(false)}>
           <div className={styles.modalForm}>
             <p>
-              Thao tác này sẽ xóa <strong>vĩnh viễn</strong>: thông tin giải, toàn bộ nội
-              dung/hạng cân/nhóm tuổi, toàn bộ đoàn và VĐV, toàn bộ đăng ký, toàn bộ kết quả
-              bốc thăm và thứ tự thi diễn.
+              Thao tác này sẽ xóa <strong>vĩnh viễn</strong> thông tin giải, nội dung, đoàn, VĐV,
+              ảnh, đăng ký, lịch thi, kết quả và cài đặt sân.
+              Sân được đặt lại về 2 hiệp, mỗi hiệp 60 giây, nghỉ 30 giây.
             </p>
-            <p>Nên tải dữ liệu về trước. Tệp này nhập lại được sau khi xóa để xem lại giải.</p>
+            <p>Hãy tải dữ liệu trước khi xóa và kiểm tra tệp đã tải thành công. Nếu sao lưu báo lỗi, hãy giữ nguyên giải.</p>
             <DownloadDataButton />
             <p>
               Gõ đúng <strong>{RESET_CONFIRM_PHRASE}</strong> vào ô dưới để mở khóa nút xóa:

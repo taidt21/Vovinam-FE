@@ -6,9 +6,6 @@ import { khopTuKhoa } from "../../../lib/utils/text";
 import type { TienDo } from "../types";
 import styles from "../KetQua.module.scss";
 
-const tenNhom = (nhom: CompetitionEvent["nhomTuoi"]) =>
-  nhom === "hon_hop" ? "Nhóm tuổi hỗn hợp" : formatEventNhomTuoi(nhom);
-
 // Danh sách nội dung bên trái, gom theo nhóm tuổi (events đã xếp sẵn theo nhóm).
 export default function ResultEventPanel({
   events,
@@ -32,7 +29,7 @@ export default function ResultEventPanel({
   const shown = events.filter(
     (ev) =>
       (!chiCoKetQua || coKetQua(ev)) &&
-      khopTuKhoa(`${ev.ten} ${tenNhom(ev.nhomTuoi)}`, search),
+      khopTuKhoa(`${ev.tenDayDu} ${formatEventNhomTuoi(ev.nhomTuoi)}`, search),
   );
   const groups = [...new Set(shown.map((ev) => ev.nhomTuoi))];
 
@@ -67,8 +64,8 @@ export default function ResultEventPanel({
 
       <div className={styles.eventRows}>
         {groups.map((nhom) => (
-          <div key={nhom} role="group" aria-label={tenNhom(nhom)}>
-            <h3 className={styles.groupTitle}>{tenNhom(nhom)}</h3>
+          <div key={nhom} role="group" aria-label={formatEventNhomTuoi(nhom)}>
+            <h3 className={styles.groupTitle}>{formatEventNhomTuoi(nhom)}</h3>
             {shown
               .filter((ev) => ev.nhomTuoi === nhom)
               .map((ev) => (
@@ -80,7 +77,7 @@ export default function ResultEventPanel({
                   onClick={() => onSelect(ev.id)}
                 >
                   <span>
-                    <strong>{ev.ten}</strong>
+                    <strong>{ev.tenDayDu}</strong>
                     <small>{trangThai(ev)}</small>
                   </span>
                   {coKetQua(ev) && (

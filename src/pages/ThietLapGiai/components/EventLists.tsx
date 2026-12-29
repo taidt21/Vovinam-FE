@@ -1,8 +1,9 @@
 import { Pencil, Trash2 } from "lucide-react";
 import type { CompetitionEvent } from "../../../types";
+import { gioiTinhLabel, soNguoiLabel } from "../../../lib/utils/eventLabels";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import styles from "../ThietLapGiai.module.scss";
-import { gioiTinhLabel, hinhThucLabel, groupByNhomTuoi, moTaHangCan } from "../eventLabels";
+import { hinhThucLabel, groupByNhomTuoi, moTaHangCan } from "../eventLabels";
 
 function genderClass(gioiTinh: CompetitionEvent["gioiTinh"]) {
   return gioiTinh === "nam"
@@ -26,7 +27,7 @@ function EventActions({
       <button
         type="button"
         onClick={() => onEdit(event)}
-        aria-label={`Sửa ${event.ten}`}
+        aria-label={`Sửa ${event.tenDayDu}`}
         disabled={event.daBocTham}
         title={
           event.daBocTham
@@ -39,8 +40,9 @@ function EventActions({
       <button
         type="button"
         onClick={() => onDelete(event)}
-        aria-label={`Xóa ${event.ten}`}
-        title="Xóa"
+        aria-label={`Xóa ${event.tenDayDu}`}
+        disabled={event.daThi}
+        title={event.daThi ? "Còn lượt trên sân hoặc đã có dữ liệu thi đấu, không thể xóa." : "Xóa"}
         className={styles.dangerBtn}
       >
         <Trash2 size={16} />
@@ -94,7 +96,7 @@ export function DoiKhangEventList({
                       <article key={ev.id} className={styles.weightCard}>
                         <div>
                           <strong>{can.nhan}</strong>
-                          {can.phu && <p title={ev.ten}>{can.phu}</p>}
+                          {can.phu && <p>{can.phu}</p>}
                         </div>
                         <EventActions event={ev} onEdit={onEdit} onDelete={onDelete} />
                       </article>
@@ -133,6 +135,7 @@ export function QuyenEventList({
               <span>Nội dung</span>
               <span>Giới tính</span>
               <span>Hình thức</span>
+              <span>Số người</span>
               <span>Thời gian</span>
               <span />
             </div>
@@ -147,8 +150,13 @@ export function QuyenEventList({
                 <div>
                   <span className={styles.formBadge}>{hinhThucLabel(ev.hinhThucThi)}</span>
                 </div>
+                <div>{soNguoiLabel(ev) || <span className={styles.chuaDat}>—</span>}</div>
                 <div>
-                  {ev.thoiGianBaiGiay ? `${ev.thoiGianBaiGiay} giây` : "—"}
+                  {ev.thoiGianBaiGiay ? (
+                    `${ev.thoiGianBaiGiay} giây`
+                  ) : (
+                    <span className={styles.chuaDat}>—</span>
+                  )}
                 </div>
                 <EventActions event={ev} onEdit={onEdit} onDelete={onDelete} />
               </div>

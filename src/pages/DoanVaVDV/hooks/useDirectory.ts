@@ -11,7 +11,8 @@ export function useDirectory(athletes: Athlete[], teams: Team[], events: Competi
   const [chiChuaDangKy, setChiChuaDangKy] = useState(false);
   const [pageInput, setPage] = useState(1);
   const teamName = (teamId: string) => teams.find((t) => t.id === teamId)?.ten ?? "—";
-  const eventName = (eventId: string) => events.find((e) => e.id === eventId)?.ten ?? "—";
+  // Theo thứ tự của danh sách nội dung, để VĐV nào cũng hiện như nhau.
+  const eventsOf = (athlete: Athlete) => events.filter((e) => athlete.eventIds.includes(e.id));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -22,14 +23,13 @@ export function useDirectory(athletes: Athlete[], teams: Team[], events: Competi
       if (!q) return true;
 
       const gioiTinhLabel = a.gioiTinh === "nam" ? "nam" : "nữ";
-      const eventNames = a.eventIds.map(eventName).join(" ");
       const haystack = [
         a.hoTen,
         String(a.namSinh),
         gioiTinhLabel,
         formatNhomTuoi(a.nhomTuoi),
         teamName(a.teamId),
-        eventNames,
+        ...eventsOf(a).map((e) => e.tenNgan),
       ]
         .join(" ")
         .toLowerCase();
@@ -62,7 +62,7 @@ export function useDirectory(athletes: Athlete[], teams: Team[], events: Competi
     page,
     setPage,
     teamName,
-    eventName,
+    eventsOf,
     filtered,
     totalPages,
     pageItems,

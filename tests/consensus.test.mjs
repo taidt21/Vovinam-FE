@@ -136,8 +136,18 @@ test("Phiếu đến sau đổi mức điểm theo số đông", async (t) => {
   for (const delta of [3, 3, 2]) await adjust("do", delta);
   await vote([0, 2], [1, 2], [2, 1]);
   assert.deepEqual([seen.state.trangThai, seen.state.lyDoKetThuc], ["da_ket_thuc", "cach_biet_10_diem"]);
+  const finishRequest = () => ({
+    nguoiThangId: red, lyDoKetThuc: seen.state.lyDoKetThuc, courtId: "c1",
+    expectedUpdatedAt: seen.state.capNhatLuc, matchRunId: seen.state.matchRunId,
+  });
+  const finishPath = `matches/${match}/finish`;
+  const early = finishRequest();
+  await assert.rejects(api("PUT", finishPath, early), /409 .*phiếu bổ sung/);
   await vote([3, 1], [4, 1]);
   assert.deepEqual([seen.state.trangThai, seen.state.nguoiThang, seen.state.diemChinhThucDo], ["tam_dung", null, 9]);
+  await assert.rejects(api("PUT", finishPath, early), /409 .*trạng thái sân/);
+  assert.equal((await api("GET", "matches"))[0].nguoiThangId, null);
+  t.diagnostic("Chặn chốt sớm và chặn lệnh chốt 10–0 đã cũ sau khi điểm trở về 9–0");
   assert.ok(seen.state.thoiGianConLaiGiay > 0);
   await patch({ trangThai: "dang_thi" });
   assert.equal(seen.state.trangThai, "dang_thi");
@@ -162,4 +172,10 @@ test("Phiếu đến sau đổi mức điểm theo số đông", async (t) => {
   assert.deepEqual([seen.state.trangThai, seen.state.lyDoKetThuc, seen.state.nguoiThang, seen.state.diemChinhThucDo],
     ["da_ket_thuc", "thang_diem", "do", 2]);
   t.diagnostic("Hết giờ thì khóa phiếu ngay và xét kết quả theo điểm đã ghi");
+  await start();
+  for (const delta of [3, 3, 2]) await adjust("do", delta);
+  await vote([0, 2], [1, 2], [2, 1]);
+  await sleep(WINDOW + 100);
+  assert.equal((await api("PUT", finishPath, finishRequest())).nguoiThangId, red);
+  t.diagnostic("Hết cửa sổ đồng thuận, được chốt khi vẫn đủ cách biệt 10 điểm");
 });

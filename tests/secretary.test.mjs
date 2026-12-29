@@ -74,6 +74,12 @@ test("Nghiệp vụ bàn thư ký: nhắc nhở, y tế, hiệp phụ, gán sân
   const soloOrders = await api("PUT", "performance-orders/by-event/" + solo.id,
     [an, chi].map((athleteId, thuTu) => ({ athleteId, thuTu })));
   await api("PUT", "performance-orders/by-event/" + group.id, [{ teamId: teamA.id, thuTu: 0 }]);
+  const move = { hoTen: "An", namSinh: 2006, gioiTinh: "nam", nhomTuoi: 1,
+    teamId: teamB.id, eventIds: [e1.id, e2.id, solo.id, group.id] };
+  assert.match(await api("PUT", "dashboard/athletes/" + an, move, 409), /chuyển đoàn/);
+  assert.equal((await api("GET", "dashboard/athletes")).find(a => a.id === an).teamId, teamA.id);
+  await api("PUT", "dashboard/athletes/" + an, { ...move, teamId: teamA.id }, 204);
+  t.diagnostic("Khóa chuyển đoàn khi đã bốc thăm đồng đội, vẫn cho lưu hồ sơ cùng đoàn");
 
   const connect = async (jwt, court) => {
     const hub = new HubConnectionBuilder().withUrl(app.origin + "/hubs/match", { accessTokenFactory: () => jwt })
@@ -100,7 +106,15 @@ test("Nghiệp vụ bàn thư ký: nhắc nhở, y tế, hiệp phụ, gán sân
   await assert.rejects(other.invoke("PublishQuyenState", "c2", turn(solo, { athleteId: an })), /Sân 1/);
   await assert.rejects(other.invoke("PublishQuyenState", "c2", turn(group, { teamId: teamA.id })), /Sân 1/);
   await other.invoke("PublishQuyenState", "c2", turn(solo, { athleteId: chi, orderId: soloOrders.find((o) => o.athleteId === chi).id }));
+  const resize = (soSan, expected = 200) => api("PUT", "tournament",
+    { ten: "Giải thử", soSan, cuaSoDongThuanGiay: 1.5, tieuDeThe: "V" }, expected);
+  assert.match(await resize(1, 409), /sân 2/);
+  assert.equal((await api("GET", "tournament")).soSan, 2);
   await other.invoke("RestWaitingQuyen", "c2", seen2.quyen);
+  await resize(1);
+  await assert.rejects(other.invoke("PublishQuyenState", "c2", turn(solo, { athleteId: chi })), /cấu hình giải/);
+  await assert.rejects(open2(), /cấu hình giải/);
+  await resize(2);
   t.diagnostic("Một VĐV không mở được ở hai sân, tính cả quyền cá nhân và đồng đội");
 
   const patch = (changes, action = null) => clerk.invoke("PatchMatchState", "c1", m1, seen.match.matchRunId,
@@ -221,9 +235,15 @@ test("Nghiệp vụ bàn thư ký: nhắc nhở, y tế, hiệp phụ, gán sân
   assert.ok(seen.match.thoiGianConLaiGiay < seen.match.thoiGianHiepGiay);
   t.diagnostic("Thư ký cộng điểm trong hiệp phụ thì máy chủ tự xử thắng điểm vàng");
 
-  await api("PUT", `matches/${m1}/finish`, { nguoiThangId: binh, lyDoKetThuc: "diem_vang", courtId: "c1" });
+  const result = { nguoiThangId: binh, lyDoKetThuc: "diem_vang", courtId: "c1",
+    matchRunId: seen.match.matchRunId, expectedUpdatedAt: seen.match.capNhatLuc };
+  for (const change of [{ matchRunId: "cu" }, { expectedUpdatedAt: result.expectedUpdatedAt - 1 },
+    { nguoiThangId: an }, { lyDoKetThuc: "thang_diem" }])
+    await api("PUT", `matches/${m1}/finish`, { ...result, ...change }, 409);
+  await api("PUT", `matches/${m1}/finish`, result);
   await open2();
   assert.equal(seen2.match.matchId, m2);
+  assert.match(await resize(1, 409), /sân 2/);
   await assert.rejects(clerk.invoke("PublishQuyenState", "c1", turn(solo, { athleteId: an, courtId: "c1" })), /Sân 2/);
   t.diagnostic("Trận trước xong thì VĐV mở được ở sân khác");
 });
