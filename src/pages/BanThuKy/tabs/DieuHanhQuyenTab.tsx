@@ -42,6 +42,7 @@ export default function DieuHanhQuyenTab({
   onLuotXong,
   onThiLai,
   isLastOfEvent,
+  daXacNhanXong,
   onXemTongKet,
 }: {
   courtId: string;
@@ -49,6 +50,7 @@ export default function DieuHanhQuyenTab({
   quyenNumbered: QuyenItem[];
   trongTaiList: TrongTaiWire[];
   isLastOfEvent: boolean;
+  daXacNhanXong: (live: LiveQuyenState) => boolean;
 } & TurnCallbacks) {
   const [live, setLive] = useState<LiveQuyenState | null>(() => getQuyenSnapshot(courtId));
   const [savingTurn, setSavingTurn] = useState(false);
@@ -142,10 +144,20 @@ export default function DieuHanhQuyenTab({
       .catch((err) => window.alert(
         err instanceof Error ? `Chưa khoá được điểm: ${err.message}` : "Khoá điểm thất bại — kiểm tra mạng rồi thử lại.",
       ));
-  const moKhoaDiem = () =>
-    unlockQuyenScore(live.eventId, live.athleteId, live.teamId)
+  const moKhoaDiem = () => {
+    if (
+      daXacNhanXong(live) &&
+      !window.confirm(
+        "Lượt này đã xác nhận xong. Mở khoá thì điểm và huy chương của lượt này tạm rời bảng xếp hạng, cho đến khi khoá điểm và bấm Xong lần nữa. Vẫn mở khoá?",
+      )
+    )
+      return;
+    void unlockQuyenScore(live.eventId, live.athleteId, live.teamId)
       .then(refreshLocks)
-      .catch(() => window.alert("Mở khoá thất bại — kiểm tra mạng rồi thử lại."));
+      .catch((err) => window.alert(
+        err instanceof Error ? `Chưa mở khoá được: ${err.message}` : "Mở khoá thất bại — kiểm tra mạng rồi thử lại.",
+      ));
+  };
 
   const mm = Math.floor(hienThi / 60);
   const ss = Math.floor(hienThi % 60);

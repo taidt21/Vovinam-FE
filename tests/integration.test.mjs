@@ -380,7 +380,7 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   t.diagnostic("Hai màn hình đã nhận +2 khi cơ sở dữ liệu chưa ghi được");
   // Còn điểm chưa đồng bộ thì không được chốt trận hoặc đặt lại giải.
   await api("PUT", "matches/" + first + "/finish",
-    { nguoiThangId: a, lyDoKetThuc: "điểm", courtId: "c1" }, 409);
+    { nguoiThangId: a, lyDoKetThuc: "thang_diem", courtId: "c1" }, 409);
   await api("DELETE", "admin/reset-all", undefined, 409);
   const unsaved = await get("matches/" + first + "/xem-lai");
   assert.equal(unsaved.matchState.diemChinhThucDo, 0);
@@ -603,13 +603,13 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   await api(
     "PUT",
     "matches/" + first + "/finish",
-    { nguoiThangId: c, lyDoKetThuc: "điểm", courtId: "c1" },
+    { nguoiThangId: c, lyDoKetThuc: "thang_diem", courtId: "c1" },
     409,
   );
   await api(
     "PUT",
     "matches/" + first + "/finish",
-    { nguoiThangId: a, lyDoKetThuc: "điểm", courtId: "c2" },
+    { nguoiThangId: a, lyDoKetThuc: "thang_diem", courtId: "c2" },
     409,
   );
   assert.deepEqual(await get("matches"), beforeFinish);
@@ -621,18 +621,18 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
     api(
       "PUT",
       "matches/" + id + "/finish",
-      { nguoiThangId, lyDoKetThuc: "điểm", courtId, ...(courtId && {
+      { nguoiThangId, lyDoKetThuc: "thang_diem", courtId, ...(courtId && {
         matchRunId: state.matchState.matchRunId, expectedUpdatedAt: state.matchState.capNhatLuc,
       }) },
       code,
     );
   await asCourt2("PUT", "matches/" + first + "/finish", {
     nguoiThangId: a,
-    lyDoKetThuc: "điểm",
+    lyDoKetThuc: "thang_diem",
     courtId: "c1",
   });
   const endFirst = () => hub.invoke("PatchMatchState", "c1", first, state.matchState.matchRunId,
-    { trangThai: "da_ket_thuc", nguoiThang: "do", lyDoKetThuc: "điểm" }, { trangThai: state.matchState.trangThai }, null);
+    { trangThai: "da_ket_thuc", nguoiThang: "do", lyDoKetThuc: "thang_diem" }, { trangThai: state.matchState.trangThai }, null);
   await finish(first, a, "c1", 409);
   await endFirst();
   await finish(first, a, "c1");
@@ -640,9 +640,9 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   const revision = {
     action: "edit",
     expectedWinnerId: a,
-    expectedReason: "điểm",
+    expectedReason: "thang_diem",
     winnerId: b,
-    reason: "điểm",
+    reason: "thang_diem",
   };
   await asCourt2("PUT", "matches/" + first + "/result-revision", revision);
   await finish(first, b, "c1", 409);
@@ -664,14 +664,14 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
       {
         action: "edit",
         expectedWinnerId: before,
-        expectedReason: "điểm",
+        expectedReason: "thang_diem",
         winnerId: after,
-        reason: "điểm",
+        reason: "thang_diem",
       },
       code,
     );
   await edit(c, b, 409);
-  const redo = { action: "replay", expectedWinnerId: a, expectedReason: "điểm" };
+  const redo = { action: "replay", expectedWinnerId: a, expectedReason: "thang_diem" };
   const revisionPath = "matches/" + first + "/result-revision";
   await api("PUT", revisionPath, { ...redo, winnerId: b }, 400);
   await api("PUT", revisionPath, redo, 204);
@@ -702,7 +702,7 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   assert.equal((await get("matches")).filter((m) => m.nguoiThangId).length, 3);
   const medals = (await get("results/standings")).doiKhang[dk.id];
   assert.equal(medals.vang, a);
-  assert.equal(medals.bac, c);
+  assert.deepEqual(medals.bac, [c]);
   assert.deepEqual(medals.dong.sort(), [b, d].sort());
   t.diagnostic(
     "Chốt, xem lại, sửa kết quả và kiểm tra người vào vòng sau, huy chương đối kháng",
@@ -883,6 +883,7 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
   assert.equal(pending.choPhanHang, true);
   const tie = pending.ties[0];
   assert.equal(tie.diem, 24.5);
+  assert.equal(tie.daPhanHang, false);
   const decide = "quyen-results/" + q.id + "/tie-break";
   await api("POST", decide, { signature: tie.signature, orderIds: [orders[0].id] }, 400);
   await api("POST", decide, {
@@ -896,6 +897,18 @@ test("Giải thử nhiều sân với Firebird, HTTP và SignalR", async (t) => 
       [a, 2],
     ],
   );
+  // Chọn nhầm vẫn sửa được. Bảng tổng kết đang chiếu theo hạng cũ thì phải gỡ.
+  const decided = (await standings()).ties[0];
+  assert.deepEqual(
+    [decided.signature, decided.daPhanHang, decided.orderIds],
+    [tie.signature, true, [orders[1].id, orders[0].id]],
+  );
+  await hub.invoke("PublishEventSummary", "c1", { courtId: "c1", eventId: q.id, items: [] });
+  assert.equal((await connect(secretary.token)).state.eventSummary.eventId, q.id);
+  await api("POST", decide, { signature: tie.signature, orderIds: [orders[0].id, orders[1].id] });
+  assert.deepEqual((await standings()).ranking.map((r) => r.athleteId), [a, b]);
+  assert.equal((await connect(secretary.token)).state.eventSummary ?? null, null);
+  await api("POST", decide, { signature: tie.signature, orderIds: [orders[1].id, orders[0].id] });
   await api("PUT", orderPath + q.id + "?confirmReset=true", [], 409);
   assert.equal((await get("quyen-judge-scores/locked-results")).length, 10);
   // Cơ sở dữ liệu tự chặn dòng trùng, kể cả khi mã chương trình bỏ sót.

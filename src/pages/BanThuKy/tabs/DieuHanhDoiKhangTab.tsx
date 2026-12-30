@@ -17,6 +17,7 @@ import {
 import type { LiveMatchState, LyDoKetThuc, Match } from "../../../types";
 import {
   getMatchSnapshot,
+  hasBrokenPress,
   isPressStorageDelayed,
   subscribePressStorage,
   subscribeMatchState,
@@ -28,7 +29,7 @@ import {
 } from "../../../lib/realtime/usePressedLights";
 import type { TrongTaiWire } from "../../../lib/api/trongTaiApi";
 import MatchLogPanel from "../../../components/MatchLogPanel/MatchLogPanel";
-import { LY_DO_OPTIONS } from "../helpers";
+import { nhanLyDo } from "../helpers";
 import RecoveryScreen from "./RecoveryScreen";
 import styles from "./doiKhang/DieuHanhDoiKhang.module.scss";
 import { useCombatScore } from "./doiKhang/useCombatScore";
@@ -61,11 +62,11 @@ export default function DieuHanhDoiKhangTab({
   so: number | undefined;
   athleteName: (id: string | null) => string | null;
   athleteTeam: (id: string | null) => string;
-  onEndMatch: (lyDo: LyDoKetThuc, thang: "do" | "xanh", live: LiveMatchState) => void | Promise<void>;
-  isLastMatchOfEvent: boolean;
+  onEndMatch: (lyDo: LyDoKetThuc, thang: "do" | "xanh" | null, live: LiveMatchState) => void | Promise<void>;
+  isLastMatchOfEvent: (coNguoiThang: boolean) => boolean;
   onEndMatchAndShowSummary: (
     lyDo: LyDoKetThuc,
-    thang: "do" | "xanh",
+    thang: "do" | "xanh" | null,
     live: LiveMatchState,
   ) => void | Promise<void>;
   onGoTranChoBatDau: () => void | Promise<void>;
@@ -82,6 +83,7 @@ export default function DieuHanhDoiKhangTab({
     subscribePressStorage,
     () => isPressStorageDelayed(courtId),
   );
+  const pressBroken = useSyncExternalStore(subscribePressStorage, () => hasBrokenPress(courtId));
   const pressed = usePressedLights(courtId, cuaSoDongThuanGiay);
 
   // id -> thuTuGiamDinh (1-5) — xem đúng comment ở toPositionedPresses
@@ -159,17 +161,13 @@ export default function DieuHanhDoiKhangTab({
   const choChonThang =
     live.trangThai === "tam_dung" && laHiepCuoi && live.thoiGianConLaiGiay <= 0;
 
-  const confirmWinner = (thang: "do" | "xanh", lyDo: LyDoKetThuc) => {
+  const confirmWinner = (thang: "do" | "xanh" | null, lyDo: LyDoKetThuc) => {
     patch({ trangThai: "da_ket_thuc", nguoiThang: thang, lyDoKetThuc: lyDo });
     setShowEndFlow(false);
   };
   const lyDo = live.lyDoKetThuc ?? "thang_diem";
-  const confirmFinish = () => {
-    if (live.nguoiThang) onEndMatch(lyDo, live.nguoiThang, live);
-  };
-  const confirmFinishAndShowSummary = () => {
-    if (live.nguoiThang) onEndMatchAndShowSummary(lyDo, live.nguoiThang, live);
-  };
+  const confirmFinish = () => onEndMatch(lyDo, live.nguoiThang, live);
+  const confirmFinishAndShowSummary = () => onEndMatchAndShowSummary(lyDo, live.nguoiThang, live);
   const huyKetThuc = () =>
     patch({ trangThai: "tam_dung", nguoiThang: null, lyDoKetThuc: undefined });
 
@@ -199,6 +197,12 @@ export default function DieuHanhDoiKhangTab({
           Máy chủ đang thử lưu lại vào cơ sở dữ liệu. Giữ máy chủ chạy, không bấm lại đòn đã
           ghi điểm. Vẫn tạm dừng được trận. Chờ thông báo này biến mất rồi mới bấm Tiếp tục
           hoặc chốt trận.
+        </p>
+      )}
+      {pressBroken && (
+        <p role="alert" className={styles.alert}>
+          Có phiếu chấm từ trước lúc máy chủ dừng không ghi lại được. Hãy đối chiếu tỷ số với
+          giám định trước khi thi tiếp.
         </p>
       )}
       {writeError && (
@@ -249,16 +253,20 @@ export default function DieuHanhDoiKhangTab({
             <div className={styles.endedBox}>
               <Award size={28} />
               <span
-                className={live.nguoiThang === "do" ? styles.sideTagDo : styles.sideTagXanh}>
-                {live.nguoiThang === "do" ? "ĐỎ THẮNG" : "XANH THẮNG"}
+                className={
+                  live.nguoiThang === "do"
+                    ? styles.sideTagDo
+                    : live.nguoiThang === "xanh" ? styles.sideTagXanh : styles.sideTagNone
+                }>
+                {live.nguoiThang === "do"
+                  ? "ĐỎ THẮNG"
+                  : live.nguoiThang === "xanh" ? "XANH THẮNG" : "KHÔNG AI THẮNG"}
               </span>
-              <p className={styles.endedReason}>
-                {LY_DO_OPTIONS.find((o) => o.value === lyDo)?.label ?? lyDo}
-              </p>
+              <p className={styles.endedReason}>{nhanLyDo(lyDo)}</p>
               <button className={styles.mainBtnGo} onClick={confirmFinish} disabled={choPhieuGiay > 0}>
                 {choPhieuGiay > 0 ? `Chờ phiếu bổ sung (${choPhieuGiay}s)` : <><Check size={18} /> Chốt, qua trận tiếp</>}
               </button>
-              {isLastMatchOfEvent && (
+              {isLastMatchOfEvent(!!live.nguoiThang) && (
                 <button
                   className={styles.btnSummary}
                   disabled={choPhieuGiay > 0}

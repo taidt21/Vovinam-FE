@@ -12,6 +12,7 @@ export default function BocThamButton({
   saving,
   busy,
   started = false,
+  loiSoNguoi = "",
 }: {
   onClick: () => void;
   onReset: () => void;
@@ -22,11 +23,12 @@ export default function BocThamButton({
   saving: boolean;
   busy: boolean;
   started?: boolean;
+  loiSoNguoi?: string;
 }) {
   // Chỉ Admin mới được bốc thăm — backend cũng đã tự chặn nếu ai đó cố
   // gọi thẳng API, đây chỉ để giao diện không hiện nút vô dụng.
   if (!laAdmin()) return null;
-  const disabled = count < 2;
+  const disabled = count < 2 || loiSoNguoi !== "";
   const handleClick = () => {
     if (
       hasResult &&
@@ -62,7 +64,8 @@ export default function BocThamButton({
         </button>
       </div>
       {started && <p>Nội dung đang hoặc đã thi đấu, không thể bốc thăm lại</p>}
-      {disabled && <p>Cần tối thiểu 2 {itemLabel} để bốc thăm</p>}
+      {!started && loiSoNguoi && <p>{loiSoNguoi}</p>}
+      {count < 2 && <p>Cần tối thiểu 2 {itemLabel} để bốc thăm</p>}
     </div>
   );
 }

@@ -102,8 +102,13 @@ export default function InTheCanBoDoan() {
     );
     try {
       await updateCanBoDoan(c.id, { hoTen: c.hoTen, vaiTro: c.vaiTro, teamId });
-    } catch {
-      window.alert("Đổi đơn vị thất bại — thử lại.");
+    } catch (err) {
+      setList((prev) =>
+        prev.map((x) => (x.id === c.id ? { ...x, teamId: c.teamId, teamTen: c.teamTen } : x)),
+      );
+      window.alert(
+        `Chưa đổi được đơn vị của ${c.hoTen}, vẫn giữ "${c.teamTen}". ${err instanceof Error ? err.message : ""}`,
+      );
     }
   };
 

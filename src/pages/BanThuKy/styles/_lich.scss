@@ -62,7 +62,7 @@
 
 .scheduleRow {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr) 250px;
+    grid-template-columns: 76px minmax(0, 1fr) 320px;
     align-items: center;
     gap: $space-4;
     padding: $space-3 $space-4;
@@ -182,6 +182,7 @@
 
 .quickResultActions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     width: 100%;
@@ -197,6 +198,10 @@
         flex: 1;
         min-height: 34px;
         padding: 0 $space-2;
+    }
+
+    .quickNone {
+        color: $color-text;
     }
 
     .quickDo {
@@ -286,7 +291,7 @@
     }
 
     .quickResultActions {
-        flex: 1 1 240px;
+        flex: 1 1 320px;
         width: auto;
     }
 

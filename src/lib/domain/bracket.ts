@@ -317,6 +317,7 @@ export function numberDoiKhangMatches(
  * "Thắng trận N" nếu ô này còn chờ người thắng từ trận trước (N lấy từ
  * soByMatchId — xem numberDoiKhangMatches). "Chưa xác định" chỉ xuất hiện
  * khi thiếu dữ liệu (trường hợp không nên xảy ra trong luồng bình thường).
+ * Trận trước đã xong mà không có người thắng thì ô này trống hẳn.
  */
 export function winnerLabel(
   matchesInEvent: Match[],
@@ -327,6 +328,26 @@ export function winnerLabel(
   const feeder = matchesInEvent.find(
     (m) => m.nextMatchId === targetMatchId && m.nextMatchSlot === slot,
   );
+  if (feeder && khongAiThang(feeder)) return 'Không có VĐV';
   const so = feeder ? soByMatchId.get(feeder.id) : undefined;
   return so ? `Thắng trận ${so}` : 'Chưa xác định';
+}
+
+const khongAiThang = (m: Match) => m.trangThai === 'da_hoan_thanh' && !m.nguoiThangId;
+
+// Chốt trận này xong thì nội dung có xong luôn không. Vòng sau thiếu đối thủ sẽ tự xong,
+// nên trận cuối cùng phải thi có thể không phải chung kết.
+export function isLastMatch(match: Match, matchesInEvent: Match[], coNguoiThang: boolean): boolean {
+  let current = match;
+  let conNguoi = coNguoiThang;
+  while (current.nextMatchId) {
+    const next = matchesInEvent.find((m) => m.id === current.nextMatchId);
+    if (!next) return false;
+    const doiThu = current.nextMatchSlot === 'do' ? next.athleteBlueId : next.athleteRedId;
+    const nhanhKia = matchesInEvent.find((m) => m.nextMatchId === next.id && m.id !== current.id);
+    if (doiThu ? conNguoi : !nhanhKia || !khongAiThang(nhanhKia)) return false;
+    conNguoi ||= !!doiThu;
+    current = next;
+  }
+  return true;
 }

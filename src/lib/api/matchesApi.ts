@@ -10,7 +10,7 @@ export function fetchMatches(): Promise<Match[]> {
 
 
 export function confirmMatchResult(
-  id: string, nguoiThangId: string, lyDoKetThuc: LyDoKetThuc, courtId: string | null,
+  id: string, nguoiThangId: string | null, lyDoKetThuc: LyDoKetThuc, courtId: string | null,
   live?: LiveMatchState,
 ): Promise<Match> {
   return apiPut<Match>(`/matches/${id}/finish`, {
@@ -19,7 +19,7 @@ export function confirmMatchResult(
 }
 
 export type MatchRevision =
-  | { action: 'edit'; winnerId: string; reason: LyDoKetThuc }
+  | { action: 'edit'; winnerId: string | null; reason: LyDoKetThuc }
   | { action: 'replay' };
 
 export function reviseMatchResult(match: Match, revision: MatchRevision): Promise<void> {

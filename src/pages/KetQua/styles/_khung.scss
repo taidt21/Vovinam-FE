@@ -33,6 +33,10 @@
     @include admin.button-secondary;
 }
 
+.btnPrimary {
+    @include admin.button-primary;
+}
+
 .emptyState {
     @include admin.empty-state;
     margin: 0;

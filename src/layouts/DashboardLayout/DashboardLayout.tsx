@@ -1,7 +1,7 @@
 /** @format */
 
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import {
   LayoutGrid,
   Users,
@@ -9,10 +9,12 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
+  CloudOff,
   Shuffle,
   LogOut,
 } from "lucide-react";
 import { adminLogout, getVaiTro } from "../../lib/api/adminAuth";
+import { useWebResultsStatus } from "../../lib/utils/useWebResultsStatus";
 import styles from "./DashboardLayout.module.scss";
 
 const NAV_ITEMS = [
@@ -28,6 +30,7 @@ export default function DashboardLayout() {
   const vaiTro = getVaiTro();
   const currentRole = vaiTro === "Admin" ? "Ban tổ chức" : "Bàn thư ký";
   const [collapsed, setCollapsed] = useState(false);
+  const { status: web } = useWebResultsStatus(30_000, vaiTro === "Admin");
 
   const dangXuat = () => {
     adminLogout();
@@ -60,6 +63,17 @@ export default function DashboardLayout() {
               <small>{ngan}</small>
             </NavLink>
           ))}
+          {/* Nằm ở menu để không đẩy lệch nút trên trang đang điều hành trận. */}
+          {web?.canhBao && (
+            <Link
+              to="thiet-lap-giai?muc=du-lieu"
+              title={web.loi ?? undefined}
+              className={`${styles.navItem} ${styles.navItemWarning}`}>
+              <CloudOff size={18} strokeWidth={1.75} />
+              {!collapsed && <span>Chưa gửi lên web</span>}
+              <small>Lỗi web</small>
+            </Link>
+          )}
         </nav>
         <button
           type="button"

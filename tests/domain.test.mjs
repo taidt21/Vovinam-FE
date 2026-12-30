@@ -11,9 +11,10 @@ const server = await createServer({
 });
 after(() => server.close());
 const load = (path) => server.ssrLoadModule("/src/" + path + ".ts");
-const { generateBracket, numberDoiKhangMatches, distanceFromFinal, winnerLabel } =
+const { generateBracket, numberDoiKhangMatches, distanceFromFinal, winnerLabel, isLastMatch } =
   await load("lib/domain/bracket");
 const { individualOrders, squadOrders } = await load("lib/domain/performanceOrders");
+const { medalOfPlace, placeInTie, xepHuyChuong } = await load("lib/domain/medals");
 const { tinhDiemQuyenTongHop } = await load("lib/domain/quyenScoring");
 const { toPositionedPresses, lightDisplayDurationMs } = await load(
   "lib/realtime/usePressedLights",
@@ -55,6 +56,28 @@ test("Sơ đồ 0 đến 64 VĐV có đủ người, đúng số trận và th�
       );
     }
   }
+});
+test("Trận cả hai cùng bị loại: ô vòng sau để trống, biết đâu là trận cuối cùng", () => {
+  const match = (id, next, slot, extra) =>
+    ({ id, nextMatchId: next, nextMatchSlot: slot, athleteRedId: null, athleteBlueId: null, trangThai: "cho_thi", ...extra });
+  const pair = (red, blue) => ({ athleteRedId: red, athleteBlueId: blue });
+  const done = (winner) => ({ trangThai: "da_hoan_thanh", nguoiThangId: winner });
+  const draw = (first, second, final = {}) =>
+    [match("1", "3", "do", first), match("2", "3", "xanh", second), match("3", null, null, final)];
+  const [wait, last] = [pair("a", "b"), pair("c", "d")];
+
+  let all = draw({ ...wait, ...done(null) }, last);
+  assert.equal(winnerLabel(all, new Map([["1", 1], ["2", 2]]), "3", "do"), "Không có VĐV");
+  assert.equal(winnerLabel(all, new Map([["1", 1], ["2", 2]]), "3", "xanh"), "Thắng trận 2");
+  assert.deepEqual([true, false].map((won) => isLastMatch(all[1], all, won)), [true, true]);
+
+  all = draw(wait, last);
+  assert.deepEqual([true, false].map((won) => isLastMatch(all[1], all, won)), [false, false]);
+  all = draw({ ...wait, ...done("a") }, last, { athleteRedId: "a" });
+  assert.deepEqual([true, false].map((won) => isLastMatch(all[1], all, won)), [false, true]);
+  assert.ok(isLastMatch(all[2], all, true));
+
+  assert.deepEqual(xepHuyChuong({ vang: null, bac: ["a", "b"], dong: ["c"] }).map((x) => x.hang + x.id), ["2a", "2b", "3c"]);
 });
 test("Giữ số trận khi thứ tự nội dung và thứ tự dòng trong sơ đồ thay đổi", () => {
   const events = ["b", "a"].map(id => ({ id, loai: "doi_khang", nhomTuoi: 1, hangCan: 45, gioiTinh: "nam" }));
@@ -288,4 +311,68 @@ test("Hạng cân và số người mỗi đội ghép từ các cột riêng", 
     [4, 6, "4–6 người"], [5, 5, "5 người"], [4, null, "ít nhất 4 người"], [null, 6, "tối đa 6 người"], [null, null, ""],
   ])
     assert.equal(soNguoiLabel({ soNguoiToiThieu, soNguoiToiDa }), label);
+});
+
+test("Phân hạng khi đồng điểm: tự điền người cuối, đổi chỗ khi chọn lại", () => {
+  const two = ["a", "b"];
+  let order = placeInTie([null, null], "b", 0, two);
+  assert.deepEqual(order, ["b", "a"]);
+  order = placeInTie(order, "a", 0, two);
+  assert.deepEqual(order, ["a", "b"]);
+
+  const three = ["a", "b", "c"];
+  order = placeInTie([null, null, null], "a", 1, three);
+  assert.deepEqual(order, [null, "a", null]);
+  // Người bị thay chỗ trở lại trạng thái chưa xếp, không tự nhận hạng khác.
+  order = placeInTie(order, "b", 1, three);
+  assert.deepEqual(order, [null, "b", null]);
+  order = placeInTie(order, "c", 2, three);
+  assert.deepEqual(order, ["a", "b", "c"]);
+  assert.deepEqual(placeInTie(order, "a", 1, three), ["b", "a", "c"]);
+
+  assert.deepEqual([1, 2, 3, 4, 5].map((p) => medalOfPlace(p, true)), [1, 2, 3, 3, null]);
+  assert.equal(medalOfPlace(4, false), null);
+});
+
+test("Trận kế tiếp của sân không bị trận chốt nhanh ở cuối lịch kéo đi", async () => {
+  const { nextCourtMatch } = await load("pages/BanThuKy/helpers");
+  const rows = (...done) => Array.from({ length: 50 }, (_, i) => ({
+    so: i + 1,
+    match: { trangThai: done.includes(i + 1) ? "da_hoan_thanh" : "cho_thi", athleteRedId: "a", athleteBlueId: "b" },
+  }));
+  const one = [{ id: "c1" }];
+  const two = [{ id: "c1" }, { id: "c2" }];
+  const next = (...args) => nextCourtMatch(...args)?.so;
+  assert.equal(next(rows(1, 2, 50), one, "c1", null), 3);
+  assert.equal(next(rows(1, 2, 50), one, "c1", 2), 3);
+  assert.deepEqual([next(rows(1, 2, 50), two, "c1", null), next(rows(1, 2, 50), two, "c2", null)], [3, 4]);
+  const waiting = rows(1, 2);
+  waiting[2].match.athleteBlueId = null; // Chưa biết đối thủ thì chưa đưa ra sân.
+  assert.equal(next(waiting, one, "c1", 2), 4);
+  assert.equal(next(rows(...Array.from({ length: 50 }, (_, i) => i + 1)), one, "c1", null), undefined);
+});
+
+test("Màn hình xem lại lấy kết quả đang có hiệu lực, không lấy lúc trận vừa dừng", async () => {
+  const { ketQuaXemLai } = await load("pages/BanThuKy/helpers");
+  const match = { athleteRedId: "a", athleteBlueId: "b", nguoiThangId: "b", lyDoKetThuc: "boc_tham" };
+  assert.deepEqual(ketQuaXemLai(match, { nguoiThang: "do" }), { nguoiThang: "xanh", lyDo: "boc_tham", daSua: true });
+  assert.equal(ketQuaXemLai({ ...match, lyDoKetThuc: "thang_diem" }, { nguoiThang: "xanh", lyDoKetThuc: null }).daSua, false);
+  assert.equal(ketQuaXemLai({ ...match, lyDoKetThuc: "bo_cuoc" }, { nguoiThang: "xanh", lyDoKetThuc: "bo_cuoc" }).daSua, false);
+});
+
+test("Điểm quyền đã khóa vẫn đủ 5 ô khi giám định đã đổi ghế", async () => {
+  const { xepPhieuVaoGhe } = await load("lib/domain/quyenScoring");
+  const scores = ["a", "b", "c", "d", "e"].map((giamKhaoId) => ({ giamKhaoId }));
+  const names = (...args) => xepPhieuVaoGhe(...args).map((s) => s?.giamKhaoId);
+  assert.deepEqual(names(scores, { a: 5, b: 4, c: 3, d: 2, e: 1 }, false), ["e", "d", "c", "b", "a"]);
+  const changed = { a: 1, b: 2, moi: 3, d: 4, e: 5 };
+  assert.deepEqual(names(scores, changed, true), ["a", "b", "c", "d", "e"]);
+  assert.deepEqual(names(scores, changed, false), ["a", "b", undefined, "d", "e"]);
+});
+
+test("Lỗi nhập liệu từ máy chủ hiện bằng tiếng Việt", async () => {
+  const { validationMessage } = await load("lib/api/api");
+  assert.equal(validationMessage(null), null);
+  assert.equal(validationMessage({ SoSan: ["Số sân phải từ 1 đến 50."], dto: ["The dto field is required."] }), "Số sân phải từ 1 đến 50.");
+  assert.match(validationMessage({ $: ["The JSON value could not be converted"] }), /^Dữ liệu nhập chưa hợp lệ/);
 });

@@ -113,6 +113,16 @@
     }
 }
 
+.navItemWarning {
+    background: rgba($color-danger, .08);
+    color: $color-danger;
+
+    &:hover {
+        background: rgba($color-danger, .14);
+        color: $color-danger;
+    }
+}
+
 .logoutBtn,
 .collapseBtn {
     width: 100%;

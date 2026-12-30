@@ -2,6 +2,15 @@ import { getAdminToken, adminLogout } from './adminAuth';
 
 const BASE = '/api';
 
+// Máy chủ trả { errors: { TenTruong: [lý do] } } khi dữ liệu gửi lên sai. Lý do viết sẵn bằng tiếng Việt
+// thì hiện ra, còn câu tiếng Anh mặc định của hệ thống thì thay bằng câu chung.
+export function validationMessage(errors: unknown): string | null {
+  if (typeof errors !== 'object' || errors === null) return null;
+  const texts = Object.values(errors).flat().filter((text): text is string => typeof text === 'string');
+  const known = [...new Set(texts)].filter((text) => !/^(The |JSON |A non-empty|')/.test(text));
+  return known.length > 0 ? known.join(' ') : 'Dữ liệu nhập chưa hợp lệ. Hãy kiểm tra lại các ô vừa nhập.';
+}
+
 async function handle<T>(res: Response): Promise<T> {
   if (res.status === 401) {
     // Token không còn hợp lệ (hết hạn, hoặc tài khoản/role đã đổi) —
@@ -21,7 +30,7 @@ async function handle<T>(res: Response): Promise<T> {
       const parsed = JSON.parse(text);
       if (typeof parsed === 'string') message = parsed;
       else if (typeof parsed?.message === 'string') message = parsed.message;
-      else if (typeof parsed?.title === 'string') message = parsed.title;
+      else message = validationMessage(parsed?.errors) ?? (typeof parsed?.title === 'string' ? parsed.title : message);
     } catch {
       message = text || message;
     }

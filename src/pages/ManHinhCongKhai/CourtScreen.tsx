@@ -240,7 +240,9 @@ export default function CourtScreen({
         ? "TẠM DỪNG"
         : dangNghi
           ? "NGHỈ GIỮA HIỆP"
-          : null;
+          : daKetThuc && !live.nguoiThang
+            ? "KHÔNG CÓ NGƯỜI THẮNG"
+            : null;
 
   const yTeBenLabel =
     live.dangGoiYTe === "do" ? "ĐỎ" : live.dangGoiYTe === "xanh" ? "XANH" : "VĐV";

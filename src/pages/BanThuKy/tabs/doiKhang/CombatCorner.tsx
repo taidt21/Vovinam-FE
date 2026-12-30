@@ -32,7 +32,7 @@ export default function CombatCorner({ side, live, name, team, controls }: Props
   const red = side === "do";
   const daKetThuc = live.trangThai === "da_ket_thuc";
   const thang = daKetThuc && live.nguoiThang === side;
-  const thua = daKetThuc && !!live.nguoiThang && !thang;
+  const thua = daKetThuc && !thang;
   const diemChinhThuc = red ? live.diemChinhThucDo : live.diemChinhThucXanh;
   const nhacNho = red ? live.nhacNhoDo : live.nhacNhoXanh;
   const soCanhCaoHiep = red ? live.soCanhCaoHiepDo : live.soCanhCaoHiepXanh;

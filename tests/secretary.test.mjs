@@ -34,7 +34,7 @@ test("Nghiệp vụ bàn thư ký: nhắc nhở, y tế, hiệp phụ, gán sân
   token = (await login(app.username, app.password)).token;
   await api("PUT", "tournament", { ten: "Giải thử", soSan: 2, cuaSoDongThuanGiay: 1.5, tieuDeThe: "V" });
 
-  const account = { username: "thuky", password: "matkhau", tenHienThi: "Thư ký" };
+  const account = { username: "thuky", password: "matkhau8", tenHienThi: "Thư ký" };
   for (const courtId of [undefined, null, ""])
     await api("POST", "ban-thu-ky-accounts", { ...account, courtId }, 400);
   const { id: accountId } = await api("POST", "ban-thu-ky-accounts", { ...account, courtId: "c1" });

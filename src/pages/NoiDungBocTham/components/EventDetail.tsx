@@ -1,5 +1,6 @@
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import BracketView from "../../../components/BracketView/BracketView";
+import { soNguoiLabel } from "../../../lib/utils/eventLabels";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import styles from "../NoiDungBocTham.module.scss";
 import type { Draw } from "../useDraw";
@@ -29,6 +30,10 @@ export default function EventDetail({ draw }: { draw: Draw }) {
   const hasResult = !!(doiKhang ? bracket : isTeamEvent ? squadOrder : order);
   const count = isTeamEvent ? squadsOfSelected.length : athletesOfSelected.length;
   const donVi = isTeamEvent ? "đội" : "VĐV";
+  const { soNguoiToiThieu, soNguoiToiDa } = selected;
+  // Máy chủ cũng chặn. Ở đây chỉ rõ đội nào để sửa.
+  const doiSaiSoNguoi = !isTeamEvent ? [] : squadsOfSelected.filter(({ athleteIds: { length } }) =>
+    (soNguoiToiThieu && length < soNguoiToiThieu) || (soNguoiToiDa && length > soNguoiToiDa));
   const tableProps = { isTeam: isTeamEvent, squadMembers, squadTeamOf, teams };
 
   return (
@@ -66,6 +71,13 @@ export default function EventDetail({ draw }: { draw: Draw }) {
           busy={savingDraw || resettingEventId !== null}
           resetting={resettingEventId === selected.id}
           started={selected.daThi}
+          loiSoNguoi={
+            doiSaiSoNguoi.length > 0
+              ? `Chưa bốc thăm được: mỗi đội cần ${soNguoiLabel(selected)}, nhưng ${doiSaiSoNguoi
+                  .map((s) => `${squadTeamOf(s)} có ${s.athleteIds.length} người`)
+                  .join(", ")}.`
+              : ""
+          }
         />
       </div>
 

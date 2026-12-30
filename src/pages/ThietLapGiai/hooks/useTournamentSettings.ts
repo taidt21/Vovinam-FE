@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Tournament } from "../../../types";
 import { apiGet, apiPut } from "../../../lib/api/api";
 
+const formOf = ({ id: _id, ...fields }: Tournament) => fields;
+
 export function useTournamentSettings(setLoadError: (message: string) => void) {
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [form, setForm] = useState({
@@ -20,37 +22,33 @@ export function useTournamentSettings(setLoadError: (message: string) => void) {
     apiGet<Tournament>("/tournament")
       .then((t) => {
         setTournament(t);
-        setForm({
-          ten: t.ten,
-          soSan: t.soSan,
-          choPhepHiepPhu: t.choPhepHiepPhu,
-          heSoVang: t.heSoVang,
-          heSoBac: t.heSoBac,
-          heSoDong: t.heSoDong,
-          choPhepDongHangBaQuyen: t.choPhepDongHangBaQuyen,
-          cuaSoDongThuanGiay: t.cuaSoDongThuanGiay,
-          tieuDeThe: t.tieuDeThe,
-        });
+        setForm(formOf(t));
       })
       .catch(() =>
         setLoadError("Không tải được thông tin giải — kiểm tra backend đã chạy chưa"),
       );
   }, [setLoadError]);
+  const changedKeys = tournament
+    ? (Object.keys(form) as (keyof typeof form)[]).filter((key) => form[key] !== tournament[key])
+    : [];
   const handleSubmitTournament = async (e: FormEvent) => {
     e.preventDefault();
     setSavingTournament(true);
     try {
-      const updated = await apiPut<Tournament>("/tournament", form);
+      // Chỉ gửi mục đã sửa, để không đưa mục người khác vừa đổi ở máy khác về giá trị cũ.
+      const updated = await apiPut<Tournament>(
+        "/tournament",
+        Object.fromEntries(changedKeys.map((key) => [key, form[key]])),
+      );
       setTournament(updated);
+      setForm(formOf(updated));
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Lưu thông tin giải thất bại.");
     } finally {
       setSavingTournament(false);
     }
   };
-  const dirty =
-    tournament !== null &&
-    (Object.keys(form) as (keyof typeof form)[]).some((key) => form[key] !== tournament[key]);
+  const dirty = changedKeys.length > 0;
   return { tournament, form, setForm, savingTournament, dirty, handleSubmitTournament };
 }
 

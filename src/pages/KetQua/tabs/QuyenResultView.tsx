@@ -6,6 +6,7 @@ import type { RankingResult } from "../../../lib/domain/medals";
 import { tinhDiemQuyenTongHop } from "../../../lib/domain/quyenScoring";
 import MedalBox from "../components/MedalBox";
 import ResultHead from "../components/ResultHead";
+import TieBreakPanel from "../components/TieBreakPanel";
 import type { PerformanceOrderWire, TienDo } from "../types";
 import { LY_DO_LABEL } from "../helpers";
 import styles from "../KetQua.module.scss";
@@ -21,6 +22,8 @@ export default function QuyenResultView({
   teamName,
   thanhVienCuaDoi,
   result,
+  haiHuyChuongDong,
+  onTieDecided,
 }: {
   event: CompetitionEvent;
   tienDo: TienDo;
@@ -32,11 +35,14 @@ export default function QuyenResultView({
   teamName: (id: string) => string;
   thanhVienCuaDoi: (teamId: string, eventId: string) => string[];
   result: RankingResult | undefined;
+  haiHuyChuongDong: boolean;
+  onTieDecided: () => void;
 }) {
-  const { hoanThanh, choPhanHang, ranking } = result ?? {
+  const { hoanThanh, choPhanHang, ranking, ties } = result ?? {
     hoanThanh: false,
     choPhanHang: false,
     ranking: [],
+    ties: [],
   };
 
   // Cá nhân: tên VĐV. Đội: tên các thành viên, tên đoàn ở dòng dưới.
@@ -103,10 +109,23 @@ export default function QuyenResultView({
 
       {choPhanHang && (
         <p role="status" className={styles.warningNote}>
-          Hòa cả tổng điểm và điểm phụ. Nội dung đang chờ BTC phân hạng.
+          Có lượt bằng cả tổng điểm và điểm cao nhất. Xếp hạng bên dưới để có kết quả huy chương.
         </p>
       )}
       {medalItems.length > 0 && <MedalBox items={medalItems} />}
+      {ties.map((tie) => (
+        <TieBreakPanel
+          key={tie.signature}
+          eventId={event.id}
+          tie={tie}
+          haiHuyChuongDong={haiHuyChuongDong}
+          nguoiThi={(orderId) => {
+            const o = orders.find((x) => x.id === orderId);
+            return nguoiThi(o?.athleteId ?? null, o?.teamId ?? null);
+          }}
+          onSaved={onTieDecided}
+        />
+      ))}
 
       <section className={styles.block}>
         <h3 className={styles.blockTitle}>Điểm theo thứ tự thi</h3>

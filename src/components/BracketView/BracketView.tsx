@@ -272,12 +272,10 @@ export default function BracketView({
           // họ dừng lại ở vòng nào.
           const doThua =
             match.trangThai === "da_hoan_thanh" &&
-            !!match.nguoiThangId &&
-            match.nguoiThangId === match.athleteBlueId;
+            match.nguoiThangId !== match.athleteRedId;
           const xanhThua =
             match.trangThai === "da_hoan_thanh" &&
-            !!match.nguoiThangId &&
-            match.nguoiThangId === match.athleteRedId;
+            match.nguoiThangId !== match.athleteBlueId;
 
           return (
             <div

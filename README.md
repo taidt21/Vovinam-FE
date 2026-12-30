@@ -8,7 +8,7 @@ Phần mềm chạy trong mạng LAN tại nơi thi đấu. Mỗi máy chỉ c�
 
 | Màn hình | Đường dẫn | Chức năng |
 |---|---|---|
-| Thiết lập giải | `/dashboard/thiet-lap-giai` | Thông tin giải, luật thi, nội dung, tài khoản Bàn thư ký, logo thẻ, tải và nhập dữ liệu giải |
+| Thiết lập giải | `/dashboard/thiet-lap-giai` | Thông tin giải, luật thi, nội dung, tài khoản Bàn thư ký, logo thẻ, đưa kết quả lên web, tải và nhập dữ liệu giải |
 | Đoàn & VĐV | `/dashboard/doan-vdv` | Hồ sơ đoàn, vận động viên, đăng ký nội dung, nhập tệp Excel của trang đăng ký |
 | Nội dung & bốc thăm | `/dashboard/noi-dung-boc-tham` | Bốc thăm sơ đồ đối kháng, xếp thứ tự thi quyền |
 | Bàn thư ký | `/dashboard/ban-thu-ky` | Lịch thi, điều hành đối kháng và quyền, phân công giám định |

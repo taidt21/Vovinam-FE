@@ -52,12 +52,7 @@ export default function InTheTrongTai() {
   };
   const luuDonVi = async (t: TrongTaiWire) => {
     try {
-      await updateTrongTai(t.id, {
-        hoTen: t.hoTen,
-        courtId: t.courtId,
-        thuTuGiamDinh: t.thuTuGiamDinh,
-        donVi: t.donVi,
-      });
+      await updateTrongTai(t.id, { donVi: t.donVi });
     } catch {
       window.alert("Lưu đơn vị thất bại — thử lại.");
     }

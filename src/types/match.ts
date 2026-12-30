@@ -9,7 +9,9 @@ export type LyDoKetThuc =
   | 'xu_thua_canh_cao'
   | 'cach_biet_10_diem'
   | 'khong_tro_lai_sau_y_te'
-  | 'qua_so_lan_goi_y_te';
+  | 'qua_so_lan_goi_y_te'
+  | 'hai_ben_bi_loai' // không có người thắng
+  | 'khong_co_doi_thu'; // máy chủ tự ghi khi vòng trước không có người thắng
 
 export interface Match {
   id: string;

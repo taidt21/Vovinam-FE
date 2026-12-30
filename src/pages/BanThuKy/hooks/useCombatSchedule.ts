@@ -72,12 +72,12 @@ export function useCombatSchedule(
     match: Match,
     eventId: string,
     lyDo: LyDoKetThuc,
-    thangSide: "do" | "xanh",
+    thangSide: "do" | "xanh" | null,
     live?: LiveMatchState,
   ) => {
     const winnerId =
-      thangSide === "do" ? match.athleteRedId : match.athleteBlueId;
-    if (!winnerId) {
+      !thangSide ? null : thangSide === "do" ? match.athleteRedId : match.athleteBlueId;
+    if (thangSide && !winnerId) {
       window.alert("Chưa có VĐV ở góc được chọn.");
       return null;
     }
@@ -98,7 +98,8 @@ export function useCombatSchedule(
           m.id === saved.id ? saved : m,
         ),
       }));
-      if (selectedCourt.current === currentCourtId) {
+      // Chốt nhanh là trận không lên sân, không được làm sân nhảy qua các trận chưa thi.
+      if (live && selectedCourt.current === currentCourtId) {
         setLastFinishedMatchNumber(
           numbered.find((x) => x.match.id === saved.id)?.so ?? null,
         );
@@ -168,7 +169,7 @@ export function useCombatSchedule(
   const quickFinish = (
     eventId: string,
     matchId: string,
-    side: "do" | "xanh",
+    side: "do" | "xanh" | null,
     lyDo: LyDoKetThuc,
   ) => {
     const match = bracketsByEvent[eventId]?.find((m) => m.id === matchId);
@@ -187,6 +188,7 @@ export function useCombatSchedule(
     if (
       next &&
       next.trangThai !== "cho_thi" &&
+      next.lyDoKetThuc !== "khong_co_doi_thu" &&
       match.nguoiThangId !== winnerId
     ) {
       const occupant =
@@ -223,10 +225,10 @@ export function useCombatSchedule(
     match: Match,
     eventId: string,
     reason: LyDoKetThuc,
-    side: "do" | "xanh",
+    side: "do" | "xanh" | null,
   ) => {
-    const winnerId = side === "do" ? match.athleteRedId : match.athleteBlueId;
-    if (!winnerId) {
+    const winnerId = !side ? null : side === "do" ? match.athleteRedId : match.athleteBlueId;
+    if (side && !winnerId) {
       window.alert("Chưa có VĐV ở góc được chọn.");
       return;
     }

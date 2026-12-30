@@ -20,6 +20,13 @@ export const LY_DO_OPTIONS: { value: LyDoKetThuc; label: string }[] = [
   { value: "qua_so_lan_goi_y_te", label: "Xử thua do quá số lần gọi y tế" },
 ];
 
+// Hai lý do này không nằm trong danh sách chọn: một cái có nút riêng, một cái do máy chủ tự ghi.
+export function nhanLyDo(lyDo: LyDoKetThuc | undefined): string {
+  if (lyDo === "hai_ben_bi_loai") return "Cả hai bị loại hoặc bỏ cuộc";
+  if (lyDo === "khong_co_doi_thu") return "Không có đối thủ";
+  return LY_DO_OPTIONS.find((o) => o.value === lyDo)?.label ?? lyDo ?? "—";
+}
+
 export const LY_DO_KET_THUC_QUYEN_OPTIONS: {
   value: LyDoKetThucQuyen;
   label: string;
@@ -187,17 +194,29 @@ export function buildQuyenSchedule(
   return schedule;
 }
 
-// Giữ quy tắc chọn trận hiện hành: sau khi chốt, đi tiếp từ số vừa thi.
-// Nếu chưa có số vừa chốt thì tìm theo phần sân, bỏ qua các trận đã vượt.
+// Người thắng và lý do đang có hiệu lực của trận, và chúng có khác lúc trận vừa dừng không.
+export function ketQuaXemLai(match: Match, saved: LiveMatchState) {
+  const nguoiThang: "do" | "xanh" | null = !match.nguoiThangId
+    ? null
+    : match.nguoiThangId === match.athleteRedId ? "do" : "xanh";
+  const lyDo = match.lyDoKetThuc;
+  return {
+    nguoiThang,
+    lyDo,
+    daSua: nguoiThang !== (saved.nguoiThang ?? null) || lyDo !== (saved.lyDoKetThuc ?? "thang_diem"),
+  };
+}
+
+// Sau khi thi xong một trận trên sân thì đi tiếp từ số đó. Vừa mở trang thì lấy trận
+// chưa thi đầu tiên của phần sân. Không dựa vào số trận lớn nhất đã có kết quả, vì trận
+// chốt nhanh khi VĐV bỏ cuộc có thể nằm tận cuối lịch.
 export function nextCourtMatch(
   numbered: NumberedMatch[], courts: { id: string }[], courtId: string, lastFinished: number | null,
 ): NumberedMatch | undefined {
   const index = courts.findIndex(c => c.id === courtId);
   const assigned = (so: number) => index < 0 || (so - 1) % courts.length === index;
-  const highest = numbered.reduce((max, item) =>
-    assigned(item.so) && item.match.trangThai !== "cho_thi" ? Math.max(max, item.so) : max, 0);
   return numbered.find(({ match, so }) =>
     match.trangThai === "cho_thi" && match.athleteRedId && match.athleteBlueId &&
-    (lastFinished != null ? so > lastFinished : so > highest && assigned(so)),
+    (lastFinished != null ? so > lastFinished : assigned(so)),
   );
 }

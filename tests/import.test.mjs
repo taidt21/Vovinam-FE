@@ -237,7 +237,7 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     assert.deepEqual([seen.noiDungMoi, seen.donViMoi, seen.canBo, seen.vdv], [17, 3, 3, 11]);
     const done = await importAll(WEB_FILE);
     assert.deepEqual({ ...done, xemTruoc: true }, seen, "Nhập thật phải giống xem trước");
-    assert.deepEqual([done.canhBao, done.canhBaoAnh, done.donViTrung], [[], [], []]);
+    assert.deepEqual([done.canhBao, done.canhBaoAnh], [[], []]);
     assert.ok([...done.dongNoiDung, ...done.dongVdv].every((r) => r.trangThai === "moi"), JSON.stringify(done));
 
     // Mỗi VĐV phải có đúng các nội dung ghi trong tệp, theo tên do web ghép.
@@ -281,7 +281,10 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     row("VĐV", 1, "O'Neil Trần")[5] = "Bài không có";
     file["VĐV"] = file["VĐV"].filter((r) => r[1] !== "Lý Chưa Chọn");
     file["VĐV"].push(["Đơn vị lạ", "Người Lạ", 2012, "Nam", 2, ""], ["Võ đường Sao Mai & Bạn", "Tạ Mới Vào", 2015, "Nam", 1, "Đơn luyện Thập tự quyền Nam"]);
-    file["Đơn vị"].push(["võ đường  sao mai & bạn"]);
+    // Hai dòng cùng tên đơn vị: không biết VĐV thuộc dòng nào nên không nhập gì cả.
+    const twice = { ...file, "Đơn vị": [...file["Đơn vị"], ["võ đường  sao mai & bạn"]] };
+    assert.match(await importAll(twice, { expected: 400 }), /dòng 5 trùng tên với dòng \d/);
+    assert.deepEqual(await snapshot(), before);
 
     const kept = await importAll(file);
     const status = (result) => Object.fromEntries(result.dongVdv.filter((r) => r.trangThai !== "da_co" || r.ghiChu)
@@ -301,7 +304,6 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     const noted = (prefix) => Object.fromEntries(Object.entries(changes).map(([name, text]) => [name, prefix + text]));
     assert.deepEqual(status(kept), { ...errors, ...noted("da_co: Chưa cập nhật: "), "Tạ Mới Vào": "moi: " });
     assert.equal(kept.coTheCapNhat, 5); // bốn VĐV và một nội dung
-    assert.deepEqual(kept.donViTrung, ["võ đường  sao mai & bạn (dòng 5)"]);
     assert.deepEqual(kept.vdvNgoaiTep, ['Trường THCS "Lê Lợi": Lý Chưa Chọn, 2006']);
     const after = await snapshot();
     assert.deepEqual({ ...after, athletes: after.athletes.filter((a) => a.hoTen !== "Tạ Mới Vào"), teams: before.teams }, before);

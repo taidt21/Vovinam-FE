@@ -17,20 +17,10 @@ import QuyenResultView from "./tabs/QuyenResultView";
 import styles from "./KetQua.module.scss";
 import FullscreenButton from "../../components/FullscreenButton/FullscreenButton";
 import { reportTitle } from "../../lib/utils/printTitles";
+import { downloadBlob } from "../../lib/utils/downloadBlob";
 import { buildReport } from "./export/reportData";
 import { exportKetQuaWord } from "./export/exportWord";
 import { exportKetQuaPdf } from "./export/exportPdf";
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
 
 const readAthletes = () => apiGet<AthleteRecord[]>("/dashboard/athletes");
 const readTeams = () =>
@@ -372,6 +362,8 @@ export default function KetQua() {
                   teamName={teamName}
                   thanhVienCuaDoi={thanhVienCuaDoi}
                   result={quyen[selected.id]}
+                  haiHuyChuongDong={tournament?.choPhepDongHangBaQuyen ?? true}
+                  onTieDecided={results.refresh}
                 />
               )}
             </section>

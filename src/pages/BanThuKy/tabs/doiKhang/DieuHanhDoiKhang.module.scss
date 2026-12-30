@@ -585,6 +585,11 @@
     background: $color-do;
 }
 
+.sideTagNone {
+    @extend .sideTagDo;
+    background: $color-text-muted;
+}
+
 .sideTagXanh {
     background: $color-xanh;
 }
@@ -674,6 +679,31 @@
 
     &:hover:not(:disabled) {
         background: #153d76;
+    }
+}
+
+.pickNone {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: $space-3;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    background: white;
+    color: $color-text;
+    font-size: 14px;
+    cursor: pointer;
+
+    small {
+        color: $color-text-muted;
+        font-size: 13px;
+    }
+
+    &:hover:not(:disabled) {
+        background: $color-bg;
     }
 }
 

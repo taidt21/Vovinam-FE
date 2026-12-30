@@ -17,6 +17,7 @@ const EMPTY_FORM = { username: "", password: "", tenHienThi: "", courtId: "" };
 export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
   const [accounts, setAccounts] = useState<BanThuKyAccountWire[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -24,8 +25,11 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
 
   const loadAccounts = () =>
     fetchBanThuKyAccounts()
-      .then(setAccounts)
-      .catch(() => {})
+      .then((list) => {
+        setAccounts(list);
+        setLoadFailed(false);
+      })
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
 
   useEffect(() => {
@@ -99,7 +103,9 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
         <div>
           <div className={styles.cardTitleRow}>
             <h2 className={styles.cardTitle}>Tài khoản Bàn thư ký</h2>
-            <span className={styles.countBadge}>{accounts.length} tài khoản</span>
+            {!loading && !loadFailed && (
+              <span className={styles.countBadge}>{accounts.length} tài khoản</span>
+            )}
           </div>
           <p className={styles.hint}>
             Mỗi tài khoản gán đúng một sân, đăng nhập là vào thẳng sân đó.
@@ -114,6 +120,14 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
 
       {loading ? (
         <div className={styles.emptyState}>Đang tải...</div>
+      ) : loadFailed ? (
+        <div className={styles.emptyState} role="alert">
+          <strong>Không tải được danh sách tài khoản</strong>
+          <span>Các tài khoản đã tạo vẫn còn. Kiểm tra kết nối với máy chủ rồi thử lại.</span>
+          <button type="button" className={styles.btnGhost} onClick={loadAccounts}>
+            Thử lại
+          </button>
+        </div>
       ) : accounts.length === 0 ? (
         <div className={styles.emptyState}>
           <strong>Chưa có tài khoản Bàn thư ký nào</strong>
@@ -187,7 +201,8 @@ export default function BanThuKyAccountsSection({ soSan }: { soSan: number }) {
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 required={!editingId}
-                minLength={4}
+                minLength={8}
+                placeholder="Ít nhất 8 ký tự"
               />
             </label>
             <label className={styles.field}>

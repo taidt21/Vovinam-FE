@@ -46,7 +46,6 @@ export interface RegistrationImportResult {
   donViNgoaiTep: string[];
   vdvNgoaiTep: string[];
   doiHinh: string[];
-  donViTrung: string[];
   canhBao: string[];
   canhBaoAnh: string[];
 }

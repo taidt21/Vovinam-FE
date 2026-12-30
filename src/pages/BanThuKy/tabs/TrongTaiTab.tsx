@@ -28,12 +28,7 @@ export default function TrongTaiTab({
 
   const doiViTri = async (t: TrongTaiWire, thuTu: number | null) => {
     try {
-      await updateTrongTai(t.id, {
-        hoTen: t.hoTen,
-        courtId: t.courtId,
-        thuTuGiamDinh: thuTu,
-        donVi: t.donVi,
-      });
+      await updateTrongTai(t.id, { courtId: t.courtId, thuTuGiamDinh: thuTu });
       onRefresh();
     } catch (e) {
       window.alert(e instanceof Error ? e.message : "Đổi vị trí thất bại.");
@@ -44,12 +39,7 @@ export default function TrongTaiTab({
   // trí giám định, số cũ gắn với sân cũ không còn ý nghĩa gì nữa.
   const doiSan = async (t: TrongTaiWire, courtId: string) => {
     try {
-      await updateTrongTai(t.id, {
-        hoTen: t.hoTen,
-        courtId: courtId || null,
-        thuTuGiamDinh: null,
-        donVi: t.donVi,
-      });
+      await updateTrongTai(t.id, { courtId: courtId || null, thuTuGiamDinh: null });
       onRefresh();
     } catch (e) {
       window.alert(e instanceof Error ? e.message : "Đổi sân thất bại.");

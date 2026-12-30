@@ -1,5 +1,5 @@
 import type { Athlete, CompetitionEvent, Match } from "../../../types";
-import type { DoiKhangMedals } from "../../../lib/domain/medals";
+import { xepHuyChuong, type DoiKhangMedals } from "../../../lib/domain/medals";
 import BracketView from "../../../components/BracketView/BracketView";
 import MedalBox from "../components/MedalBox";
 import ResultHead from "../components/ResultHead";
@@ -27,23 +27,17 @@ export default function DoiKhangResultView({
   athleteTeamName: (id: string | null) => string;
   athleteName: (id: string | null) => string;
 }) {
-  const huyChuong = (hang: 1 | 2 | 3, id: string) => ({
-    hang,
-    ten: athleteName(id),
-    doan: athleteTeamName(id),
-  });
-
   return (
     <>
       <ResultHead event={event} tienDo={tienDo} donVi="trận" />
 
       {medals && (
         <MedalBox
-          items={[
-            huyChuong(1, medals.vang),
-            huyChuong(2, medals.bac),
-            ...medals.dong.map((id) => huyChuong(3, id)),
-          ]}
+          items={xepHuyChuong(medals).map(({ hang, id }) => ({
+            hang,
+            ten: athleteName(id),
+            doan: athleteTeamName(id),
+          }))}
         />
       )}
 

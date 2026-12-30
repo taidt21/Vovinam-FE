@@ -2,7 +2,7 @@
 
 // Word và PDF dùng cùng kết quả đã được máy chủ tính cho màn hình.
 import type { AthleteRecord, CompetitionEvent } from "../../../types";
-import type { Standings } from "../../../lib/domain/medals";
+import { xepHuyChuong, type Standings } from "../../../lib/domain/medals";
 import { compareNhomTuoi } from "../../../lib/utils/nhomTuoi";
 
 export interface KetQuaRow {
@@ -97,11 +97,8 @@ export function buildReport(params: Pick<Standings, "doiKhang" | "quyen" | "orde
   for (const ev of events) {
     const medals = doiKhang[ev.id];
     if (!medals) continue;
-    const rows: KetQuaRow[] = [
-      athleteRow(1, medals.vang, null, "Vàng"),
-      athleteRow(2, medals.bac, null, "Bạc"),
-      ...medals.dong.map((id) => athleteRow(3, id, null, "Đồng" as const)),
-    ];
+    const rows: KetQuaRow[] = xepHuyChuong(medals).map(({ hang, id }) =>
+      athleteRow(hang, id, null, (["Vàng", "Bạc", "Đồng"] as const)[hang - 1]));
     doiKhangNoiDung.set(ev.id, {
       soThuTu: 0,
       tenNoiDung: ev.tenDayDu,

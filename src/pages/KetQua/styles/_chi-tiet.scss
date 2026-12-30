@@ -214,7 +214,43 @@ $mau-dong: #9a5b2c;
     color: $color-danger;
 }
 
+.blockNote {
+    @include admin.hint;
+    margin: 0 0 $space-3;
+}
+
+.resultList.tieRows > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.tieSelect {
+    @include admin.control;
+    max-width: 100%;
+    padding: 0 $space-3;
+}
+
+.tieError {
+    @include admin.error-banner;
+    margin-top: $space-3;
+}
+
+.tieActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: $space-2;
+    margin-top: $space-3;
+}
+
 @container ket-qua (max-width: 640px) {
+    .resultList.tieRows > li {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tieActions button {
+        flex: 1 1 auto;
+    }
+
     .detail {
         padding: $space-4;
     }

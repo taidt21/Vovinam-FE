@@ -7,7 +7,8 @@ import { khopTuKhoa } from "../../../lib/utils/text";
 import styles from "../DoanVaVDV.module.scss";
 import type { AthleteFormState } from "../types";
 
-// Nội dung hợp giới tính và nhóm tuổi của VĐV xếp trước. Chỉ để dễ tìm, không chặn chọn.
+// Chỉ hiện nội dung hợp giới tính và nhóm tuổi của VĐV, máy chủ cũng chặn. Nội dung đã chọn
+// mà không còn hợp (vừa đổi giới tính, nhóm tuổi) vẫn hiện để bỏ chọn.
 export default function EventPicker({
   events,
   form,
@@ -27,7 +28,10 @@ export default function EventPicker({
     .sort((a, b) => Number(a.daBocTham ?? false) - Number(b.daBocTham ?? false));
   const groups = [
     { ten: "Hợp giới tính và nhóm tuổi", list: shown.filter(phuHop) },
-    { ten: "Nội dung khác", list: shown.filter((ev) => !phuHop(ev)) },
+    {
+      ten: "Không hợp giới tính hoặc nhóm tuổi, hãy bỏ chọn",
+      list: shown.filter((ev) => !phuHop(ev) && form.eventIds.includes(ev.id)),
+    },
   ];
 
   return (
@@ -79,7 +83,7 @@ export default function EventPicker({
               </div>
             ),
         )}
-        {shown.length === 0 && (
+        {groups.every(({ list }) => list.length === 0) && (
           <p className={styles.teamsEmpty}>
             {events.length === 0 ? "Giải chưa có nội dung thi nào." : "Không có nội dung phù hợp."}
           </p>

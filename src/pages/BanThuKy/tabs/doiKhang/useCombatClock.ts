@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { LiveMatchState } from "../../../../types";
 import {
+  formatMmSs,
   subscribeRoundTimeUp,
   tinhThoiGianConLai,
   tinhYTeConLai,
@@ -68,6 +69,12 @@ export function useCombatClock(
   // Thư ký bấm kết thúc hiệp sớm. Hết giờ thật thì máy chủ tự kết thúc hiệp.
   const ketThucHiep = () => {
     if (!live) return;
+    const conLai = tinhThoiGianConLai(live);
+    if (
+      conLai > 0 &&
+      !window.confirm(`Hiệp ${live.hiepHienTai} còn ${formatMmSs(conLai)}. Kết thúc hiệp ngay bây giờ?`)
+    )
+      return;
     // Hoà đúng lúc hết giờ hiệp cuối, CHƯA từng vào hiệp phụ, và giải cho
     // phép -> xử như hiệp thường (qua nghỉ giữa hiệp) thay vì dừng hẳn,
     // để "Bắt đầu hiệp {n+1}" bên dưới tự nhiên trở thành hiệp phụ (đúng

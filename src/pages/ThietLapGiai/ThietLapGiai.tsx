@@ -14,6 +14,7 @@ import TournamentForm from "./components/TournamentForm";
 import EventCatalogSection from "./components/EventCatalogSection";
 import EventEditor from "./components/EventEditor";
 import TournamentDataSection from "./components/TournamentDataSection";
+import WebResultsSection from "./components/WebResultsSection";
 import ResetAllDangerZone from "./components/ResetAllDangerZone";
 
 const TABS = [
@@ -86,6 +87,7 @@ export default function ThietLapGiai() {
 
         {tab === "du-lieu" && (
           <>
+            <WebResultsSection />
             <TournamentDataSection />
             <ResetAllDangerZone />
           </>

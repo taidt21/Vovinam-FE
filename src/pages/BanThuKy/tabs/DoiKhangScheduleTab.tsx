@@ -9,13 +9,13 @@ import type {
   Match,
 } from "../../../types";
 import type { CourtBasic } from "../../../lib/utils/courts";
-import type { NumberedMatch } from "../../../lib/domain/bracket";
+import { winnerLabel, type NumberedMatch } from "../../../lib/domain/bracket";
 import {
   getMatchSnapshot,
   subscribeMatchState,
 } from "../../../lib/realtime/liveMatchStore";
 import Modal from "../../../components/Modal/Modal";
-import { LY_DO_OPTIONS } from "../helpers";
+import { LY_DO_OPTIONS, nhanLyDo } from "../helpers";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import { khopTuKhoa } from "../../../lib/utils/text";
 import styles from "../BanThuKy.module.scss";
@@ -54,14 +54,14 @@ export default function DoiKhangScheduleTab({
   onQuickFinish: (
     eventId: string,
     matchId: string,
-    side: "do" | "xanh",
+    side: "do" | "xanh" | null,
     lyDo: LyDoKetThuc,
   ) => void;
   onEditResult: (
     match: Match,
     eventId: string,
     lyDo: LyDoKetThuc,
-    side: "do" | "xanh",
+    side: "do" | "xanh" | null,
   ) => void;
   onReplay: (match: Match, eventId: string) => void;
   onReviewMatch: (item: NumberedMatch) => void;
@@ -79,13 +79,14 @@ export default function DoiKhangScheduleTab({
   const [quickFinishItem, setQuickFinishItem] = useState<NumberedMatch | null>(
     null,
   );
-  const [quickFinishSide, setQuickFinishSide] = useState<"do" | "xanh">("do");
+  const [quickFinishSide, setQuickFinishSide] = useState<"do" | "xanh" | null>("do");
   const [quickLyDo, setQuickLyDo] = useState<LyDoKetThuc | "">("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ScheduleFilter>("tat_ca");
 
   const openEdit = (item: NumberedMatch) => {
-    setEditLyDo(item.match.lyDoKetThuc ?? "thang_diem");
+    const lyDo = item.match.lyDoKetThuc;
+    setEditLyDo(LY_DO_OPTIONS.find((o) => o.value === lyDo)?.value ?? "thang_diem");
     setEditingItem(item);
   };
 
@@ -142,10 +143,18 @@ export default function DoiKhangScheduleTab({
 
   // Chỉ trận kế tiếp có nút đỏ, các trận sau dùng nút viền cho dễ nhìn.
   const nextId = numbered.find((item) => rowStatus(item) === "san_sang")?.match.id;
-  const openQuickFinish = (item: NumberedMatch, side: "do" | "xanh") => {
+  const openQuickFinish = (item: NumberedMatch, side: "do" | "xanh" | null) => {
     setQuickFinishItem(item);
     setQuickFinishSide(side);
-    setQuickLyDo("");
+    setQuickLyDo(side ? "" : "hai_ben_bi_loai");
+  };
+  // Ô chưa có người: còn chờ trận trước, hay trống hẳn vì trận trước không có người thắng.
+  const tenO = (item: NumberedMatch, side: "do" | "xanh") => {
+    const name = athleteName(side === "do" ? item.match.athleteRedId : item.match.athleteBlueId);
+    if (name) return name;
+    const cungNoiDung = numbered.filter((x) => x.event.id === item.event.id).map((x) => x.match);
+    const nhan = winnerLabel(cungNoiDung, new Map(), item.match.id, side);
+    return nhan === "Chưa xác định" ? "Chờ xác định" : nhan;
   };
 
   return (
@@ -190,12 +199,8 @@ export default function DoiKhangScheduleTab({
           const live = match.courtId ? liveStatesByCourtId[match.courtId] : null;
           const dangThiThat =
             live?.trangThai === "dang_thi" || live?.trangThai === "nghi_giua_hiep";
-          const loserSide: "do" | "xanh" | null =
-            daXong && match.nguoiThangId
-              ? match.nguoiThangId === match.athleteRedId
-                ? "xanh"
-                : "do"
-              : null;
+          // Vòng trước không có người thắng nên trận này tự xong, không có gì để xem lại hay sửa.
+          const tuXong = match.lyDoKetThuc === "khong_co_doi_thu";
 
           return (
             <div
@@ -217,20 +222,21 @@ export default function DoiKhangScheduleTab({
                 <div className={styles.competitorPair}>
                   {(["do", "xanh"] as const).map((side) => {
                     const id = side === "do" ? match.athleteRedId : match.athleteBlueId;
+                    const thua = daXong && !!id && id !== match.nguoiThangId;
                     return (
                       <div
                         key={side}
                         className={side === "do" ? styles.competitorRed : styles.competitorBlue}>
                         <strong
                           className={
-                            loserSide === side
+                            thua
                               ? styles.loserName
                               : id
                                 ? undefined
                                 : styles.competitorUnknown
                           }
-                          aria-label={`${side === "do" ? "Đỏ" : "Xanh"}: ${athleteName(id) ?? "Chờ xác định"}${loserSide === side ? " (thua)" : ""}`}>
-                          {athleteName(id) ?? "Chờ xác định"}
+                          aria-label={`${side === "do" ? "Đỏ" : "Xanh"}: ${tenO(item, side)}${thua ? " (thua)" : ""}`}>
+                          {tenO(item, side)}
                         </strong>
                         {athleteTeam(id) && <span>{athleteTeam(id)}</span>}
                       </div>
@@ -242,8 +248,10 @@ export default function DoiKhangScheduleTab({
               <div className={styles.scheduleActionArea}>
                 {daXong ? (
                   <>
-                    <span className={styles.resultTag}>Đã hoàn thành</span>
-                    <div className={styles.listActions}>
+                    <span className={styles.resultTag}>
+                      {match.nguoiThangId && !tuXong ? "Đã hoàn thành" : nhanLyDo(match.lyDoKetThuc)}
+                    </span>
+                    {!tuXong && <div className={styles.listActions}>
                       <button
                         onClick={() => onReviewMatch(item)}
                         title="Xem lại toàn bộ diễn biến trận này (chỉ đọc)">
@@ -259,7 +267,7 @@ export default function DoiKhangScheduleTab({
                         title="Xoá kết quả, cho thi đấu lại từ đầu">
                         <RotateCcw size={15} /> Đấu lại
                       </button>
-                    </div>
+                    </div>}
                   </>
                 ) : match.trangThai === "dang_thi" ? (
                   dangThiThat ? (
@@ -297,6 +305,13 @@ export default function DoiKhangScheduleTab({
                         onClick={() => openQuickFinish(item, "xanh")}
                         title="Xử Xanh thắng, không qua chấm điểm — cần chọn lý do">
                         Xanh thắng
+                      </button>
+                      <button
+                        className={styles.quickNone}
+                        disabled={trueCourtBusy}
+                        onClick={() => openQuickFinish(item, null)}
+                        title="Cả hai VĐV cùng bị loại hoặc bỏ cuộc, không ai vào vòng sau">
+                        Cả hai thua
                       </button>
                     </div>
                   </>
@@ -366,6 +381,20 @@ export default function DoiKhangScheduleTab({
                 <small>Xanh thắng</small>
                 <strong>{athleteName(editingItem.match.athleteBlueId)}</strong>
               </button>
+              <button
+                className={nut.pickNone}
+                onClick={() => {
+                  onEditResult(
+                    editingItem.match,
+                    editingItem.event.id,
+                    "hai_ben_bi_loai",
+                    null,
+                  );
+                  setEditingItem(null);
+                }}>
+                <strong>Cả hai bị loại hoặc bỏ cuộc</strong>
+                <small>Không ai thắng, không ai vào vòng sau</small>
+              </button>
             </div>
           </div>
         </Modal>
@@ -376,18 +405,27 @@ export default function DoiKhangScheduleTab({
           title={`Xác nhận kết quả nhanh — #${quickFinishItem.so} ${quickFinishItem.event.tenDayDu}`}
           onClose={() => setQuickFinishItem(null)}>
           <div className={styles.settingsForm}>
-            <p>
-              <strong>
-                {athleteName(
-                  quickFinishSide === "do"
-                    ? quickFinishItem.match.athleteRedId
-                    : quickFinishItem.match.athleteBlueId,
-                )}
-              </strong>{" "}
-              ({quickFinishSide === "do" ? "Đỏ" : "Xanh"}) sẽ thắng — không
-              qua chấm điểm.
-            </p>
-            <label className={styles.field}>
+            {quickFinishSide ? (
+              <p>
+                <strong>
+                  {athleteName(
+                    quickFinishSide === "do"
+                      ? quickFinishItem.match.athleteRedId
+                      : quickFinishItem.match.athleteBlueId,
+                  )}
+                </strong>{" "}
+                ({quickFinishSide === "do" ? "Đỏ" : "Xanh"}) sẽ thắng — không
+                qua chấm điểm.
+              </p>
+            ) : (
+              <p>
+                <strong>{athleteName(quickFinishItem.match.athleteRedId)}</strong> (Đỏ) và{" "}
+                <strong>{athleteName(quickFinishItem.match.athleteBlueId)}</strong> (Xanh) cùng bị
+                loại hoặc bỏ cuộc. Không ai vào vòng sau, người ở nhánh bên kia sẽ thắng luôn trận
+                kế tiếp.
+              </p>
+            )}
+            {quickFinishSide && <label className={styles.field}>
               <span>Lý do (bắt buộc chọn)</span>
               <select
                 value={quickLyDo}
@@ -403,7 +441,7 @@ export default function DoiKhangScheduleTab({
                   </option>
                 ))}
               </select>
-            </label>
+            </label>}
             <div className={styles.modalActions}>
               <button
                 className={styles.btnPrimary}

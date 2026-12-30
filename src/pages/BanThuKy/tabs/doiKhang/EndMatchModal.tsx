@@ -16,7 +16,7 @@ export default function EndMatchModal({
   live: LiveMatchState;
   tenDo: string;
   tenXanh: string;
-  onPick: (thang: "do" | "xanh", lyDo: LyDoKetThuc) => void;
+  onPick: (thang: "do" | "xanh" | null, lyDo: LyDoKetThuc) => void;
   onClose: () => void;
 }) {
   const [lyDo, setLyDo] = useState<LyDoKetThuc>("thang_diem");
@@ -50,6 +50,10 @@ export default function EndMatchModal({
               <small>Xanh thắng</small>
               <strong>{tenXanh}</strong>
               <span>{live.diemChinhThucXanh}</span>
+            </button>
+            <button className={styles.pickNone} onClick={() => onPick(null, "hai_ben_bi_loai")}>
+              <strong>Cả hai bị loại hoặc bỏ cuộc</strong>
+              <small>Không ai thắng, không ai vào vòng sau</small>
             </button>
           </div>
         </div>

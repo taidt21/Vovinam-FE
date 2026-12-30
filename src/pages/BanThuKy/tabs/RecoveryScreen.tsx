@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { Match } from "../../../types";
-import { publishMatchState } from "../../../lib/realtime/liveMatchStore";
+import { hubMessage, publishMatchState } from "../../../lib/realtime/liveMatchStore";
 import { serverNow } from "../../../lib/realtime/serverClock";
 import { COURT_LIMITS } from "../../../lib/api/courtSettingsApi";
 import { fetchMatchReview } from "../../../lib/api/matchesApi";
@@ -75,7 +75,10 @@ export default function RecoveryScreen({
   const [soLanYTeXanh, setSoLanYTeXanh] = useState(0);
   const [soLanYTeHiepXanh, setSoLanYTeHiepXanh] = useState(0);
 
-  const khoiPhuc = () => {
+  const [dangGui, setDangGui] = useState(false);
+
+  const khoiPhuc = async () => {
+    if (dangGui) return;
     const base = makeLiveState(
       match.courtId!,
       eventTen,
@@ -87,30 +90,39 @@ export default function RecoveryScreen({
       athleteTeam(match.athleteBlueId),
       null,
     );
-    publishMatchState({
-      ...base,
-      trangThai: "tam_dung",
-      hiepHienTai: hiep,
-      tongSoHiep,
-      thoiGianHiepGiay,
-      thoiGianConLaiGiay,
-      thoiGianNghiGiay,
-      diemChinhThucDo: diemDo,
-      nhacNhoDo,
-      soCanhCaoDo,
-      soCanhCaoHiepDo,
-      soLanYTeDo,
-      soLanYTeHiepDo,
-      diemChinhThucXanh: diemXanh,
-      nhacNhoXanh,
-      soCanhCaoXanh,
-      soCanhCaoHiepXanh,
-      soLanYTeXanh,
-      soLanYTeHiepXanh,
-      dangGoiYTe: null,
-      diemDaChinhTay: true,
-      capNhatDongHoLuc: serverNow(),
-    });
+    setDangGui(true);
+    try {
+      await publishMatchState({
+        ...base,
+        trangThai: "tam_dung",
+        hiepHienTai: hiep,
+        tongSoHiep,
+        thoiGianHiepGiay,
+        thoiGianConLaiGiay,
+        thoiGianNghiGiay,
+        diemChinhThucDo: diemDo,
+        nhacNhoDo,
+        soCanhCaoDo,
+        soCanhCaoHiepDo,
+        soLanYTeDo,
+        soLanYTeHiepDo,
+        diemChinhThucXanh: diemXanh,
+        nhacNhoXanh,
+        soCanhCaoXanh,
+        soCanhCaoHiepXanh,
+        soLanYTeXanh,
+        soLanYTeHiepXanh,
+        dangGoiYTe: null,
+        diemDaChinhTay: true,
+        capNhatDongHoLuc: serverNow(),
+      });
+    } catch (error) {
+      window.alert(
+        `Chưa khôi phục được trận: ${hubMessage(error) ?? "không gửi được tới máy chủ"}. Các số đã nhập vẫn còn, hãy kiểm tra rồi bấm lại.`,
+      );
+    } finally {
+      setDangGui(false);
+    }
   };
 
   return (
@@ -144,7 +156,7 @@ export default function RecoveryScreen({
         className={styles.settingsForm}
         onSubmit={(e) => {
           e.preventDefault();
-          khoiPhuc();
+          void khoiPhuc();
         }}>
         <fieldset className={styles.recoveryGroup}>
           <legend>Trận đấu</legend>
@@ -152,7 +164,9 @@ export default function RecoveryScreen({
             <span>Đang ở hiệp</span>
             <input
               type="number"
+              required
               min={1}
+              max={tongSoHiep + 1}
               value={hiep}
               onChange={(e) => setHiep(Number(e.target.value))}
             />
@@ -181,7 +195,9 @@ export default function RecoveryScreen({
             <span>Thời gian CÒN LẠI trong hiệp hiện tại (giây)</span>
             <input
               type="number"
+              required
               min={0}
+              max={thoiGianHiepGiay}
               value={thoiGianConLaiGiay}
               onChange={(e) => setThoiGianConLaiGiay(Number(e.target.value))}
             />
@@ -319,8 +335,8 @@ export default function RecoveryScreen({
             />
           </label>
         </fieldset>
-        <button type="submit" className={styles.btnPrimary}>
-          Khôi phục — trận sẽ ở trạng thái Tạm dừng
+        <button type="submit" className={styles.btnPrimary} disabled={dangGui}>
+          {dangGui ? "Đang khôi phục..." : "Khôi phục — trận sẽ ở trạng thái Tạm dừng"}
         </button>
       </form>
     </div>

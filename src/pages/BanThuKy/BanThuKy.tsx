@@ -5,7 +5,7 @@ import { MonitorUp, MonitorX } from "lucide-react";
 import type { Match } from "../../types";
 import type { LiveMatchState } from "../../types/live";
 import type { MatchLogEntry } from "../../lib/realtime/pressLightClient";
-import type { NumberedMatch } from "../../lib/domain/bracket";
+import { isLastMatch, type NumberedMatch } from "../../lib/domain/bracket";
 import { fetchMatchReview } from "../../lib/api/matchesApi";
 import { getMatchSnapshot, subscribeMatchState } from "../../lib/realtime/liveMatchStore";
 import { getQuyenSnapshot, subscribeQuyenState } from "../../lib/realtime/liveQuyenStore";
@@ -374,7 +374,13 @@ export default function BanThuKy() {
                 live,
               );
             }}
-            isLastMatchOfEvent={!activeOnMyCourt.nextMatchId}
+            isLastMatchOfEvent={(coNguoiThang) =>
+              isLastMatch(
+                activeOnMyCourt,
+                combat.numbered.filter((x) => x.event.id === activeEvent.id).map((x) => x.match),
+                coNguoiThang,
+              )
+            }
             onEndMatchAndShowSummary={(lyDo, thang, live) =>
               summary.publishDoiKhangSummary(
                 activeOnMyCourt,
@@ -429,6 +435,14 @@ export default function BanThuKy() {
               void data.completed.refresh();
             }}
             isLastOfEvent={quyenSchedule.isLastQuyenOfEvent}
+            daXacNhanXong={(live) =>
+              data.quyenLuotHoanThanh.some(
+                (t) =>
+                  t.eventId === live.eventId &&
+                  t.athleteId === live.athleteId &&
+                  t.teamId === live.teamId,
+              )
+            }
             onXemTongKet={summary.publishQuyenSummary}
           />
         ))}

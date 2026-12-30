@@ -25,7 +25,8 @@ export function createTrongTai(payload: TrongTaiUpsertPayload): Promise<TrongTai
   return apiPost<TrongTaiWire>('/trong-tai', payload);
 }
 
-export function updateTrongTai(id: string, payload: TrongTaiUpsertPayload): Promise<void> {
+// Chỉ gửi trường cần đổi, trường không gửi thì máy chủ giữ nguyên.
+export function updateTrongTai(id: string, payload: Partial<TrongTaiUpsertPayload>): Promise<void> {
   return apiPut<void>(`/trong-tai/${id}`, payload);
 }
 

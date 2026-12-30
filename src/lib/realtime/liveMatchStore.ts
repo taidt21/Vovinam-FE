@@ -11,6 +11,7 @@ function notify(courtId: string, state: LiveMatchState | null) {
 }
 
 const delayedCourts = new Set<string>();
+const brokenCourts = new Set<string>();
 const storageListeners = new Set<() => void>();
 function updatePressStorage(delayed: boolean, courtId: string) {
   if (delayedCourts.has(courtId) === delayed) return;
@@ -20,6 +21,16 @@ function updatePressStorage(delayed: boolean, courtId: string) {
 }
 export function isPressStorageDelayed(courtId: string) {
   return delayedCourts.has(courtId);
+}
+function updatePressBroken(broken: boolean, courtId: string) {
+  if (brokenCourts.has(courtId) === broken) return;
+  if (broken) brokenCourts.add(courtId);
+  else brokenCourts.delete(courtId);
+  storageListeners.forEach(listener => listener());
+}
+// Có phiếu chấm không ghi được vào trận nên máy chủ đã để riêng, thư ký phải đối chiếu tỷ số.
+export function hasBrokenPress(courtId: string) {
+  return brokenCourts.has(courtId);
 }
 export function subscribePressStorage(listener: () => void) {
   ensureHandlersRegistered();
@@ -43,13 +54,16 @@ function ensureHandlersRegistered() {
   const conn = getConnection();
 
   conn.on('PressStorageDelayed', updatePressStorage);
+  conn.on('PressBroken', (courtId: string) => updatePressBroken(true, courtId));
   conn.on('RoundTimeUp', (courtId: string, matchId: string) =>
     timeUpListeners.forEach(listener => listener(courtId, matchId)));
   conn.on('CourtSnapshot', (courtId: string, snapshot: {
     matchState: LiveMatchState | null;
     pressStorageDelayed?: boolean;
+    pressBroken?: boolean;
   }) => {
     updatePressStorage(snapshot.pressStorageDelayed === true, courtId);
+    updatePressBroken(snapshot.pressBroken === true, courtId);
     // Máy chủ gửi snapshot cả khi tham gia sân lẫn khi đổi trận đã commit.
     notify(courtId, snapshot.matchState ?? null);
   });
@@ -75,12 +89,17 @@ export function getMatchSnapshot(courtId: string): LiveMatchState | null {
   return cache.get(courtId) ?? null;
 }
 
-export function publishMatchState(state: LiveMatchState): void {
+// Ném lỗi nếu máy chủ chưa nhận, để màn hình khôi phục báo lại và giữ những gì đã nhập.
+export async function publishMatchState(state: LiveMatchState): Promise<void> {
   ensureHandlersRegistered();
-  ensureJoinedCourt(state.courtId)
-    .then(() => ensureStarted())
-    .then(conn => conn.invoke('PublishMatchState', state.courtId, state))
-    .catch(() => ensureJoinedCourt(state.courtId, true).catch(() => {}));
+  try {
+    await ensureJoinedCourt(state.courtId);
+    const conn = await ensureStarted();
+    await conn.invoke('PublishMatchState', state.courtId, state);
+  } catch (error) {
+    void ensureJoinedCourt(state.courtId, true).catch(() => {});
+    throw error;
+  }
 }
 
 // Gửi đúng trận và phiên đang thấy. Không thay cache trước khi máy chủ xác nhận.

@@ -82,6 +82,32 @@
     }
 }
 
+.webOn {
+    @include admin.badge($color-success);
+}
+
+.webOff {
+    @include admin.badge;
+}
+
+.webProblem {
+    @include admin.badge($color-danger);
+}
+
+.webState {
+    margin: $space-4 0 $space-3;
+    color: $color-text;
+    font-size: $text-md;
+    line-height: 1.55;
+}
+
+.webConnect {
+    display: grid;
+    gap: $space-3;
+    max-width: 720px;
+    margin-top: $space-4;
+}
+
 .dangerZone {
     @include admin.card-flat($space-5);
     display: flex;

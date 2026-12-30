@@ -2,6 +2,7 @@
 
 import type { LiveMatchState, LyDoKetThuc, Match } from "../../types";
 import { fetchStandings } from "../../lib/api/standingsApi";
+import { xepHuyChuong } from "../../lib/domain/medals";
 import {
   clearEventSummary,
   publishEventSummary,
@@ -22,7 +23,7 @@ export function createEventSummaryActions(
     match: Match,
     eventId: string,
     lyDo: LyDoKetThuc,
-    thang: "do" | "xanh",
+    thang: "do" | "xanh" | null,
     live: LiveMatchState,
   ) => {
     const finished = await finishMatch(match, eventId, lyDo, thang, live);
@@ -40,23 +41,11 @@ export function createEventSummaryActions(
         eventId,
         eventTen: event.tenDayDu,
         loai: "doi_khang",
-        items: [
-          {
-            hang: 1,
-            label: athleteName(medals.vang) ?? "—",
-            sub: athleteTeam(medals.vang),
-          },
-          {
-            hang: 2,
-            label: athleteName(medals.bac) ?? "—",
-            sub: athleteTeam(medals.bac),
-          },
-          ...medals.dong.map((id) => ({
-            hang: 3 as const,
-            label: athleteName(id) ?? "—",
-            sub: athleteTeam(id),
-          })),
-        ],
+        items: xepHuyChuong(medals).map(({ hang, id }) => ({
+          hang,
+          label: athleteName(id) ?? "—",
+          sub: athleteTeam(id),
+        })),
         capNhatLuc: Date.now(),
       });
     } catch {

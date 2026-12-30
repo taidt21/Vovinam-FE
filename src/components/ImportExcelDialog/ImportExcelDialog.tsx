@@ -205,11 +205,6 @@ export default function ImportExcelDialog({
 
         <DanhSach tieuDe="Cán bộ có lỗi, không nhập được" dong={result.canhBao} moSan />
         <DanhSach
-          tieuDe="Đơn vị trùng tên nên được gộp làm một"
-          cachSua="Nếu là hai đơn vị khác nhau, hãy đổi tên một bên trên web rồi tải lại file."
-          dong={result.donViTrung}
-        />
-        <DanhSach
           tieuDe="Ảnh và logo chưa tải được"
           cachSua="Khi có internet, hãy nhập lại file này để lấy các ảnh còn thiếu."
           dong={result.canhBaoAnh}

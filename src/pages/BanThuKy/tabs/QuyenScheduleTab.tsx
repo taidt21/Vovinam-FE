@@ -139,7 +139,8 @@ export default function QuyenScheduleTab({
                     Đã chấm {Math.min(scores.length, 5)}/5
                   </span>
                 )}
-                {tongHop !== null ? (
+                {/* Lượt bị dừng vì lý do khác thì không xếp hạng, dù giám định đã gửi đủ điểm. */}
+                {hoanThanh?.lyDo === "hoan_thanh" && tongHop !== null ? (
                   <div className={styles.scoreResultBox}>
                     <span>Tổng điểm</span>
                     <strong>{tongHop.toFixed(2)}</strong>
@@ -150,6 +151,8 @@ export default function QuyenScheduleTab({
                       hoanThanh.lyDo as keyof typeof LY_DO_KET_THUC_QUYEN_LABEL
                     ] ?? "Đã kết thúc"}
                   </span>
+                ) : tongHop !== null ? (
+                  <span className={styles.waitTag}>Đủ điểm, chưa xác nhận xong</span>
                 ) : (
                   <button
                     className={item === next ? styles.btnPrimary : styles.btnGhost}

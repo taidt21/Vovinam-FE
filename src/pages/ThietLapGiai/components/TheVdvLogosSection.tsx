@@ -13,13 +13,17 @@ import styles from "../ThietLapGiai.module.scss";
 export default function TheVdvLogosSection() {
   const [logos, setLogos] = useState<TheVdvLogoWire[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadLogos = () =>
     fetchTheVdvLogos()
-      .then(setLogos)
-      .catch(() => {})
+      .then((list) => {
+        setLogos(list);
+        setLoadFailed(false);
+      })
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
 
   useEffect(() => {
@@ -84,6 +88,14 @@ export default function TheVdvLogosSection() {
 
       {loading ? (
         <div className={styles.emptyState}>Đang tải...</div>
+      ) : loadFailed ? (
+        <div className={styles.emptyState} role="alert">
+          <strong>Không tải được danh sách logo</strong>
+          <span>Các logo đã thêm vẫn còn. Kiểm tra kết nối với máy chủ rồi thử lại.</span>
+          <button type="button" className={styles.btnGhost} onClick={loadLogos}>
+            Thử lại
+          </button>
+        </div>
       ) : logos.length === 0 ? (
         <div className={styles.emptyState}>Chưa có logo nào</div>
       ) : (

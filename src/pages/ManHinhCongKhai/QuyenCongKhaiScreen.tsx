@@ -5,6 +5,7 @@ import type { LiveQuyenState } from "../../types/liveQuyen";
 import { tinhGiayHienThi } from "../../lib/realtime/liveQuyenStore";
 import { useClockTick } from "../../lib/realtime/useClockTick";
 import { watchHubData } from "../../lib/realtime/watchHubData";
+import { useHubData } from "../../lib/realtime/useHubData";
 import type { QuyenScoreLockWire } from "../../lib/api/quyenJudgeScoreApi";
 import { apiGet } from "../../lib/api/api";
 import {
@@ -12,7 +13,7 @@ import {
   type PerformanceOrderWire,
 } from "../../lib/api/performanceOrderApi";
 import { compareNhomTuoi } from "../../lib/utils/nhomTuoi";
-import { tinhDiemQuyenTongHop } from "../../lib/domain/quyenScoring";
+import { tinhDiemQuyenTongHop, xepPhieuVaoGhe } from "../../lib/domain/quyenScoring";
 import type { CompetitionEvent } from "../../types";
 import AthleteAvatar from "../../components/AthleteAvatar/AthleteAvatar";
 import { defaultPortrait } from "../../lib/utils/portrait";
@@ -23,6 +24,10 @@ interface PublicTeam {
   ten: string;
   logoUrl: string | null;
 }
+
+const NO_ORDERS: PerformanceOrderWire[] = [];
+const NO_TEAMS: PublicTeam[] = [];
+const fetchPublicTeams = () => apiGet<PublicTeam[]>("/dashboard/teams");
 
 function responsiveQuyenAvatarSize(): number {
   if (typeof window === "undefined") return 230;
@@ -67,16 +72,8 @@ export default function QuyenScreen({
   // chồng tiếng, nghe như "reo bừa bãi".
 
   // Đánh số lượt qua mọi nội dung quyền theo cùng thứ tự với Bàn thư ký.
-  const [orders, setOrders] = useState<PerformanceOrderWire[]>([]);
-  const [teams, setTeams] = useState<PublicTeam[]>([]);
-  useEffect(() => {
-    fetchPerformanceOrders()
-      .then(setOrders)
-      .catch(() => {});
-    apiGet<PublicTeam[]>("/dashboard/teams")
-      .then(setTeams)
-      .catch(() => {});
-  }, []);
+  const { value: orders } = useHubData("PerformanceOrdersChanged", fetchPerformanceOrders, NO_ORDERS);
+  const { value: teams } = useHubData("TeamsChanged", fetchPublicTeams, NO_TEAMS);
 
   const soThuTu = (() => {
     const quyenEvents = events
@@ -143,9 +140,7 @@ export default function QuyenScreen({
   }, [eventId, athleteId, teamId]);
 
   const daKhoa = result?.locked ?? false;
-  const slots = Array.from({ length: 5 }, (_, i) =>
-    result?.scores.find((s) => judgePositions[s.giamKhaoId] === i + 1),
-  );
+  const slots = xepPhieuVaoGhe(result?.scores ?? [], judgePositions, daKhoa);
   const oDiem = slots.map((score) => score?.diem ?? null);
 
   // getKeptJudgeScoreIndices chỉ nhận mảng ĐẶC (không có null) — nén
