@@ -55,14 +55,11 @@ export interface ImportOptions {
   updateExisting: boolean;
 }
 
-function send(path: string, file: File) {
+export function importRegistrationExcel(file: File, { preview, updateExisting }: ImportOptions) {
   const form = new FormData();
   form.append("file", file);
-  return apiUpload<RegistrationImportResult>(path, form);
+  return apiUpload<RegistrationImportResult>(
+    `/import/registration?preview=${preview}&updateExisting=${updateExisting}`,
+    form,
+  );
 }
-
-export const importRegistrationExcel = (file: File, { preview, updateExisting }: ImportOptions) =>
-  send(`/import/registration?preview=${preview}&updateExisting=${updateExisting}`, file);
-
-export const importEventsExcel = (file: File, { preview }: ImportOptions) =>
-  send(`/import/events?preview=${preview}`, file);

@@ -182,7 +182,6 @@ export default function DoanVaVDV() {
           title="Nhập nội dung thi, đoàn và VĐV từ Excel"
           huongDan="Trong trang quản trị web, mở Đăng ký giải đấu và bấm Tải Excel cho phần mềm. File đó có đủ nội dung thi, đơn vị, VĐV và cán bộ đoàn."
           taiFileMau={downloadRegistrationTemplate}
-          hoiCapNhat
           nhap={importRegistrationExcel}
           onImported={(result) => {
             setImageWarnings(result.canhBaoAnh);

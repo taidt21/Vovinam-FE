@@ -21,7 +21,7 @@ Tài liệu cho người sửa mã nguồn. Phần tổng quan nằm ở [README
 
 - `src/lib/api` chứa các yêu cầu HTTP. `src/lib/realtime` giữ kết nối SignalR, dữ liệu trực tiếp, đồng hồ và đèn giám định.
 - `src/lib/domain` xử lý sơ đồ, thứ tự quyền, tính điểm và lấy tổng sắp. Bốc thăm và in lịch quyền cùng dùng `performanceOrders.ts`.
-- `src/components/ImportExcelDialog` là hộp thoại nhập Excel dùng chung cho nội dung thi và đăng ký: chọn tệp, xem trước rồi mới nhập. Máy chủ đọc tệp trong `Features/Registration/Import`. `src/lib/excel` tạo tệp mẫu.
+- `src/components/ImportExcelDialog` là hộp thoại nhập Excel ở trang Đoàn & VĐV, nhập một lần cả nội dung thi, đoàn, VĐV và cán bộ: chọn tệp, xem trước rồi mới nhập. Máy chủ đọc tệp trong `Features/Registration/Import`. `src/lib/excel` tạo tệp mẫu.
 - `useWebResultsStatus.ts` trong `src/lib/utils` hỏi máy chủ xem kết quả đã lên web chưa, dùng cho thẻ Kết quả trên web ở trang Thiết lập giải và lời nhắc trong menu. Máy chủ mới là nơi gửi, xem mục Kết quả trên web trong `docs/ky-thuat-va-van-hanh.md` của backend.
 - Tên nội dung thi do máy chủ ghép sẵn. Dùng `tenDayDu`, hoặc `tenNgan` ở chỗ đã biết giới tính và nhóm tuổi. `ten` chỉ là tên bài quyền, đối kháng để trống.
 - `src/components/CardPrinting` chứa điều khiển in, ảnh và logo. `src/lib/pdf/cards` tính kích thước và ghép thẻ A4. `src/lib/utils/printTitles.ts` định dạng tiêu đề sơ đồ và báo cáo.

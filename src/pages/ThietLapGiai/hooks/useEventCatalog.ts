@@ -23,7 +23,6 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [submittingEvent, setSubmittingEvent] = useState(false);
   const [eventForm, setEventForm] = useState<EventForm>(EMPTY_EVENT_FORM);
-  const [showImportEventsModal, setShowImportEventsModal] = useState(false);
 
   const [activeEventTab, setActiveEventTab] = useState<EventKind>("doi_khang");
   const [eventSearch, setEventSearch] = useState("");
@@ -142,7 +141,6 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
   return {
     events,
     loadingEvents,
-    setShowImportEventsModal,
     activeEventTab,
     setActiveEventTab,
     eventSearch,
@@ -168,8 +166,6 @@ export function useEventCatalog(setLoadError: (message: string) => void) {
     setEventForm,
     submitEvent,
     showEventModal,
-    showImportEventsModal,
-    reloadEvents,
   };
 }
 

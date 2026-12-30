@@ -93,6 +93,11 @@
 
 .hint {
     @include admin.hint;
+
+    a {
+        color: inherit;
+        font-weight: 600;
+    }
 }
 
 .actions {

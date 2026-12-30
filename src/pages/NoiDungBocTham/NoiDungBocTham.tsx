@@ -125,7 +125,7 @@ export default function NoiDungBocTham() {
               <EventDetail draw={draw} />
             ) : (
               <p className={styles.emptyState}>
-                Chưa có nội dung nào. Thêm nội dung ở trang Thiết lập giải.
+                Chưa có nội dung nào. Hãy nhập file Excel từ web ở trang Đoàn & vận động viên.
               </p>
             )}
           </section>

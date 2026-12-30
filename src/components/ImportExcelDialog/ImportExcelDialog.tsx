@@ -37,7 +37,6 @@ export default function ImportExcelDialog({
   title,
   huongDan,
   taiFileMau,
-  hoiCapNhat = false,
   nhap,
   onImported,
   onClose,
@@ -45,7 +44,6 @@ export default function ImportExcelDialog({
   title: string;
   huongDan: string;
   taiFileMau: () => Promise<void>;
-  hoiCapNhat?: boolean; // cho chọn có sửa dữ liệu đã có hay không
   nhap: (file: File, options: ImportOptions) => Promise<RegistrationImportResult>;
   onImported: (result: RegistrationImportResult) => Promise<void>;
   onClose: () => void;
@@ -182,7 +180,7 @@ export default function ImportExcelDialog({
           ))}
         </div>
 
-        {hoiCapNhat && !daNhap && (result.coTheCapNhat > 0 || result.capNhat) && (
+        {!daNhap && (result.coTheCapNhat > 0 || result.capNhat) && (
           <label className={styles.checkOption}>
             <input
               type="checkbox"

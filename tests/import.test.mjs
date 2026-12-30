@@ -84,13 +84,12 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     token = undefined;
     token = (await api("POST", "admin-auth/login", { username, password })).token;
   };
-  const upload = (kind, content, { preview = false, updateExisting = false, expected } = {}) => {
+  const importAll = (content, { preview = false, updateExisting = false, expected } = {}) => {
     const form = new FormData();
     form.append("file", new Blob([Buffer.isBuffer(content) ? content : excel(content)]), "thu.xlsx");
-    return api("POST", `import/${kind}?preview=${preview}&updateExisting=${updateExisting}`, form, expected);
+    return api("POST", `import/registration?preview=${preview}&updateExisting=${updateExisting}`, form, expected);
   };
-  const importAll = (content, options) => upload("registration", content, options);
-  const importEvents = (content, options) => upload("events", content, options);
+  const importEvents = (content, options) => importAll(content, { updateExisting: true, ...options });
   const reset = () => api("DELETE", "admin/reset-all");
   // Toàn bộ dữ liệu đăng ký. Chỉ nội dung thi có thứ tự dòng cố định.
   const snapshot = async () => {
@@ -182,7 +181,7 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     assert.deepEqual(await team(), [0, 4, 8, null]);
 
     // Tệp kiểu cũ: tên gộp cả giới tính và hạng cân, cột hạng cân chỉ có số.
-    const old = await importEvents({ Sheet1: [
+    const old = await importEvents({ "Nội dung thi": [
       ["Tên nội dung", "Loại", "Giới tính", "Hình thức thi", "Nhóm tuổi", "Hạng cân"],
       ["Đối kháng Nam - trên 54kg", "Đối kháng", "Nam", "", 2, 54],
       ["Đơn luyện Zeta quyền Nữ", "Quyền", "Nữ", "Cá nhân", 2],
@@ -264,7 +263,10 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
       assert.deepEqual([again.coTheCapNhat, again.vdvCapNhat, again.noiDungCapNhat, again.vdvNgoaiTep], [0, 0, 0, []]);
       assert.deepEqual(await snapshot(), imported, "Nhập lại tệp cũ không được đổi gì");
     }
-    assert.match(await importAll({ "Nội dung": web["Nội dung"] }, { expected: 400 }), /chỉ có nội dung thi/);
+    // Tệp chỉ có nội dung thi vẫn nhập được ở cùng chỗ, không báo thiếu đơn vị hay VĐV.
+    const only = await importAll({ "Nội dung": web["Nội dung"] });
+    assert.deepEqual([only.noiDungMoi, only.dongNoiDung.length, only.donViNgoaiTep, only.vdvNgoaiTep], [0, 17, [], []]);
+    assert.deepEqual(await snapshot(), imported);
   });
 
   await t.test("Web có thay đổi: chỉ sửa khi được chọn", async () => {

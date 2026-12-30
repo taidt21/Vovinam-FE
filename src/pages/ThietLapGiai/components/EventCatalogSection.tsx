@@ -1,4 +1,5 @@
-import { Plus, FileSpreadsheet, Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
+import { Link } from "react-router";
 import { formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import styles from "../ThietLapGiai.module.scss";
 import type { EventCatalog } from "../hooks/useEventCatalog";
@@ -8,7 +9,6 @@ export default function EventCatalogSection({ catalog }: { catalog: EventCatalog
   const {
     events,
     loadingEvents,
-    setShowImportEventsModal,
     activeEventTab,
     setActiveEventTab,
     eventSearch,
@@ -37,17 +37,12 @@ export default function EventCatalogSection({ catalog }: { catalog: EventCatalog
             <span className={styles.countBadge}>{events.length} nội dung</span>
           </div>
           <p className={styles.hint}>
-            Danh sách nội dung các đoàn được đăng ký. Đã bốc thăm thì không sửa được.
+            Nội dung thi tự có khi nhập file Excel từ web ở trang{" "}
+            <Link to="/dashboard/doan-vdv">Đoàn & vận động viên</Link>. Ở đây chỉ để xem hoặc sửa thêm.
+            Đã bốc thăm thì không sửa được.
           </p>
         </div>
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.btnGhost}
-            onClick={() => setShowImportEventsModal(true)}
-          >
-            <FileSpreadsheet size={16} /> Nhập từ Excel
-          </button>
           <button type="button" className={styles.btnPrimary} onClick={openAddEvent}>
             <Plus size={16} />
             {activeEventTab === "doi_khang" ? "Thêm Đối kháng" : "Thêm Quyền"}
@@ -139,7 +134,7 @@ export default function EventCatalogSection({ catalog }: { catalog: EventCatalog
               <strong>
                 Chưa có nội dung {activeEventTab === "doi_khang" ? "Đối kháng" : "Quyền"} nào
               </strong>
-              <span>Thêm từng nội dung hoặc nhập cả danh sách từ Excel.</span>
+              <span>Hãy nhập file Excel từ web ở trang Đoàn & vận động viên.</span>
             </>
           ) : (
             <>

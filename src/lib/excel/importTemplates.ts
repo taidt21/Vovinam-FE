@@ -32,19 +32,13 @@ const SHEETS = {
   },
 };
 
-async function download(name: string, sheets: (keyof typeof SHEETS)[]) {
+export async function downloadRegistrationTemplate() {
   const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
-  for (const sheet of sheets) {
-    const { widths, rows } = SHEETS[sheet];
+  for (const [sheet, { widths, rows }] of Object.entries(SHEETS)) {
     const content = XLSX.utils.aoa_to_sheet(rows);
     content["!cols"] = widths.map((wch) => ({ wch }));
     XLSX.utils.book_append_sheet(book, content, sheet);
   }
-  XLSX.writeFile(book, name);
+  XLSX.writeFile(book, "mau-dang-ky.xlsx");
 }
-
-export const downloadEventsTemplate = () => download("mau-noi-dung-thi.xlsx", ["Nội dung"]);
-
-export const downloadRegistrationTemplate = () =>
-  download("mau-dang-ky.xlsx", ["Nội dung", "Đơn vị", "VĐV", "Trưởng đoàn - HLV"]);
