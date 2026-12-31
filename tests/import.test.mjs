@@ -10,6 +10,8 @@ import { startTestApp } from "./backend.mjs";
 
 // Tệp do trang quản trị web xuất ra (tournament-export.php), dữ liệu giả và không có ảnh.
 const WEB_FILE = readFileSync(new URL("./fixtures/dang-ky-tu-web.xlsx", import.meta.url));
+// Tệp cùng dữ liệu do bản web trước xuất, tên quyền bị cắt chỉ còn tên bài.
+const OLD_WEB_FILE = readFileSync(new URL("./fixtures/dang-ky-tu-web-cu.xlsx", import.meta.url));
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 const EVENT_HEADER = ["Loại", "Tên nội dung", "Hình thức thi", "Giới tính", "Nhóm tuổi", "Hạng cân",
@@ -116,18 +118,23 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     assert.deepEqual(await names({ ...fight, kieuHangCan: "tren", canTu: 39, gioiTinh: "nu" }),
       ["", "Đối kháng Nữ - trên 42kg", "Đối kháng trên 42kg"]);
     assert.deepEqual(await names({ ten: " Đơn luyện  Long hổ quyền Nam " }),
-      ["Long hổ quyền", "Đơn luyện Long hổ quyền Nam", "Long hổ quyền"]);
+      Array(3).fill("Đơn luyện Long hổ quyền Nam"));
     assert.deepEqual(await names({ ten: "Tinh hoa võ Việt Nam" }),
-      ["Tinh hoa võ Việt Nam", "Đơn luyện Tinh hoa võ Việt Nam Nam", "Tinh hoa võ Việt Nam"]);
+      Array(3).fill("Tinh hoa võ Việt Nam"));
     const team = { ten: "Võ nhạc số 1", hinhThucThi: "doi" };
-    assert.deepEqual(await names(team), ["Võ nhạc số 1", "Đồng đội Võ nhạc số 1 Nam", "Võ nhạc số 1 (đồng đội)"]);
-    assert.deepEqual(await names({ ...team, gioiTinh: "hon_hop", nhomTuoi: 0, soNguoiToiThieu: 5, soNguoiToiDa: 8 }),
-      ["Võ nhạc số 1", "Đồng đội Võ nhạc số 1", "Võ nhạc số 1 (đồng đội nam nữ)"]);
+    assert.deepEqual(await names(team), Array(3).fill("Võ nhạc số 1"));
+    assert.deepEqual(await names({ ...team, gioiTinh: "hon_hop", nhomTuoi: 0, soNguoiToiThieu: 8, soNguoiToiDa: 8 }),
+      Array(3).fill("Võ nhạc số 1"));
+    // Sửa giới tính, hình thức thi không làm đổi tên.
+    const kept = await make({ ten: "Đơn luyện Bài Q Nam" });
+    await api("PUT", "events/" + kept.id, { ...kept, gioiTinh: "nu", hinhThucThi: "doi" }, 204);
+    assert.equal((await get("events")).find((e) => e.id === kept.id).tenDayDu, "Đơn luyện Bài Q Nam");
     await make({ ...fight, nhomTuoi: 3 }); // cùng hạng cân nhưng khác nhóm tuổi
 
     for (const [extra, status, message] of [
       [fight, 409, /đã có nội dung/],
       [{ ten: "ĐƠN LUYỆN LONG HỔ QUYỀN" }, 409, /đã có nội dung/],
+      [{ ten: "võ nhạc số 1" }, 409, /đã có nội dung/], // khác hình thức thi nhưng trùng tên
       [{ loai: "doi_khang" }, 400, /phải có hạng cân/],
       [{ ...fight, kieuHangCan: "duoi", canTu: 42 }, 400, /nhỏ hơn hạng cân/],
       [{ ...fight, gioiTinh: "hon_hop" }, 400, /Chỉ quyền đồng đội/],
@@ -137,7 +144,8 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
       [{ ten: "Bài A", nhomTuoi: 5 }, 400, /Nhóm tuổi/],
       [{ ten: " " }, 400, /Thiếu tên/],
       [{ ten: "A; B" }, 400, /chấm phẩy/],
-      [{ ...team, ten: "Bài B", soNguoiToiThieu: 6, soNguoiToiDa: 5 }, 400, /tối thiểu lớn hơn tối đa/],
+      [{ ...team, ten: "Bài B", soNguoiToiThieu: 5, soNguoiToiDa: 6 }, 400, /một số cố định, đang ghi 5–6 người/],
+      [{ ...team, ten: "Bài B", soNguoiToiDa: 5 }, 400, /một số cố định, đang ghi tối đa 5 người/],
     ]) assert.match(await make(extra, status), message, JSON.stringify(extra));
   });
 
@@ -147,7 +155,7 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
       ["Đối kháng", "", "Cá nhân", "Nam", 2, "trên 54kg"],
       ["Quyền", "Zeta quyền", "", "Nữ", "Nhóm tuổi 2"],
       ["Đối kháng", "", "", "Nam", 2, "39 - 42 kg"],
-      ["Quyền", "Alpha quyền", "Đồng đội", "Hỗn hợp", "Hỗn hợp", "", 4, 6, 120],
+      ["Quyền", "Alpha quyền", "Đồng đội", "Hỗn hợp", "Hỗn hợp", "", 4, 4, 120],
       ["Đối kháng", "", "", "Nam", 2, 45],
     ];
     const file = { "Nội dung": [EVENT_HEADER, ...rows] };
@@ -159,13 +167,13 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     const done = await importEvents(file);
     assert.deepEqual({ ...done, xemTruoc: true }, seen, "Nhập thật phải giống xem trước");
     const events = await get("events");
-    assert.deepEqual(events.map((e) => e.tenDayDu), ["Đối kháng Nam - trên 54kg", "Đơn luyện Zeta quyền Nữ",
-      "Đối kháng Nam - dưới 42kg (trên 39kg)", "Đồng đội Alpha quyền", "Đối kháng Nam - 45kg"]);
+    assert.deepEqual(events.map((e) => e.tenDayDu), ["Đối kháng Nam - trên 54kg", "Zeta quyền",
+      "Đối kháng Nam - dưới 42kg (trên 39kg)", "Alpha quyền", "Đối kháng Nam - 45kg"]);
     const team = () => get("events").then((all) => {
       const { nhomTuoi, soNguoiToiThieu, soNguoiToiDa, thoiGianBaiGiay } = all[3];
       return [nhomTuoi, soNguoiToiThieu, soNguoiToiDa, thoiGianBaiGiay];
     });
-    assert.deepEqual(await team(), [0, 4, 6, 120]);
+    assert.deepEqual(await team(), [0, 4, 4, 120]);
 
     const again = await importEvents(file);
     assert.deepEqual([again.noiDungMoi, again.noiDungCapNhat], [0, 0]);
@@ -173,21 +181,23 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
 
     // Ô trống giữ số cũ, số khác thì đổi, ghi 0 thì bỏ.
     const change = (...cells) => ({ "Nội dung": [EVENT_HEADER, ["Quyền", "Alpha quyền", "Đồng đội", "Hỗn hợp", "Hỗn hợp", "", ...cells]] });
-    const changed = await importEvents(change("", 8, ""));
-    assert.match(changed.dongNoiDung[0].ghiChu, /Số người: 4–6 người → 4–8 người\./);
+    const changed = await importEvents(change(8, 8, ""));
+    assert.match(changed.dongNoiDung[0].ghiChu, /Số người: 4 người → 8 người\./);
+    assert.match((await importEvents(change(8, 9, ""))).dongNoiDung[0].ghiChu, /một số cố định, đang ghi 8–9 người/);
     assert.equal(changed.noiDungNgoaiTep.length, 4);
-    assert.deepEqual(await team(), [0, 4, 8, 120]);
+    assert.deepEqual(await team(), [0, 8, 8, 120]);
     assert.equal((await importEvents(change("", "", 0))).noiDungCapNhat, 1);
-    assert.deepEqual(await team(), [0, 4, 8, null]);
+    assert.deepEqual(await team(), [0, 8, 8, null]);
 
-    // Tệp kiểu cũ: tên gộp cả giới tính và hạng cân, cột hạng cân chỉ có số.
+    // Cùng nội dung mà tên trong tệp dài hơn thì lấy tên trong tệp. Tên đối kháng cũ gộp cả hạng cân.
     const old = await importEvents({ "Nội dung thi": [
       ["Tên nội dung", "Loại", "Giới tính", "Hình thức thi", "Nhóm tuổi", "Hạng cân"],
       ["Đối kháng Nam - trên 54kg", "Đối kháng", "Nam", "", 2, 54],
       ["Đơn luyện Zeta quyền Nữ", "Quyền", "Nữ", "Cá nhân", 2],
-      ["Đối kháng Nữ - dưới 36kg (trên 33kg)", "Đối kháng", "Nữ", "", 2, ""],
+      ["Đối kháng Nữ - Trên 33kg đến 36kg", "Đối kháng", "Nữ", "", 2, ""],
     ] });
-    assert.deepEqual(old.dongNoiDung.map((r) => r.trangThai), ["da_co", "da_co", "moi"]);
+    assert.deepEqual(old.dongNoiDung.map((r) => r.trangThai), ["da_co", "cap_nhat", "moi"]);
+    assert.match(old.dongNoiDung[1].ghiChu, /Tên: Zeta quyền → Đơn luyện Zeta quyền Nữ/);
     assert.deepEqual((await get("events")).slice(5).map((e) => [e.kieuHangCan, e.hangCan, e.canTu]), [["duoi", 36, 33]]);
 
     const bad = await importEvents({ "Nội dung": [EVENT_HEADER,
@@ -205,7 +215,7 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     ] });
     assert.deepEqual(bad.dongNoiDung.map((r) => r.trangThai), [...Array(9).fill("loi"), "moi", "loi"]);
     [/phải có hạng cân/, /Không đọc được hạng cân "nặng"/, /Chỉ quyền đồng đội/, /Chỉ quyền đồng đội/, /Nhóm tuổi "9"/,
-      /Thiếu tên/, /lớn hơn tối đa/, /"ba" phải là số/, /Loại "Múa"/, /^$/, /Trùng với dòng 11\./]
+      /Thiếu tên/, /một số cố định/, /"ba" phải là số/, /Loại "Múa"/, /^$/, /Trùng với dòng 11\./]
       .forEach((message, i) => assert.match(bad.dongNoiDung[i].ghiChu, message));
 
     assert.match(await importEvents({ "Nội dung": [["Loại", "Tên nội dung"], ["Quyền", "A"]] }, { expected: 400 }), /thiếu cột bắt buộc "Giới tính"/);
@@ -215,7 +225,7 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
 
   await t.test("Dòng lỗi không giữ chỗ của nội dung hợp lệ cùng tên", async () => {
     await reset();
-    const row = (time, min = 2, max = 4) => ["Quyền", "Bài thử", "Đồng đội", "Nam", 1, "", min, max, time];
+    const row = (time, min = 3, max = 3) => ["Quyền", "Bài thử", "Đồng đội", "Nam", 1, "", min, max, time];
     const file = { "Nội dung": [EVENT_HEADER, row("sai"), row(90), row("sai"), row(100)] };
     const preview = await importEvents(file, { preview: true });
     assert.deepEqual(preview.dongNoiDung.map(r => r.trangThai), ["loi", "moi", "loi", "loi"]);
@@ -223,7 +233,7 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     const saved = await importEvents(file);
     assert.deepEqual(saved.dongNoiDung, preview.dongNoiDung);
     assert.equal((await get("events"))[0].thoiGianBaiGiay, 90);
-    const update = await importEvents({ "Nội dung": [EVENT_HEADER, row(120, 5, ""), row(110, 3, "")] });
+    const update = await importEvents({ "Nội dung": [EVENT_HEADER, row(120, 5, ""), row(110, 4, 4)] });
     assert.deepEqual(update.dongNoiDung.map(r => r.trangThai), ["loi", "cap_nhat"]);
     assert.equal((await get("events"))[0].thoiGianBaiGiay, 110);
   });
@@ -254,7 +264,7 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     // Nội dung trùng tên ở nhóm 3 và nhóm hỗn hợp: VĐV nhóm 3 vào nội dung của nhóm 3.
     const { eventIds } = byName(athletes, "Phạm Gia Hân");
     assert.ok(events.some((e) => e.ten === "Võ nhạc số 3" && e.nhomTuoi === 3 && eventIds.includes(e.id)));
-    assert.deepEqual(done.doiHinh, ["CLB Vovinam Quận 1: Đồng đội Võ nhạc số 3, Nhóm tuổi hỗn hợp có 4 người, cần 5–8 người."]);
+    assert.deepEqual(done.doiHinh, ["CLB Vovinam Quận 1: Võ nhạc số 3, Nhóm tuổi hỗn hợp có 4 người, cần 5 người."]);
 
     const imported = await snapshot();
     for (const updateExisting of [false, true]) {
@@ -269,16 +279,38 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     assert.deepEqual(await snapshot(), imported);
   });
 
+  await t.test("Tệp của bản web trước: nhận đúng nội dung, tệp mới trả lại tên đầy đủ", async () => {
+    const wanted = await snapshot();
+    // So theo tên người và tên nội dung vì mỗi lần nhập có mã mới.
+    const view = ({ events, athletes }) => athletes.map((a) => [a.hoTen,
+      a.eventIds.map((id) => events.find((e) => e.id === id)).map((e) => `${e.nhomTuoi} ${e.tenDayDu}`).sort()]).sort();
+    await reset();
+    // Bản cũ còn cho đặt khoảng số người, giờ các dòng đó phải ghi một số.
+    const before = sheetsOf(OLD_WEB_FILE);
+    const ranges = before["Nội dung"].slice(1).filter((r) => r[6] !== r[7]);
+    assert.equal(ranges.length, 2);
+    const refused = await importAll(before, { preview: true });
+    assert.equal(refused.dongNoiDung.filter((r) => /một số cố định/.test(r.ghiChu)).length, 2);
+    for (const r of ranges) r[7] = r[6];
+    const old = await importAll(before);
+    assert.ok([...old.dongNoiDung, ...old.dongVdv].every((r) => r.trangThai === "moi"), JSON.stringify(old));
+    const names = (await get("events")).filter((e) => e.nhomTuoi === 2 && e.loai === "quyen").map((e) => e.ten);
+    assert.deepEqual(names, ["Long hổ quyền", "Đơn luyện Thập tự quyền Nam", "Đồng đội Thập tự quyền Nam", "Song luyện kiếm"]);
+    const renamed = await importAll(WEB_FILE, { updateExisting: true });
+    assert.deepEqual([renamed.noiDungMoi, renamed.vdv, renamed.vdvCapNhat], [0, 0, 0]);
+    assert.deepEqual(view(await snapshot()), view(wanted));
+  });
+
   await t.test("Web có thay đổi: chỉ sửa khi được chọn", async () => {
     const before = await snapshot();
     const file = sheetsOf(WEB_FILE);
     const row = (sheet, column, value) => file[sheet].find((r) => r[column] === value);
-    Object.assign(row("Nội dung", 1, "Song luyện kiếm"), { 7: 3, 8: 0 }); // thêm người, bỏ giới hạn thời gian
-    row("VĐV", 1, "Hồ Tấn Phát")[5] = "Đối kháng trên 39kg; Thập tự quyền";
+    Object.assign(row("Nội dung", 1, "Song luyện kiếm Nam"), { 6: 3, 7: 3, 8: 0 }); // thêm người, bỏ giới hạn thời gian
+    row("VĐV", 1, "Hồ Tấn Phát")[5] = "Đối kháng trên 39kg; Đơn luyện Thập tự quyền Nam";
     row("VĐV", 1, "Bùi Ngọc Mai")[5] = ""; // ô trống không phải lệnh hủy đăng ký
     row("VĐV", 1, "Vũ Đức Anh")[4] = 2; // hạng cân cũ không có ở nhóm 2
     Object.assign(row("VĐV", 1, "Lê Quốc Dũng"), { 4: 1, 5: "Đối kháng 33kg" }); // đổi nhóm tuổi cùng nội dung
-    Object.assign(row("VĐV", 1, "Nguyễn Hoàng Minh Khang"), { 4: 1, 5: "Thập tự quyền" }); // sang nội dung cùng tên của nhóm 1
+    Object.assign(row("VĐV", 1, "Nguyễn Hoàng Minh Khang"), { 4: 1, 5: "Đơn luyện Thập tự quyền Nam" }); // sang nội dung cùng tên của nhóm 1
     Object.assign(row("VĐV", 1, "Ngô Thanh Trúc"), { 4: 3, 5: "" }); // chỉ đổi nhóm tuổi
     row("VĐV", 1, "O'Neil Trần")[5] = "Bài không có";
     file["VĐV"] = file["VĐV"].filter((r) => r[1] !== "Lý Chưa Chọn");
@@ -297,10 +329,10 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
       "Người Lạ": "loi: Đơn vị không có trong sheet Đơn vị.",
     };
     const changes = {
-      "Hồ Tấn Phát": "Thêm Thập tự quyền, Đối kháng trên 39kg. Bỏ Đối kháng 33kg.",
-      "Lê Quốc Dũng": "Nhóm tuổi 2 → 1. Thêm Đối kháng 33kg. Bỏ Thập tự quyền (đồng đội), "
-        + "Song luyện kiếm (đồng đội), Đối kháng dưới 42kg, Võ nhạc số 3 (đồng đội nam nữ).",
-      "Nguyễn Hoàng Minh Khang": "Nhóm tuổi 2 → 1. Bỏ Thập tự quyền (đồng đội), Đối kháng 45kg, Võ nhạc số 3 (đồng đội nam nữ).",
+      "Hồ Tấn Phát": "Thêm Đơn luyện Thập tự quyền Nam, Đối kháng trên 39kg. Bỏ Đối kháng 33kg.",
+      "Lê Quốc Dũng": "Nhóm tuổi 2 → 1. Thêm Đối kháng 33kg. Bỏ Đồng đội Thập tự quyền Nam, "
+        + "Song luyện kiếm Nam, Đối kháng dưới 42kg, Võ nhạc số 3.",
+      "Nguyễn Hoàng Minh Khang": "Nhóm tuổi 2 → 1. Bỏ Đồng đội Thập tự quyền Nam, Đối kháng 45kg, Võ nhạc số 3.",
       "Ngô Thanh Trúc": "Nhóm tuổi 4 → 3. Bỏ Đối kháng trên 60kg.",
     };
     const noted = (prefix) => Object.fromEntries(Object.entries(changes).map(([name, text]) => [name, prefix + text]));
@@ -315,17 +347,33 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     assert.deepEqual([updated.vdvCapNhat, updated.noiDungCapNhat, updated.coTheCapNhat], [4, 1, 0]);
     const { events, athletes } = await snapshot();
     const names = (name) => byName(athletes, name).eventIds.map((id) => events.find((e) => e.id === id).tenNgan).sort();
-    assert.deepEqual(names("Hồ Tấn Phát"), ["Thập tự quyền", "Đối kháng trên 39kg"]);
-    assert.deepEqual(names("Bùi Ngọc Mai"), ["Thập tự quyền"]);
+    assert.deepEqual(names("Hồ Tấn Phát"), ["Đơn luyện Thập tự quyền Nam", "Đối kháng trên 39kg"].sort());
+    assert.deepEqual(names("Bùi Ngọc Mai"), ["Đơn luyện Thập tự quyền Nữ"]);
     assert.deepEqual([byName(athletes, "Lê Quốc Dũng").nhomTuoi, names("Lê Quốc Dũng")], [1, ["Đối kháng 33kg"]]);
-    assert.deepEqual([byName(athletes, "Ngô Thanh Trúc").nhomTuoi, names("Ngô Thanh Trúc")], [3, ["Đa luyện tay không (đồng đội)"]]);
+    assert.deepEqual([byName(athletes, "Ngô Thanh Trúc").nhomTuoi, names("Ngô Thanh Trúc")], [3, ["Đa luyện tay không Nữ"]]);
     const moved = byName(athletes, "Nguyễn Hoàng Minh Khang").eventIds.map((id) => events.find((e) => e.id === id));
-    assert.deepEqual(moved.map((e) => [e.tenNgan, e.nhomTuoi]), [["Thập tự quyền", 1]]);
+    assert.deepEqual(moved.map((e) => [e.tenNgan, e.nhomTuoi]), [["Đơn luyện Thập tự quyền Nam", 1]]);
 
     file["Đơn vị"] = file["Đơn vị"].filter((r) => r[0] !== 'Trường THCS "Lê Lợi"');
     assert.deepEqual((await importAll(file, { preview: true })).donViNgoaiTep, ['Trường THCS "Lê Lợi"']);
-    const { soNguoiToiDa, thoiGianBaiGiay } = events.find((e) => e.ten === "Song luyện kiếm");
+    const { soNguoiToiDa, thoiGianBaiGiay } = events.find((e) => e.ten === "Song luyện kiếm Nam");
     assert.deepEqual([soNguoiToiDa, thoiGianBaiGiay ?? null], [3, null]);
+  });
+
+  await t.test("VĐV ghi hai hạng cân đối kháng thì không nhập", async () => {
+    await reset();
+    const file = (names) => ({
+      "Nội dung": [EVENT_HEADER, ["Đối kháng", "", "", "Nam", 2, "45kg"], ["Đối kháng", "", "", "Nam", 2, "48kg"], ["Quyền", "Bài A", "", "Nam", 2]],
+      "VĐV": [ATHLETE_HEADER, ["CLB A", "Hai Hạng", 2012, "Nam", 2, names], ["CLB A", "Một Hạng", 2012, "Nam", 2, "Đối kháng 45kg; Bài A"]],
+    });
+    const wrong = await importAll(file("Đối kháng 48kg; Đối kháng 45kg; Bài A"));
+    assert.deepEqual(wrong.dongVdv.map((r) => r.trangThai), ["loi", "moi"]);
+    assert.equal(wrong.dongVdv[0].ghiChu, "Mỗi VĐV chỉ được thi 1 nội dung đối kháng, đang có Đối kháng 45kg, Đối kháng 48kg.");
+    assert.equal((await importAll(file("Đối kháng 48kg"))).vdv, 1);
+    // Đổi hạng cân trong tệp là thay hạng cân cũ, không phải thêm.
+    const moved = await importAll(file("Đối kháng 45kg"), { updateExisting: true });
+    assert.equal(moved.dongVdv[0].ghiChu, "Thêm Đối kháng 45kg. Bỏ Đối kháng 48kg.");
+    assert.equal((await get("dashboard/athletes")).find((a) => a.hoTen === "Hai Hạng").eventIds.length, 1);
   });
 
   await t.test("Tệp chỉ có đơn vị hoặc chỉ có cán bộ đoàn", async () => {
@@ -424,8 +472,8 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
 
     const file = sheetsOf(WEB_FILE);
     const cells = (sheet, column, value) => file[sheet].find((r) => r[column] === value);
-    cells("Nội dung", 1, "Song luyện kiếm")[7] = 4;
-    cells("VĐV", 1, "Hồ Tấn Phát")[5] = "Thập tự quyền";
+    Object.assign(cells("Nội dung", 1, "Song luyện kiếm Nam"), { 6: 4, 7: 4 });
+    cells("VĐV", 1, "Hồ Tấn Phát")[5] = "Đơn luyện Thập tự quyền Nam";
     file["VĐV"].push(["Võ đường Sao Mai & Bạn", "Đến Muộn", 2015, "Nam", 1, "Đối kháng 33kg"]);
     const result = await importAll(file, { updateExisting: true });
     const note = (name) => byName(result.dongVdv, name).ghiChu;
@@ -449,7 +497,22 @@ test("Nhập Excel từ web, xem trước và nâng cấp dữ liệu cũ", asyn
     const copies = readdirSync(join(dirname(app.dbPath), "backups"));
     assert.ok(copies.some((name) => name.startsWith("truoc-nang-cap-v1-")), copies.join());
 
+    // Bản 3 cắt tên quyền còn tên bài. Nâng cấp phải ghi lại tên mà bản đó hiển thị.
+    const quyen = expected.events.filter((e) => e.loai === "quyen");
+    const bare = (ten) => ten.replace(/^(Đơn luyện|Đồng đội) /, "").replace(/(?<!Việt) (Nam|Nữ)$/, "");
+    const shown = (list) => list.map((e) => /^Võ nhạc/.test(e.ten) ? { ...e, ten: "Đồng đội " + e.ten } : e).map((e) => e.ten);
+    await app.restart(() => app.sql([
+      ...quyen.map((e) => `UPDATE "Events" SET "Ten" = '${bare(e.ten)}' WHERE "Id" = CHAR_TO_UUID('${e.id}');`),
+      "UPDATE VOVINAM_SCHEMA SET VERSION_NO = 3;"].join("\n")));
+    await login();
+    assert.deepEqual((await get("events")).filter((e) => e.loai === "quyen").map((e) => e.ten), shown(quyen));
+
     const archive = await get("admin/du-lieu");
+    archive.phienBan = 2;
+    for (const row of archive.duLieu.noiDung) row.ten = bare(row.ten);
+    await reset();
+    await api("POST", "admin/du-lieu", archive, 204);
+    assert.deepEqual((await get("events")).filter((e) => e.loai === "quyen").map((e) => e.ten), shown(quyen));
     archive.phienBan = 1;
     delete archive.soAnh;
     for (const row of archive.duLieu.noiDung) {

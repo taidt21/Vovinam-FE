@@ -16,7 +16,7 @@ export default function EventPicker({
 }: {
   events: CompetitionEvent[];
   form: AthleteFormState;
-  onToggle: (eventId: string) => void;
+  onToggle: (event: CompetitionEvent) => void;
 }) {
   const [search, setSearch] = useState("");
   const phuHop = (ev: CompetitionEvent) =>
@@ -26,8 +26,16 @@ export default function EventPicker({
   const shown = events
     .filter((ev) => khopTuKhoa(`${ev.tenDayDu} ${formatEventNhomTuoi(ev.nhomTuoi)}`, search))
     .sort((a, b) => Number(a.daBocTham ?? false) - Number(b.daBocTham ?? false));
+  // Hạng cân đã bốc thăm thì không bỏ được, nên cũng không đổi sang hạng cân khác.
+  const khoaDoiKhang = events.some(
+    (ev) => ev.loai === "doi_khang" && ev.daBocTham && form.eventIds.includes(ev.id),
+  );
   const groups = [
-    { ten: "Hợp giới tính và nhóm tuổi", list: shown.filter(phuHop) },
+    {
+      ten: "Đối kháng, chỉ chọn 1 nội dung",
+      list: shown.filter((ev) => phuHop(ev) && ev.loai === "doi_khang"),
+    },
+    { ten: "Quyền", list: shown.filter((ev) => phuHop(ev) && ev.loai === "quyen") },
     {
       ten: "Không hợp giới tính hoặc nhóm tuổi, hãy bỏ chọn",
       list: shown.filter((ev) => !phuHop(ev) && form.eventIds.includes(ev.id)),
@@ -61,8 +69,11 @@ export default function EventPicker({
                       <input
                         type="checkbox"
                         checked={form.eventIds.includes(ev.id)}
-                        disabled={ev.daBocTham}
-                        onChange={() => onToggle(ev.id)}
+                        disabled={
+                          ev.daBocTham ||
+                          (khoaDoiKhang && ev.loai === "doi_khang" && !form.eventIds.includes(ev.id))
+                        }
+                        onChange={() => onToggle(ev)}
                       />
                       <span>
                         {ev.tenNgan}

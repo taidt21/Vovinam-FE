@@ -10,9 +10,9 @@ const SHEETS = {
       ["Đối kháng", "", "Cá nhân", "Nam", 2, "45kg"],
       ["Đối kháng", "", "Cá nhân", "Nam", 2, "dưới 42kg (trên 39kg)"],
       ["Đối kháng", "", "Cá nhân", "Nữ", 2, "trên 54kg"],
-      ["Quyền", "Long hổ quyền", "Cá nhân", "Nữ", 2],
-      ["Quyền", "Thập tự quyền", "Đồng đội", "Nam", 2, "", 4, 6, 120],
-      ["Quyền", "Võ nhạc số 1", "Đồng đội", "Hỗn hợp", "Hỗn hợp", "", 6, 10],
+      ["Quyền", "Đơn luyện Long hổ quyền Nữ", "Cá nhân", "Nữ", 2],
+      ["Quyền", "Đồng đội Thập tự quyền Nam", "Đồng đội", "Nam", 2, "", 4, 4, 120],
+      ["Quyền", "Võ nhạc số 1", "Đồng đội", "Hỗn hợp", "Hỗn hợp", "", 8, 8],
     ],
   },
   "Đơn vị": {
@@ -23,7 +23,7 @@ const SHEETS = {
     widths: [30, 28, 12, 12, 12, 60, 40],
     rows: [
       ["Đơn vị", "Họ tên", "Năm sinh", "Giới tính", "Nhóm tuổi", "Nội dung", "Link ảnh"],
-      ["Bình Dương", "Nguyễn Văn A", 2012, "Nam", 2, "Đối kháng 45kg; Thập tự quyền (đồng đội)"],
+      ["Bình Dương", "Nguyễn Văn A", 2012, "Nam", 2, "Đối kháng 45kg; Đồng đội Thập tự quyền Nam"],
     ],
   },
   "Trưởng đoàn - HLV": {

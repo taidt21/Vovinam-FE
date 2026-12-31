@@ -1,5 +1,6 @@
 import type { EventForm, EventKind, GioiTinh } from "../../../types";
 import Modal from "../../../components/Modal/Modal";
+import { soNguoiLabel } from "../../../lib/utils/eventLabels";
 import { NHOM_TUOI_OPTIONS, formatEventNhomTuoi } from "../../../lib/utils/nhomTuoi";
 import styles from "../ThietLapGiai.module.scss";
 import type { EventCatalog } from "../hooks/useEventCatalog";
@@ -36,7 +37,7 @@ function NumberField({
   );
 }
 
-// Mỗi thông tin một ô. Tên đầy đủ do máy chủ ghép từ các ô này.
+// Tên quyền giữ đúng như người dùng ghi. Tên đối kháng do máy chủ ghép từ giới tính và hạng cân.
 export default function EventEditor({ catalog }: { catalog: EventCatalog }) {
   const {
     setShowEventModal,
@@ -48,6 +49,9 @@ export default function EventEditor({ catalog }: { catalog: EventCatalog }) {
   } = catalog;
   const doiKhang = form.loai === "doi_khang";
   const dongDoi = !doiKhang && form.hinhThucThi === "doi";
+
+  // Dữ liệu cũ có thể còn đặt khoảng, VD 3–4 người. Khi đó để trống ô và nhắc nhập lại.
+  const soNguoiCoDinh = form.soNguoiToiThieu === form.soNguoiToiDa;
 
   // Chỉ quyền đồng đội mới có giới tính và nhóm tuổi hỗn hợp.
   const doiLoai = (thayDoi: Partial<EventForm>) => {
@@ -97,11 +101,11 @@ export default function EventEditor({ catalog }: { catalog: EventCatalog }) {
             <input
               value={form.ten}
               onChange={(e) => doi({ ten: e.target.value })}
-              placeholder="VD: Long hổ quyền"
+              placeholder="VD: Đơn luyện Long hổ quyền Nữ"
               required
             />
             <span className={styles.fieldHint}>
-              Chỉ ghi tên bài, không ghi nam, nữ hay đồng đội.
+              Tên được giữ đúng như bạn ghi ở mọi nơi, kể cả khi in và gửi lên web.
             </span>
           </label>
         )}
@@ -173,18 +177,16 @@ export default function EventEditor({ catalog }: { catalog: EventCatalog }) {
           )}
 
           {dongDoi && (
-            <>
-              <NumberField
-                label="Số người tối thiểu"
-                value={form.soNguoiToiThieu}
-                onChange={(soNguoiToiThieu) => doi({ soNguoiToiThieu })}
-              />
-              <NumberField
-                label="Số người tối đa"
-                value={form.soNguoiToiDa}
-                onChange={(soNguoiToiDa) => doi({ soNguoiToiDa })}
-              />
-            </>
+            <NumberField
+              label="Số người mỗi đội"
+              value={soNguoiCoDinh ? form.soNguoiToiThieu : undefined}
+              onChange={(soNguoi) => doi({ soNguoiToiThieu: soNguoi, soNguoiToiDa: soNguoi })}
+              hint={
+                soNguoiCoDinh
+                  ? "Để trống là chưa đặt."
+                  : `Đang đặt ${soNguoiLabel(form)}. Hãy nhập lại một số cố định.`
+              }
+            />
           )}
           {!doiKhang && (
             <NumberField

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { apiPost, apiPut, apiDelete } from "../../../lib/api/api";
 import { NHOM_TUOI_OPTIONS } from "../../../lib/utils/nhomTuoi";
+import type { CompetitionEvent } from "../../../types";
 import type { Athlete, AthleteFormState } from "../types";
 import { uploadPhoto } from "../photos";
 
@@ -45,12 +46,16 @@ export function useAthleteEditor(reloadTeamsAndAthletes: () => Promise<void>) {
     setShowAddAthlete(true);
   };
 
-  const toggleEventIdInForm = (eventId: string) => {
+  // Mỗi VĐV chỉ thi một nội dung đối kháng, nên chọn hạng cân khác thì bỏ hạng cân cũ.
+  const toggleEventInForm = (event: CompetitionEvent, events: CompetitionEvent[]) => {
+    const thayThe = new Set(
+      event.loai === "doi_khang" ? events.filter((e) => e.loai === "doi_khang").map((e) => e.id) : [],
+    );
     setAthleteForm((prev) => ({
       ...prev,
-      eventIds: prev.eventIds.includes(eventId)
-        ? prev.eventIds.filter((id) => id !== eventId)
-        : [...prev.eventIds, eventId],
+      eventIds: prev.eventIds.includes(event.id)
+        ? prev.eventIds.filter((id) => id !== event.id)
+        : [...prev.eventIds.filter((id) => !thayThe.has(id)), event.id],
     }));
   };
 
@@ -105,7 +110,7 @@ export function useAthleteEditor(reloadTeamsAndAthletes: () => Promise<void>) {
     setFormPhoto,
     openAddAthlete,
     openEditAthlete,
-    toggleEventIdInForm,
+    toggleEventInForm,
     submitAthlete,
     deleteAthlete,
   };

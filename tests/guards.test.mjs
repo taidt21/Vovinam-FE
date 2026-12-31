@@ -107,6 +107,41 @@ test("Chặn thao tác làm sai kết quả, danh sách đăng ký và đăng nh
     await api("DELETE", "dashboard/athletes/" + id);
   });
 
+  await t.test("Mỗi VĐV chỉ thi một nội dung đối kháng", async () => {
+    const heavier = await event("", "doi_khang", { hangCan: 48 });
+    const path = "dashboard/athletes/";
+    const eventsOf = async (id) => (await get("dashboard/athletes")).find((a) => a.id === id).eventIds.sort();
+    const both = [fight.id, heavier.id].sort();
+    assert.match(await api("POST", "dashboard/athletes", profile("Hai", [solo.id, ...both]), 400),
+      /chỉ được thi 1 nội dung đối kháng, đang có Đối kháng 45kg, Đối kháng 48kg/);
+    const id = await athlete("Hai", [fight.id, solo.id]);
+    assert.match(await api("PUT", path + id, profile("Hai", both), 400), /1 nội dung đối kháng/);
+    await api("PUT", path + id, profile("Hai", [heavier.id]), 204); // đổi hạng cân thì được
+    assert.deepEqual(await eventsOf(id), [heavier.id]);
+
+    // Dữ liệu có từ trước: vẫn sửa được tên, nhưng chưa bỏ bớt thì không bốc thăm được hạng cân nào.
+    app.sql(`INSERT INTO "Registrations" ("Id","AthleteId","EventId") VALUES (GEN_UUID(),CHAR_TO_UUID('${id}'),CHAR_TO_UUID('${fight.id}'));`);
+    await api("PUT", path + id, profile("Hai Tên", both), 204);
+    assert.deepEqual(await eventsOf(id), both);
+    const other = await athlete("Đối thủ", [heavier.id]);
+    const draw = (expected) => api("PUT", "matches/by-event/" + heavier.id,
+      [{ id: randomUUID(), athleteRedId: id, athleteBlueId: other, vong: "Chung kết" }], expected);
+    assert.match(await draw(409), /Chưa thể bốc thăm.*Hai Tên \(Đoàn A\)/);
+    await api("PUT", path + id, profile("Hai Tên", [heavier.id]), 204);
+    await draw(200);
+    await api("PUT", "matches/by-event/" + heavier.id, [], 200);
+
+    // Đổi quyền thành đối kháng cũng không được tạo ra VĐV có hai nội dung.
+    const form = await event("Bài sẽ đổi", "quyen");
+    await api("PUT", path + id, profile("Hai Tên", [heavier.id, form.id]), 204);
+    const asFight = { ten: "", loai: "doi_khang", gioiTinh: "nam", nhomTuoi: 1, hinhThucThi: "ca_nhan", hangCan: 51 };
+    assert.match(await api("PUT", "events/" + form.id, asFight, 409), /Hai Tên \(Đoàn A\)/);
+    await api("PUT", path + id, profile("Hai Tên", [form.id]), 204);
+    await api("PUT", "events/" + form.id, asFight, 204);
+    for (const done of [id, other]) await api("DELETE", path + done);
+    for (const done of [heavier.id, form.id]) await api("DELETE", "events/" + done);
+  });
+
   await t.test("Cán bộ đoàn: đơn vị đã xóa thì báo rõ, không lỗi hệ thống", async () => {
     const good = { hoTen: "Trưởng đoàn", vaiTro: "truong_doan", teamId: team.id };
     const { id } = await api("POST", "can-bo-doan", good);
@@ -313,17 +348,17 @@ test("Chặn thao tác làm sai kết quả, danh sách đăng ký và đăng nh
 
   await t.test("Đội thiếu hoặc thừa người thì chưa được bốc thăm", async () => {
     const other = await api("POST", "dashboard/teams", { ten: "Đoàn B" });
-    const squad = await event("Đồng đội", "quyen", { hinhThucThi: "doi", soNguoiToiThieu: 2, soNguoiToiDa: 3 });
+    const squad = await event("Đồng đội", "quyen", { hinhThucThi: "doi", soNguoiToiThieu: 2, soNguoiToiDa: 2 });
     const join = (name, teamId) => athlete(name, [squad.id], { teamId });
     await join("A1", team.id);
     for (const name of ["B1", "B2"]) await join(name, other.id);
     const path = "performance-orders/by-event/" + squad.id;
     const draw = (expected) => api("PUT", path, [team.id, other.id].map((teamId, thuTu) => ({ teamId, thuTu })), expected);
-    assert.match(await draw(409), /mỗi đội cần 2–3 người, nhưng Đoàn A có 1 người\./);
+    assert.match(await draw(409), /mỗi đội cần 2 người, nhưng Đoàn A có 1 người\./);
     await join("A2", team.id);
-    const extra = [await join("B3", other.id), await join("B4", other.id)];
-    assert.match(await draw(409), /nhưng Đoàn B có 4 người\./);
-    await api("DELETE", "dashboard/athletes/" + extra[0]);
+    const extra = await join("B3", other.id);
+    assert.match(await draw(409), /nhưng Đoàn B có 3 người\./);
+    await api("DELETE", "dashboard/athletes/" + extra);
     assert.equal((await draw()).length, 2);
     await api("PUT", path + "?confirmReset=true", []);
   });

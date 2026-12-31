@@ -15,7 +15,7 @@ export function hangCanLabel({
   return `${kieu}${hangCan}kg` + (canTu ? ` (trên ${canTu}kg)` : "");
 }
 
-// "5 người", "4–6 người", trống khi chưa đặt.
+// "5 người", trống khi chưa đặt. Khoảng "4–6 người" chỉ còn ở dữ liệu cũ.
 export function soNguoiLabel({
   soNguoiToiThieu: it,
   soNguoiToiDa: nhieu,

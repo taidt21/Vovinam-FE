@@ -25,7 +25,7 @@ export default function AthleteDialog({
     setAthleteForm,
     formPhoto,
     setFormPhoto,
-    toggleEventIdInForm,
+    toggleEventInForm,
     submitAthlete,
   } = editor;
   const khoaDoan = !!editingId && events.some(ev =>
@@ -145,7 +145,7 @@ export default function AthleteDialog({
         <EventPicker
           events={events}
           form={athleteForm}
-          onToggle={toggleEventIdInForm}
+          onToggle={(event) => toggleEventInForm(event, events)}
         />
         <div className={styles.modalActions}>
           <button type="button" className={styles.btnGhost} onClick={() => setShowAddAthlete(false)}>

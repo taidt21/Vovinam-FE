@@ -125,6 +125,9 @@ export default function AthleteList({
                 ) : (
                   <span className={styles.warnBadge}>Chưa đăng ký</span>
                 )}
+                {eventsOf(a).filter((ev) => ev.loai === "doi_khang").length > 1 && (
+                  <span className={styles.warnBadge}>Chỉ được 1 nội dung đối kháng</span>
+                )}
               </div>
               {coQuyenSua && (
                 <div className={styles.rowActions}>

@@ -65,17 +65,20 @@ test("Nghiệp vụ bàn thư ký: nhắc nhở, y tế, hiệp phụ, gán sân
   const [teamA, teamB] = [await api("POST", "dashboard/teams", { ten: "Đoàn A" }), await api("POST", "dashboard/teams", { ten: "Đoàn B" })];
   const athlete = async (hoTen, team, events) => (await api("POST", "dashboard/athletes",
     { hoTen, namSinh: 2006, gioiTinh: "nam", nhomTuoi: 1, teamId: team.id, eventIds: events.map((e) => e.id) })).id;
-  const an = await athlete("An", teamA, [e1, e2, solo, group]);
+  const an = await athlete("An", teamA, [e1, solo, group]);
+  const dung = await athlete("Dũng", teamA, [e2]);
   const binh = await athlete("Bình", teamB, [e1]);
   const chi = await athlete("Chi", teamB, [e2, solo]);
   const [m1, m2] = [randomUUID(), randomUUID()];
   await api("PUT", "matches/by-event/" + e1.id, [{ id: m1, athleteRedId: an, athleteBlueId: binh, vong: "Chung kết" }]);
-  await api("PUT", "matches/by-event/" + e2.id, [{ id: m2, athleteRedId: an, athleteBlueId: chi, vong: "Chung kết" }]);
+  await api("PUT", "matches/by-event/" + e2.id, [{ id: m2, athleteRedId: dung, athleteBlueId: chi, vong: "Chung kết" }]);
+  // Dữ liệu cũ, bốc thăm trước khi có quy định mỗi VĐV chỉ thi một hạng cân.
+  app.sql(`UPDATE "Matches" SET "AthleteRedId"=CHAR_TO_UUID('${an}') WHERE "Id"=CHAR_TO_UUID('${m2}');`);
   const soloOrders = await api("PUT", "performance-orders/by-event/" + solo.id,
     [an, chi].map((athleteId, thuTu) => ({ athleteId, thuTu })));
   await api("PUT", "performance-orders/by-event/" + group.id, [{ teamId: teamA.id, thuTu: 0 }]);
   const move = { hoTen: "An", namSinh: 2006, gioiTinh: "nam", nhomTuoi: 1,
-    teamId: teamB.id, eventIds: [e1.id, e2.id, solo.id, group.id] };
+    teamId: teamB.id, eventIds: [e1.id, solo.id, group.id] };
   assert.match(await api("PUT", "dashboard/athletes/" + an, move, 409), /chuyển đoàn/);
   assert.equal((await api("GET", "dashboard/athletes")).find(a => a.id === an).teamId, teamA.id);
   await api("PUT", "dashboard/athletes/" + an, { ...move, teamId: teamA.id }, 204);
